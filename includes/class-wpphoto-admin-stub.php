@@ -102,7 +102,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Stub', false ) ) {
 			Wenpai_Admin_Shell::open( $shell );
 			Wenpai_Admin_Shell::page_head(
 				$display['brand'],
-				'核心非 UI 架构已就绪，完整 Tier A 后台界面待原型 APPROVAL.md 签批后落地。'
+				'核心非 UI 架构已就绪，完整 Tier A 后台界面待原型 APPROVAL.md 签批后实施。'
 			);
 			Wenpai_Admin_UI::notice(
 				array(

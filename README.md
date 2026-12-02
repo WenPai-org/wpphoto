@@ -1,11 +1,11 @@
 # WPPhoto（墨图图库）
 
-文派（WenPai）墨图生态 WordPress 插件，定位为「浏览器端本地图像内核 + 轻量商用矢量图标源 + WordPress 媒体库闭环」统一载体。
+文派（WenPai）墨图生态 WordPress 插件，定位为「浏览器端本地图像内核 + 轻量商用矢量图标源 + WordPress 媒体库全流程」统一载体。
 
 - **产品主页**：https://wpcy.com/photo
 - **更新通道**：`https://updates.wenpai.net`
 - **当前版本**：`0.1.0-alpha`（非 UI 架构骨架 + 核心 API / REST / SVG 净化 / WPCY 桥接）
-- **后台 UI 档位**：Tier A（`wenpai-admin-ui` v0.13.8；正式后台页面模板按治理门禁待 `prototypes/wpphoto/APPROVAL.md` 签批后落地）
+- **后台 UI 档位**：Tier A（`wenpai-admin-ui` v0.13.8；正式后台页面模板按治理门禁待 `prototypes/wpphoto/APPROVAL.md` 签批后实施）
 
 ## 目录结构
 

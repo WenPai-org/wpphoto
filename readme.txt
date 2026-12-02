@@ -26,4 +26,4 @@ WPPhoto（墨图图库）是文派墨图生态的统一 WordPress 媒体与图�
 * 实现后端 PHP `DOMDocument` SVG 严格白名单清洗器（`WPPhoto_SVG_Sanitizer`）。
 * 实现站点图标 REST 接口（`POST /wp-json/wpphoto/v1/site-icon`）及 `wp_head` 矢量图标补充输出。
 * 接入 WPCY 4.0 `wpcy_service_status`、`wenpai_plugin_display` 白标、常规设置站点图标快捷入口与 WPSSS 协同探测。
-* 同步 vendor `motu-tools-core` 与 `wenpai-admin-ui` v0.13.8；正式后台 UI 模板按 Tier A 门禁待原型 `APPROVAL.md` 签批后落地。
+* 同步 vendor `motu-tools-core` 与 `wenpai-admin-ui` v0.13.8；正式后台 UI 模板按 Tier A 门禁待原型 `APPROVAL.md` 签批后实施。
