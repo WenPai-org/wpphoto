@@ -18,6 +18,8 @@ define( 'WPPHOTO_TESTING', true );
 
 require_once dirname( __DIR__ ) . '/includes/api.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-svg-sanitizer.php';
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-motu-client.php';
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-media-importer.php';
 
 $passed = 0;
 $failed = 0;
@@ -150,10 +152,89 @@ wpphoto_smoke_assert(
 wpphoto_smoke_assert( true === wpphoto_is_available(), 'wpphoto_is_available() returns true' );
 wpphoto_smoke_assert( true === wpphoto_supports( 'site_icon' ), 'wpphoto_supports("site_icon") returns true' );
 wpphoto_smoke_assert( true === wpphoto_supports( 'svg_sanitize' ), 'wpphoto_supports("svg_sanitize") returns true' );
+wpphoto_smoke_assert( true === wpphoto_supports( 'motuphotos_search' ), 'wpphoto_supports("motuphotos_search") returns true' );
+wpphoto_smoke_assert( true === wpphoto_supports( 'motuphotos_import' ), 'wpphoto_supports("motuphotos_import") returns true' );
 wpphoto_smoke_assert( false === wpphoto_supports( 'unknown_feature_xyz' ), 'wpphoto_supports() returns false for unknown feature' );
 wpphoto_smoke_assert( false === wpphoto_is_wpcy_active(), 'wpphoto_is_wpcy_active() returns false in standalone CLI' );
 wpphoto_smoke_assert( false === wpphoto_is_toolbox_active(), 'wpphoto_is_toolbox_active() returns false when WPCY inactive' );
 wpphoto_smoke_assert( is_bool( wpphoto_host_supports_webp() ), 'wpphoto_host_supports_webp() returns boolean' );
+
+// 10. MotuPhotos client slug validation, SSRF host allowlist, search URL, and 18D attachment metadata mapping.
+wpphoto_smoke_assert(
+	'ed-w6-dune-s-curve' === WPPhoto_Motu_Client::sanitize_slug( ' ED-W6-Dune-S-Curve ' ),
+	'WPPhoto_Motu_Client::sanitize_slug normalizes valid slug'
+);
+wpphoto_smoke_assert(
+	'' === WPPhoto_Motu_Client::sanitize_slug( '../etc/passwd' ),
+	'WPPhoto_Motu_Client::sanitize_slug rejects path traversal'
+);
+wpphoto_smoke_assert(
+	true === WPPhoto_Motu_Client::is_allowed_download_host( 'https://photos.motucloud.com/api/v1/media/preview/preview/test.webp' ),
+	'Download host allowlist permits https://photos.motucloud.com'
+);
+wpphoto_smoke_assert(
+	true === WPPhoto_Motu_Client::is_allowed_download_host( 'https://pub-123.r2.cloudflarestorage.com/orig.jpg' ),
+	'Download host allowlist permits Cloudflare R2 HTTPS bucket'
+);
+wpphoto_smoke_assert(
+	false === WPPhoto_Motu_Client::is_allowed_download_host( 'http://photos.motucloud.com/insecure.webp' ),
+	'Download host allowlist rejects plaintext HTTP'
+);
+wpphoto_smoke_assert(
+	false === WPPhoto_Motu_Client::is_allowed_download_host( 'https://169.254.169.254/latest/meta-data/' ),
+	'Download host allowlist blocks cloud metadata SSRF'
+);
+wpphoto_smoke_assert(
+	false === WPPhoto_Motu_Client::is_allowed_download_host( 'https://evil.example.com/payload.webp' ),
+	'Download host allowlist blocks untrusted external domains'
+);
+$search_url = WPPhoto_Motu_Client::build_search_url(
+	array(
+		'q'      => '极简建筑',
+		'aspect' => '16:9',
+		'tone'   => 'dark',
+		'limit'  => 12,
+	),
+	'https://photos.motucloud.com'
+);
+wpphoto_smoke_assert(
+	false !== strpos( $search_url, '/api/v1/photos/semantic-search?' ) && false !== strpos( $search_url, 'aspect=16%3A9' ),
+	'build_search_url routes keyword queries to /api/v1/photos/semantic-search with aspect'
+);
+$sample_asset = array(
+	'slug'      => 'ed-w6-dune-s-curve-amber-shadow-sky',
+	'titleZh'   => '极简S形琥珀沙脊与苍穹',
+	'shortUrl'  => 'https://motu.cc/p12345',
+	'motuIndex' => 9.5,
+	'palette'   => array( '#C88A3B', '#141820', 'bad-hex' ),
+	'license'   => array(
+		'spdxId'          => 'CC-BY-4.0',
+		'attributionText' => '来自墨图（photos.motucloud.com）',
+	),
+	'aiMeta'    => array(
+		'altTextZh'      => '清晨低角度侧光照亮的大漠S形沙丘曲线',
+		'descriptionZh'  => '极简几何风大漠沙丘，冷暖高对比构图。',
+		'objectPosition' => '50% 35%',
+	),
+);
+$meta_with_attr = WPPhoto_Motu_Client::extract_attachment_metadata( $sample_asset, array( 'include_attribution' => true ) );
+wpphoto_smoke_assert(
+	'极简S形琥珀沙脊与苍穹' === $meta_with_attr['title']
+		&& '清晨低角度侧光照亮的大漠S形沙丘曲线' === $meta_with_attr['alt']
+		&& '来自墨图（photos.motucloud.com）' === $meta_with_attr['caption']
+		&& '50% 35%' === $meta_with_attr['object_position']
+		&& 2 === count( $meta_with_attr['palette'] ),
+	'extract_attachment_metadata maps title, alt, CC BY caption, description, focal point, and valid hex palette'
+);
+$meta_no_attr = WPPhoto_Motu_Client::extract_attachment_metadata( $sample_asset, array( 'include_attribution' => false ) );
+wpphoto_smoke_assert(
+	'' === $meta_no_attr['caption'] && '来自墨图（photos.motucloud.com）' === $meta_no_attr['attribution'],
+	'extract_attachment_metadata respects include_attribution=false while preserving provenance meta'
+);
+wpphoto_smoke_assert(
+	'mp_live_1234…cdef' === WPPhoto_Motu_Client::mask_api_key( 'mp_live_1234567890abcdef' ),
+	'mask_api_key masks middle characters safely'
+);
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

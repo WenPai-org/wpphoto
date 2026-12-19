@@ -150,6 +150,8 @@ if ( ! function_exists( 'wpphoto_supports' ) ) {
 			case 'favicon_studio':
 			case 'svg_sanitize':
 			case 'motuicons':
+			case 'motuphotos_search':
+			case 'motuphotos_import':
 			case 'wpcy_bridge':
 			case 'wpsss_synergy':
 				$supported = true;
@@ -172,5 +174,23 @@ if ( ! function_exists( 'wpphoto_supports' ) ) {
 			$supported = (bool) apply_filters( 'wpphoto_supports', $supported, $feature );
 		}
 		return $supported;
+	}
+}
+
+if ( ! function_exists( 'wpphoto_import_from_motu' ) ) {
+	/**
+	 * Public interop helper to sideload one MotuCloud Photo into the local Media Library.
+	 *
+	 * Automatically writes alt text, title, description, CC BY caption, and triggers WPSSS OSS offload.
+	 *
+	 * @param string               $slug Photo slug on photos.motucloud.com.
+	 * @param array<string, mixed> $args Optional import parameters.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	function wpphoto_import_from_motu( $slug, $args = array() ) {
+		if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
+			return new WP_Error( 'wpphoto_importer_unavailable', 'WPPhoto 媒体入库组件尚未加载。', array( 'status' => 500 ) );
+		}
+		return WPPhoto_Media_Importer::import_by_slug( $slug, $args );
 	}
 }
