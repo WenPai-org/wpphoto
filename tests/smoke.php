@@ -20,6 +20,7 @@ require_once dirname( __DIR__ ) . '/includes/api.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-svg-sanitizer.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-motu-client.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-media-importer.php';
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-cybercdn-reveal.php';
 
 $passed = 0;
 $failed = 0;
@@ -234,6 +235,99 @@ wpphoto_smoke_assert(
 wpphoto_smoke_assert(
 	'mp_live_1234…cdef' === WPPhoto_Motu_Client::mask_api_key( 'mp_live_1234567890abcdef' ),
 	'mask_api_key masks middle characters safely'
+);
+
+// 11. v0.3.0-alpha MotuPhotos v0.45-v0.48 parity: 1920px preview, motu- prefix, commercialSafe/use/sort, picker config.
+wpphoto_smoke_assert( true === wpphoto_supports( 'cybercdn_reveal' ), 'wpphoto_supports("cybercdn_reveal") returns true' );
+wpphoto_smoke_assert( true === wpphoto_supports( 'motuphotos_embed_picker' ), 'wpphoto_supports("motuphotos_embed_picker") returns true' );
+wpphoto_smoke_assert( true === wpphoto_supports( 'motuphotos_1920_preview' ), 'wpphoto_supports("motuphotos_1920_preview") returns true' );
+$default_settings = WPPhoto_Motu_Client::get_settings();
+wpphoto_smoke_assert(
+	'preview_1920' === $default_settings['default_variant']
+		&& true === $default_settings['commercial_safe_only']
+		&& true === $default_settings['cybercdn_reveal'],
+	'Default settings enable preview_1920, commercial_safe_only, and cybercdn_reveal'
+);
+wpphoto_smoke_assert(
+	'motu-alpine-dawn-1920.webp' === WPPhoto_Motu_Client::build_download_filename( 'alpine-dawn', 'webp', '1920' ),
+	'build_download_filename prepends motu- prefix cleanly'
+);
+wpphoto_smoke_assert(
+	'motu-cn-lantern-1920.webp' === WPPhoto_Motu_Client::build_download_filename( 'motu-cn-lantern', 'webp', '1920' ),
+	'build_download_filename does not duplicate existing motu- prefix'
+);
+wpphoto_smoke_assert(
+	'https://photos.motucloud.com/api/v1/media/preview/preview/abc.webp?v=1920' === WPPhoto_Motu_Client::resolve_preview_url( 'https://photos.motucloud.com/api/v1/media/preview/preview/abc.webp', 'preview_1920' ),
+	'resolve_preview_url appends ?v=1920 for preview_1920 variant'
+);
+$v045_search_url = WPPhoto_Motu_Client::build_search_url(
+	array(
+		'commercialSafe' => true,
+		'use'            => 'web_hero',
+		'sort'           => 'fit',
+		'minIndex'       => 8.5,
+	),
+	'https://photos.motucloud.com'
+);
+wpphoto_smoke_assert(
+	false !== strpos( $v045_search_url, 'commercialSafe=1' )
+		&& false !== strpos( $v045_search_url, 'use=web_hero' )
+		&& false !== strpos( $v045_search_url, 'sort=fit' )
+		&& false !== strpos( $v045_search_url, 'minIndex=8.5' ),
+	'build_search_url encodes commercialSafe, use, sort, and minIndex parameters'
+);
+$picker_cfg = WPPhoto_Motu_Client::build_picker_config( array( 'use' => 'article_cover', 'theme' => 'light' ) );
+wpphoto_smoke_assert(
+	false !== strpos( $picker_cfg['picker_url'], '/embed/picker?' )
+		&& false !== strpos( $picker_cfg['picker_url'], 'commercialSafe=1' )
+		&& false !== strpos( $picker_cfg['picker_url'], 'use=article_cover' )
+		&& false !== strpos( $picker_cfg['sdk_url'], '/embed/motu-picker.js' )
+		&& false !== strpos( $picker_cfg['catalog_index_url'], '/api/v1/catalog-index' ),
+	'build_picker_config returns live embed picker, SDK, and catalog-index URLs'
+);
+
+// 12. CyberCDN Scheme A progressive reveal renderer & self-hosted SVG assets.
+wpphoto_smoke_assert(
+	file_exists( dirname( __DIR__ ) . '/assets/brand/cybercdn-wordmark.svg' )
+		&& file_exists( dirname( __DIR__ ) . '/assets/brand/cybercdn-wordmark-dark.svg' )
+		&& file_exists( dirname( __DIR__ ) . '/assets/css/cybercdn-reveal.css' )
+		&& file_exists( dirname( __DIR__ ) . '/assets/js/cybercdn-reveal.js' ),
+	'Self-hosted CyberCDN Scheme A SVGs, CSS, and JS assets exist in plugin package'
+);
+$raw_big_img = '<img src="https://example.test/hero.webp" alt="Hero" class="wp-image-42" width="1920" height="1080" />';
+$wrapped_big = WPPhoto_CyberCDN_Reveal::wrap_image_html(
+	$raw_big_img,
+	array(
+		'thumb_url' => 'https://example.test/hero-thumb.webp',
+		'width'     => 1920,
+		'height'    => 1080,
+		'bg_color'  => '#1E293B',
+	)
+);
+wpphoto_smoke_assert(
+	false !== strpos( $wrapped_big, 'wpphoto-cdn-reveal' )
+		&& false !== strpos( $wrapped_big, 'wpphoto-cdn-hd' )
+		&& false !== strpos( $wrapped_big, 'cybercdn-wordmark.svg' )
+		&& false !== strpos( $wrapped_big, 'aspect-ratio:1920/1080' ),
+	'CyberCDN reveal wraps >=420px image with Scheme A overlay, blur, and aspect-ratio lock'
+);
+$raw_small_img = '<img src="https://example.test/avatar.webp" width="120" height="120" />';
+wpphoto_smoke_assert(
+	$raw_small_img === WPPhoto_CyberCDN_Reveal::wrap_image_html( $raw_small_img, array( 'width' => 120, 'height' => 120 ) ),
+	'CyberCDN reveal strictly skips small thumbnails (<420px)'
+);
+$wrapped_light = WPPhoto_CyberCDN_Reveal::wrap_image_html(
+	$raw_big_img,
+	array(
+		'width'         => 1200,
+		'height'        => 800,
+		'light_surface' => true,
+	)
+);
+wpphoto_smoke_assert(
+	false !== strpos( $wrapped_light, 'is-light-surface' )
+		&& false !== strpos( $wrapped_light, 'cybercdn-wordmark-dark.svg' ),
+	'CyberCDN reveal switches to dark wordmark and zero-vignette class on light surfaces'
 );
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";

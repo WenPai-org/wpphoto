@@ -152,6 +152,9 @@ if ( ! function_exists( 'wpphoto_supports' ) ) {
 			case 'motuicons':
 			case 'motuphotos_search':
 			case 'motuphotos_import':
+			case 'motuphotos_embed_picker':
+			case 'motuphotos_1920_preview':
+			case 'cybercdn_reveal':
 			case 'wpcy_bridge':
 			case 'wpsss_synergy':
 				$supported = true;
@@ -192,5 +195,23 @@ if ( ! function_exists( 'wpphoto_import_from_motu' ) ) {
 			return new WP_Error( 'wpphoto_importer_unavailable', 'WPPhoto 媒体入库组件尚未加载。', array( 'status' => 500 ) );
 		}
 		return WPPhoto_Media_Importer::import_by_slug( $slug, $args );
+	}
+}
+
+if ( ! function_exists( 'wpphoto_wrap_cybercdn_reveal' ) ) {
+	/**
+	 * Public theme/block helper to wrap a large `<img>` in CyberCDN Scheme A progressive reveal markup.
+	 *
+	 * @since 0.3.0-alpha
+	 * @param string               $img_html Raw HTML `<img>` element.
+	 * @param array<string, mixed> $args     Optional parameters (`thumb_url`, `width`, `height`, `light_surface`, `bg_color`).
+	 * @return string
+	 */
+	function wpphoto_wrap_cybercdn_reveal( $img_html, $args = array() ) {
+		if ( ! class_exists( 'WPPhoto_CyberCDN_Reveal', false ) ) {
+			return (string) $img_html;
+		}
+		WPPhoto_CyberCDN_Reveal::enqueue_assets();
+		return WPPhoto_CyberCDN_Reveal::wrap_image_html( $img_html, $args );
 	}
 }

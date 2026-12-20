@@ -1,0 +1,168 @@
+/* WPPhoto CyberCDN Scheme A Progressive Reveal (v1.1 Ecosystem Standard) */
+.wpphoto-cdn-reveal {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	background-size: cover;
+	background-position: center;
+}
+
+.wpphoto-cdn-reveal > img.wpphoto-cdn-hd {
+	position: relative;
+	z-index: 1;
+	display: block;
+	width: 100%;
+	height: auto;
+	opacity: 0;
+	transition: opacity 240ms ease-out;
+}
+
+.wpphoto-cdn-reveal.is-loaded > img.wpphoto-cdn-hd {
+	opacity: 1;
+}
+
+.wpphoto-cdn-blur {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	filter: blur(18px);
+	transform: scale(1.06);
+	opacity: 1;
+	pointer-events: none;
+	transition: opacity 240ms ease-out;
+}
+
+.wpphoto-cdn-reveal.is-loaded .wpphoto-cdn-blur {
+	opacity: 0;
+}
+
+.wpphoto-cdn-shimmer {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+	background-image: linear-gradient(
+		112deg,
+		transparent 24%,
+		rgba(255, 255, 255, 0.2) 48%,
+		rgba(255, 255, 255, 0.05) 56%,
+		transparent 74%
+	);
+	background-size: 240% 100%;
+	animation: wpphoto-cdn-shimmer-sweep 1.8s ease-in-out infinite;
+}
+
+.wpphoto-cdn-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 20px;
+	pointer-events: none;
+	background-image: radial-gradient(
+		ellipse at center,
+		rgba(10, 10, 12, 0.36) 0%,
+		rgba(10, 10, 12, 0.14) 50%,
+		rgba(10, 10, 12, 0.02) 100%
+	);
+	opacity: 1;
+	transition: opacity 180ms ease-out;
+}
+
+.wpphoto-cdn-reveal.is-loaded .wpphoto-cdn-overlay {
+	opacity: 0;
+}
+
+.wpphoto-cdn-logo {
+	height: 28px;
+	width: auto;
+	display: block;
+	opacity: 0.8;
+	filter: drop-shadow(0 1px 8px rgba(0, 0, 0, 0.22));
+}
+
+.wpphoto-cdn-beam {
+	position: relative;
+	width: 96px;
+	height: 1.5px;
+	border-radius: 999px;
+	background-color: rgba(255, 255, 255, 0.2);
+	overflow: hidden;
+}
+
+.wpphoto-cdn-beam-fill {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 48%;
+	border-radius: 999px;
+	background-color: rgba(255, 255, 255, 0.84);
+	animation: wpphoto-cdn-beam-slide 1.15s ease-in-out infinite;
+}
+
+.wpphoto-cdn-caption {
+	font-size: 11px;
+	font-weight: 400;
+	line-height: 1.3;
+	letter-spacing: 0.1em;
+	color: rgba(255, 255, 255, 0.76);
+	text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
+}
+
+/* Light-surface variant without dark vignette */
+.wpphoto-cdn-reveal.is-light-surface .wpphoto-cdn-overlay {
+	background-image: none;
+}
+
+.wpphoto-cdn-reveal.is-light-surface .wpphoto-cdn-logo {
+	opacity: 0.42;
+	filter: none;
+}
+
+.wpphoto-cdn-reveal.is-light-surface .wpphoto-cdn-beam {
+	background-color: rgba(20, 20, 22, 0.12);
+}
+
+.wpphoto-cdn-reveal.is-light-surface .wpphoto-cdn-beam-fill {
+	background-color: rgba(20, 20, 22, 0.42);
+}
+
+.wpphoto-cdn-reveal.is-light-surface .wpphoto-cdn-caption {
+	color: rgba(20, 20, 22, 0.56);
+	text-shadow: none;
+}
+
+.wpphoto-cdn-reveal.is-compact .wpphoto-cdn-logo {
+	height: 22px;
+}
+
+.wpphoto-cdn-reveal.is-compact .wpphoto-cdn-beam {
+	width: 76px;
+}
+
+@keyframes wpphoto-cdn-shimmer-sweep {
+	0% { background-position: 130% 0; }
+	100% { background-position: -110% 0; }
+}
+
+@keyframes wpphoto-cdn-beam-slide {
+	0% { transform: translateX(-110%); }
+	100% { transform: translateX(240%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wpphoto-cdn-shimmer {
+		animation: none;
+		opacity: 0;
+	}
+	.wpphoto-cdn-beam-fill {
+		animation: none;
+		width: 100%;
+		opacity: 0.65;
+	}
+}
