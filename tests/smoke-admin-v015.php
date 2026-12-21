@@ -401,10 +401,11 @@ foreach ( $render_cases as $rc ) {
 		wpphoto_smoke_assert(
 			false !== strpos( $rendered, '今日图库额度' )
 				&& false !== strpos( $rendered, '今日图标额度' )
-				&& false !== strpos( $rendered, '快速开始' )
+				&& false !== strpos( $rendered, 'wenpai-quick-bar' )
+				&& false !== strpos( $rendered, '今日推荐图' )
 				&& false !== strpos( $rendered, '连接与生态' )
 				&& false === strpos( $rendered, 'wenpai-split' ),
-			'Overview tab renders calm 3-band full-width layout with Photo & Icon API quotas'
+			'Overview tab renders native quick_bar, zero-blocking Daily Pick card, and full-width Ecosystem card'
 		);
 	}
 	if ( 'favicon' === $rc['tab'] && 'favicon' === $rc['view'] ) {

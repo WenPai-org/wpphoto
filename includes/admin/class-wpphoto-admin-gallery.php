@@ -205,22 +205,18 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 
 			$quota_pill_text = sprintf(
 				/* translators: 1: remaining, 2: cap. */
-				__( '今日高清剩余 %1$d / %2$d 张', 'wpphoto' ),
+				__( '今日剩余 %1$d / %2$d 张', 'wpphoto' ),
 				(int) $quota['daily_remaining'],
 				(int) $quota['daily_cap']
 			);
 			$head_html  = '<span class="wenpai-row">';
-			$head_html .= '<span class="description" id="wpphoto-quota-inline">' . esc_html( $quota_pill_text ) . '</span>';
-			$head_html .= '<a class="btn btn-ghost btn-sm" href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box">' . esc_html( $quota['has_key'] ? __( '更换密钥', 'wpphoto' ) : __( '填写密钥', 'wpphoto' ) ) . '</a>';
+			$head_html .= '<a class="btn btn-ghost btn-sm" href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box"><span id="wpphoto-quota-inline">' . esc_html( $quota_pill_text ) . '</span></a>';
 			if ( ! $hide_links ) {
-				$head_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '获取密钥 ↗', 'wpphoto' ) . '</a>';
+				$head_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( WPPhoto_Motu_Client::base_url() . '/?from=wpphoto' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '墨图图库 ↗', 'wpphoto' ) . '</a>';
 			}
-			$head_html .= Wenpai_Admin_UI::pill_html(
-				array(
-					'text'  => $commercial_on ? __( '仅可商用', 'wpphoto' ) : __( '全部素材', 'wpphoto' ),
-					'state' => $commercial_on ? 'ok' : 'mute',
-				)
-			);
+			if ( ! $commercial_on ) {
+				$head_html .= Wenpai_Admin_UI::pill_html( array( 'text' => __( '含非商用', 'wpphoto' ), 'state' => 'warn' ) );
+			}
 			$head_html .= '</span>';
 
 			Wenpai_Admin_UI::card_open(
@@ -262,7 +258,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			);
 			echo Wenpai_Admin_UI::button_html(
 				array(
-					'label'   => __( '搜索图片', 'wpphoto' ),
+					'label'   => __( '搜索', 'wpphoto' ),
 					'variant' => 'primary',
 					'type'    => 'button',
 					'attrs'   => array( 'id' => 'wpphoto-gallery-search-btn' ),

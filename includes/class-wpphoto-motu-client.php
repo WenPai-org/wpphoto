@@ -24,6 +24,9 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		const DEFAULT_BASE_URL  = 'https://photos.motucloud.com';
 		const OPTION_API_KEY    = 'wpphoto_motu_api_key';
 		const OPTION_SETTINGS   = 'wpphoto_gallery_settings';
+		const DAILY_CACHE_KEY   = 'wpphoto_mp_daily_v2';
+		const DAILY_CACHE_TTL   = 43200;
+		const DAILY_CRON_HOOK   = 'wpphoto_daily_pick_refresh';
 		const CACHE_TTL_SECONDS = 300;
 		const REQUEST_TIMEOUT_S = 12;
 
@@ -352,22 +355,35 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			);
 		}
 
-		/**
-		 * Fetch today's curated daily photo pick (`GET /api/v1/daily`) with 15-minute transient cache.
-		 *
-		 * @since 0.3.0-alpha
-		 * @return array<string, mixed>|WP_Error
-		 */
-		public static function get_daily_pick() {
-			$cache_key = 'wpphoto_mp_daily_v2';
-			if ( function_exists( 'get_transient' ) ) {
-				$cached = get_transient( $cache_key );
+		public static function register_daily_cron() {
+			if ( ! function_exists( 'add_action' ) ) {
+				return;
+			}
+			add_action( self::DAILY_CRON_HOOK, array( __CLASS__, 'cron_refresh_daily_pick' ) );
+			if ( ! self::is_offline_mode() && function_exists( 'wp_next_scheduled' ) && function_exists( 'wp_schedule_event' ) && ! wp_next_scheduled( self::DAILY_CRON_HOOK ) ) {
+				wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY_CRON_HOOK );
+			}
+		}
+
+		public static function cron_refresh_daily_pick() {
+			if ( ! self::is_offline_mode() ) {
+				self::get_daily_pick( true );
+			}
+		}
+
+		public static function get_cached_daily_pick() {
+			$cached = function_exists( 'get_transient' ) ? get_transient( self::DAILY_CACHE_KEY ) : false;
+			return is_array( $cached ) ? $cached : null;
+		}
+
+		public static function get_daily_pick( $force_refresh = false ) {
+			if ( ! $force_refresh && function_exists( 'get_transient' ) ) {
+				$cached = get_transient( self::DAILY_CACHE_KEY );
 				if ( is_array( $cached ) ) {
 					return $cached;
 				}
 			}
-			$url  = self::base_url() . '/api/v1/daily';
-			$data = self::request_json( 'GET', $url );
+			$data = self::request_json( 'GET', self::base_url() . '/api/v1/daily' );
 			if ( is_wp_error( $data ) ) {
 				return $data;
 			}
@@ -378,7 +394,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 				$data['today']['asset'] = WPPhoto_Motu_Mapper::absolutize_asset( $data['today']['asset'] );
 			}
 			if ( function_exists( 'set_transient' ) ) {
-				set_transient( $cache_key, $data, 900 );
+				set_transient( self::DAILY_CACHE_KEY, $data, self::DAILY_CACHE_TTL );
 			}
 			return $data;
 		}

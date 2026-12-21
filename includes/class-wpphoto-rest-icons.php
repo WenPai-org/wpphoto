@@ -166,7 +166,7 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 				)
 			);
 			if ( is_wp_error( $resp ) ) {
-				return $resp;
+				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
 			}
 			$code = (int) wp_remote_retrieve_response_code( $resp );
 			$json = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
@@ -215,56 +215,18 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 			$set_filter  = WPPhoto_Icons_Registry::clean_slug( (string) $request->get_param( 'set' ) );
 			$stroke_mode = sanitize_key( (string) $request->get_param( 'style' ) );
 			$palette     = (string) $request->get_param( 'palette' );
-			$limit       = max( 1, min( 30, (int) $request->get_param( 'limit' ) ?: 24 ) );
+			$limit       = max( 1, min( 30, (int) $request->get_param( 'limit' ) ?: 30 ) );
 
 			if ( ! in_array( $stroke_mode, array( 'outline', 'solid', 'duotone' ), true ) ) {
 				$stroke_mode = '';
 			}
-			$effective_q = '' !== $q ? $q : 'home';
 
-			$query_args = array(
-				'q'           => $effective_q,
-				'vector_only' => '1',
-				'include_svg' => '1',
-				'limit'       => (string) $limit,
-			);
-			if ( '' !== $set_filter && 'all' !== $set_filter ) {
-				$query_args['set'] = $set_filter;
-			}
-			if ( '' !== $stroke_mode ) {
-				$query_args['style'] = $stroke_mode;
-			}
-			if ( 'true' === $palette || 'false' === $palette ) {
-				$query_args['palette'] = $palette;
-			}
+			$raw_items = '' === $q
+				? self::fetch_diverse_default_icons( $set_filter, $stroke_mode, $palette, $limit )
+				: self::fetch_query_icons( $q, $set_filter, $stroke_mode, $palette, $limit );
 
-			$cache_key = 'wpphoto_motu_isearch_' . md5( wp_json_encode( $query_args ) );
-			$raw_items = function_exists( 'get_transient' ) ? get_transient( $cache_key ) : false;
-
-			if ( ! is_array( $raw_items ) ) {
-				$url  = 'https://api.motucloud.com/api/v1/search?' . http_build_query( $query_args );
-				$resp = wp_remote_get(
-					$url,
-					array(
-						'timeout' => 10,
-						'headers' => array(
-							'Accept'     => 'application/json',
-							'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ),
-						),
-					)
-				);
-				if ( is_wp_error( $resp ) ) {
-					return $resp;
-				}
-				$code = (int) wp_remote_retrieve_response_code( $resp );
-				$json = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
-				if ( $code < 200 || $code >= 300 || ! is_array( $json ) ) {
-					return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
-				}
-				$raw_items = isset( $json['icons'] ) && is_array( $json['icons'] ) ? $json['icons'] : array();
-				if ( function_exists( 'set_transient' ) ) {
-					set_transient( $cache_key, $raw_items, 10 * MINUTE_IN_SECONDS );
-				}
+			if ( is_wp_error( $raw_items ) ) {
+				return $raw_items;
 			}
 
 			$state = WPPhoto_Icons_Registry::get_state();
@@ -303,6 +265,134 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 				),
 				200
 			);
+		}
+
+		/**
+		 * Fetch a single keyword search from `api.motucloud.com/api/v1/search` (10m cached).
+		 *
+		 * @param string $q           Search query.
+		 * @param string $set_filter  Optional set slug.
+		 * @param string $stroke_mode Optional style (`outline`|`solid`|`duotone`).
+		 * @param string $palette     Optional palette flag.
+		 * @param int    $limit       Result limit (1..30).
+		 * @return array<int, array<string, mixed>>|WP_Error
+		 */
+		private static function fetch_query_icons( $q, $set_filter, $stroke_mode, $palette, $limit ) {
+			$query_args = array(
+				'q'           => $q,
+				'vector_only' => '1',
+				'include_svg' => '1',
+				'limit'       => (string) $limit,
+			);
+			if ( '' !== $set_filter && 'all' !== $set_filter ) {
+				$query_args['set'] = $set_filter;
+			}
+			if ( '' !== $stroke_mode ) {
+				$query_args['style'] = $stroke_mode;
+			}
+			if ( 'true' === $palette || 'false' === $palette ) {
+				$query_args['palette'] = $palette;
+			}
+
+			$cache_key = 'wpphoto_motu_isearch_' . md5( wp_json_encode( $query_args ) );
+			$raw_items = function_exists( 'get_transient' ) ? get_transient( $cache_key ) : false;
+			if ( is_array( $raw_items ) ) {
+				return $raw_items;
+			}
+
+			$url      = 'https://api.motucloud.com/api/v1/search?' . http_build_query( $query_args );
+			$req_args = array(
+				'timeout' => 10,
+				'headers' => array(
+					'Accept'     => 'application/json',
+					'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ),
+				),
+			);
+			$resp     = wp_remote_get( $url, $req_args );
+			if ( is_wp_error( $resp ) ) {
+				$resp = wp_remote_get( $url, $req_args );
+			}
+			if ( is_wp_error( $resp ) ) {
+				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
+			}
+			$code = (int) wp_remote_retrieve_response_code( $resp );
+			$json = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
+			if ( $code < 200 || $code >= 300 || ! is_array( $json ) ) {
+				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
+			}
+			$raw_items = isset( $json['icons'] ) && is_array( $json['icons'] ) ? $json['icons'] : array();
+			if ( function_exists( 'set_transient' ) ) {
+				set_transient( $cache_key, $raw_items, 10 * MINUTE_IN_SECONDS );
+			}
+			return $raw_items;
+		}
+
+		/**
+		 * Build a diverse 6h-cached default icon showcase across 6 everyday concepts (round-robin interleaved)
+		 * so the initial screen shows varied UI icons instead of 24 identical `home` variations.
+		 *
+		 * @param string $set_filter  Optional set slug.
+		 * @param string $stroke_mode Optional style (`outline`|`solid`|`duotone`).
+		 * @param string $palette     Optional palette flag.
+		 * @param int    $limit       Target icon count (default 30 = 5 rows x 6 cols).
+		 * @return array<int, array<string, mixed>>|WP_Error
+		 */
+		private static function fetch_diverse_default_icons( $set_filter, $stroke_mode, $palette, $limit ) {
+			$cache_key = 'wpphoto_motu_idefault_' . md5( $set_filter . '|' . $stroke_mode . '|' . $palette . '|' . $limit );
+			$cached    = function_exists( 'get_transient' ) ? get_transient( $cache_key ) : false;
+			if ( is_array( $cached ) ) {
+				return $cached;
+			}
+
+			$concepts = array( 'home', 'search', 'user', 'mail', 'cloud', 'star' );
+			$buckets  = array();
+			$per_seed = max( 5, (int) ceil( $limit / count( $concepts ) ) + 2 );
+			$last_err = null;
+
+			foreach ( $concepts as $seed ) {
+				$rows = self::fetch_query_icons( $seed, $set_filter, $stroke_mode, $palette, min( 12, $per_seed ) );
+				if ( is_wp_error( $rows ) ) {
+					$last_err = $rows;
+					continue;
+				}
+				$buckets[] = $rows;
+			}
+
+			if ( empty( $buckets ) && is_wp_error( $last_err ) ) {
+				return $last_err;
+			}
+
+			$merged = array();
+			$seen   = array();
+			$round  = 0;
+			while ( count( $merged ) < $limit && $round < 12 ) {
+				$added = false;
+				foreach ( $buckets as $rows ) {
+					if ( ! isset( $rows[ $round ] ) || ! is_array( $rows[ $round ] ) ) {
+						continue;
+					}
+					$row = $rows[ $round ];
+					$key = (string) ( $row['set'] ?? '' ) . '/' . (string) ( $row['name'] ?? '' );
+					if ( '' === $key || isset( $seen[ $key ] ) ) {
+						continue;
+					}
+					$seen[ $key ] = true;
+					$merged[]     = $row;
+					$added        = true;
+					if ( count( $merged ) >= $limit ) {
+						break;
+					}
+				}
+				if ( ! $added ) {
+					break;
+				}
+				++$round;
+			}
+
+			if ( ! empty( $merged ) && function_exists( 'set_transient' ) ) {
+				set_transient( $cache_key, $merged, 6 * HOUR_IN_SECONDS );
+			}
+			return $merged;
 		}
 
 		public static function handle_install( WP_REST_Request $request ) {

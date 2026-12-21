@@ -1,0 +1,159 @@
+/**
+ * 文派图库（WPPhoto）图标预览与工具箱导入补充样式（基于 wenpai-admin-ui v0.15.0）。
+ * 严格使用 --wenpai-* 令牌，零裸色，零裸间距，严格 400 字重。
+ */
+
+/* 站点图标预览画布（wpphoto-preview） */
+.wenpai-app .wpphoto-preview-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wenpai-space-3-5);
+}
+
+.wenpai-app .wpphoto-preview-shell__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wenpai-space-3);
+  padding: var(--wenpai-space-6) var(--wenpai-space-4);
+  background: var(--wenpai-surface-soft);
+  border: 1px solid var(--wenpai-line-card);
+  border-radius: var(--wenpai-radius-md);
+}
+
+.wenpai-app .wpphoto-preview-shell__hero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--wenpai-space-12) * 2);
+  height: calc(var(--wenpai-space-12) * 2);
+}
+
+.wenpai-app .wpphoto-preview-shell__hero svg,
+.wenpai-app .wpphoto-preview-shell__hero img,
+.wenpai-app .wpphoto-preview-shell__mini svg,
+.wenpai-app .wpphoto-preview-shell__mini img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wenpai-app .wpphoto-preview-shell__tabbar {
+  display: flex;
+  align-items: center;
+  gap: var(--wenpai-space-2);
+  width: 100%;
+  padding: var(--wenpai-space-2) var(--wenpai-space-3);
+  background: var(--wenpai-card);
+  border: 1px solid var(--wenpai-line-card);
+  border-radius: var(--wenpai-radius-sm);
+  font-size: var(--wenpai-text-caption);
+  color: var(--wenpai-ink-2);
+}
+
+.wenpai-app .wpphoto-preview-shell__mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wenpai-space-4);
+  height: var(--wenpai-space-4);
+  flex-shrink: 0;
+}
+
+.wenpai-app .wpphoto-preview-shell__sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wenpai-space-3);
+  font-size: var(--wenpai-text-caption);
+  color: var(--wenpai-ink-3);
+}
+
+/* 图标外观微调控件行（wpphoto-icon） */
+.wenpai-app .wpphoto-icon-tuning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wenpai-space-3);
+}
+
+.wenpai-app .wpphoto-icon-tuning__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wenpai-space-3);
+}
+
+/* 工具箱压缩包与 SVG 拖放导入（wpphoto-batch） */
+.wenpai-app .wpphoto-batch-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wenpai-space-1-5);
+  padding: var(--wenpai-space-6) var(--wenpai-space-4);
+  background: var(--wenpai-surface-soft);
+  border: 1px dashed var(--wenpai-line-strong);
+  border-radius: var(--wenpai-radius-md);
+  text-align: center;
+  cursor: pointer;
+}
+
+.wenpai-app .wpphoto-batch-dropzone:hover,
+.wenpai-app .wpphoto-batch-dropzone.is-dragover {
+  border-color: var(--wenpai-accent);
+  background: var(--wenpai-accent-soft);
+}
+
+.wenpai-app .wpphoto-batch-dropzone__icon {
+  display: inline-flex;
+  color: var(--wenpai-ink-2);
+}
+
+.wenpai-app .wpphoto-batch-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--wenpai-line-card);
+  border-radius: var(--wenpai-radius-md);
+  background: var(--wenpai-card);
+  overflow: hidden;
+}
+
+.wenpai-app .wpphoto-batch-list__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wenpai-space-3);
+  padding: var(--wenpai-space-3) var(--wenpai-space-4);
+  border-top: 1px solid var(--wenpai-line-soft);
+}
+
+.wenpai-app .wpphoto-batch-list__row:first-child {
+  border-top: 0;
+}
+
+.wenpai-app .wpphoto-batch-list__thumb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--wenpai-space-12) * 1.5);
+  height: var(--wenpai-space-12);
+  padding: var(--wenpai-space-0-5);
+  margin: 0;
+  border: 1px solid var(--wenpai-line-soft);
+  border-radius: var(--wenpai-radius-sm);
+  background: var(--wenpai-surface-soft);
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: zoom-in;
+}
+
+.wenpai-app .wpphoto-batch-list__thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

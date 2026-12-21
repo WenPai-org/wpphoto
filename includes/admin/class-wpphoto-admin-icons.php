@@ -123,7 +123,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 
 			$quota_text = sprintf(
 				/* translators: 1: remaining count, 2: daily cap. */
-				__( '今日直装剩余 %1$d / %2$d 枚', 'wpphoto' ),
+				__( '今日剩余 %1$d / %2$d 枚', 'wpphoto' ),
 				(int) $icon_quota['daily_remaining'],
 				(int) $icon_quota['daily_cap']
 			);
@@ -173,9 +173,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 			echo '</div>';
 			Wenpai_Admin_UI::card_close();
 
-			echo '<div class="wpphoto-picker-grid" id="wpphoto-lib-search-results" aria-live="polite">';
-			echo '<div class="wpphoto-picker-grid__item"><span>' . esc_html__( '正在加载图标', 'wpphoto' ) . '</span></div>';
-			echo '</div>';
+			echo '<section class="card wpphoto-picker-iconwall" id="wpphoto-lib-search-results" aria-live="polite">';
+			echo '<div class="wpphoto-picker-iconwall__empty">' . esc_html__( '正在加载开源矢量图标', 'wpphoto' ) . '</div>';
+			echo '</section>';
 
 			echo '</div>';
 		}
@@ -248,19 +248,19 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 					)
 				);
 			} else {
-				echo '<div class="wpphoto-picker-grid" id="wpphoto-lib-installed-grid">';
+				echo '<div class="wpphoto-picker-iconwall" id="wpphoto-lib-installed-grid">';
 				foreach ( $state['icons'] as $fqn => $entry ) {
 					$svg   = WPPhoto_Icons_Registry::get_icon_svg( (string) $fqn, array( 'size' => 24 ) );
 					$label = ! empty( $entry['label'] ) ? (string) $entry['label'] : (string) $fqn;
 					$set   = ! empty( $entry['set_label'] )
 						? (string) $entry['set_label']
 						: WPPhoto_Icons_Packs::short_set_label( (string) ( $entry['set'] ?? '' ) );
-					echo '<div class="wpphoto-picker-grid__item" data-wpphoto-installed-item="' . esc_attr( (string) $fqn ) . '">';
+					echo '<button type="button" class="wpphoto-picker-iconcell is-selected" data-wpphoto-installed-item="' . esc_attr( (string) $fqn ) . '" data-wpphoto-remove-icon="' . esc_attr( (string) $fqn ) . '" title="' . esc_attr( $label . ' · ' . $set ) . '">';
+					echo '<span class="wpphoto-picker-iconcell__act">' . esc_html__( '移除', 'wpphoto' ) . '</span>';
 					echo '<span class="wpphoto-picker-grid__svg">' . $svg . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized local SVG.
-					echo '<span>' . esc_html( $label ) . '</span>';
+					echo '<span class="wpphoto-picker-iconcell__name">' . esc_html( $label ) . '</span>';
 					echo '<span class="wpphoto-picker-grid__lic">' . esc_html( $set ) . '</span>';
-					echo '<button type="button" class="btn btn-ghost btn-sm" data-wpphoto-remove-icon="' . esc_attr( (string) $fqn ) . '">' . esc_html__( '移除', 'wpphoto' ) . '</button>';
-					echo '</div>';
+					echo '</button>';
 				}
 				echo '</div>';
 			}

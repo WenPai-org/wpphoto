@@ -78,7 +78,22 @@ function wpphoto_boot() {
 	WPPhoto_REST_Gallery::register_hooks();
 	WPPhoto_CyberCDN_Reveal::register_hooks();
 	WPPhoto_WPCY_Bridge::register_hooks();
+	WPPhoto_Motu_Client::register_daily_cron();
 	WPPhoto_Admin_Shortcuts::register_hooks();
 	WPPhoto_Admin::register_hooks();
 }
 add_action( 'plugins_loaded', 'wpphoto_boot', 15 );
+
+/**
+ * Clean up scheduled background cron events on plugin deactivation.
+ *
+ * @return void
+ */
+function wpphoto_deactivate() {
+	if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
+		wp_clear_scheduled_hook( WPPhoto_Motu_Client::DAILY_CRON_HOOK );
+	}
+}
+if ( function_exists( 'register_deactivation_hook' ) ) {
+	register_deactivation_hook( WPPHOTO_FILE, 'wpphoto_deactivate' );
+}

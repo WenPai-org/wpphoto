@@ -296,9 +296,11 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			if ( 'gallery' === $tab ) {
 				wp_enqueue_script( 'wpphoto-gallery', $url . '/assets/js/wpphoto-gallery.js', array( 'wpphoto-admin' ), $ver, true );
 			} elseif ( 'favicon' === $tab ) {
+				wp_enqueue_style( 'wpphoto-admin-tools', $url . '/assets/css/wpphoto-admin-tools.css', array( 'wpphoto-admin' ), $ver );
 				wp_enqueue_script( 'wpphoto-icons', $url . '/assets/js/wpphoto-icons.js', array( 'wpphoto-admin' ), $ver, true );
 				wp_enqueue_script( 'wpphoto-favicon', $url . '/assets/js/wpphoto-favicon.js', array( 'wpphoto-admin' ), $ver, true );
 			} elseif ( 'toolbox' === $tab ) {
+				wp_enqueue_style( 'wpphoto-admin-tools', $url . '/assets/css/wpphoto-admin-tools.css', array( 'wpphoto-admin' ), $ver );
 				wp_enqueue_script( 'wpphoto-toolbox', $url . '/assets/js/wpphoto-toolbox.js', array( 'wpphoto-admin' ), $ver, true );
 			}
 

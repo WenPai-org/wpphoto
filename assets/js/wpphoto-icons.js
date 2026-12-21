@@ -3,9 +3,9 @@
  *
  * Connects directly to live Motuicons REST v1 proxy endpoints:
  * - `GET /wpphoto/v1/icons/sets` (live commercial-safe icon sets for dropdown)
- * - `GET /wpphoto/v1/icons/search` (inline sanitized SVG search with `q`, `style`, `set`)
- * - `POST /wpphoto/v1/icons/{install,remove}` (tiered daily API quota on remote installs)
- * - Local SVG/ZIP drag-and-drop import into WP 7.2 Core Icons API (0 API quota consumed)
+ * - `GET /wpphoto/v1/icons/search` (inline sanitized SVG search, 30 items = 5x6 seamless hairline grid)
+ * - Click-cell direct toggle into WordPress 7.2 Core Icons API (`POST /icons/{install,remove}`)
+ * - Unrestricted local SVG / web ZIP drag-and-drop import (0 API quota consumed)
  */
 (function () {
   'use strict';
@@ -45,7 +45,7 @@
         return;
       }
       quotaEl.textContent =
-        '今日直装剩余 ' + Number(q.daily_remaining || 0) + ' / ' + Number(q.daily_cap || 10) + ' 枚';
+        '今日剩余 ' + Number(q.daily_remaining || 0) + ' / ' + Number(q.daily_cap || 10) + ' 枚';
     }
 
     function formatNumber(n) {
@@ -79,7 +79,7 @@
           }
         })
         .catch(function () {
-          // Keep default "全部图标集" option silently if upstream sets list fails.
+          // Keep default option silently if upstream sets list fails.
         });
     }
 
@@ -88,34 +88,36 @@
         return;
       }
       if (!Array.isArray(items) || items.length === 0) {
-        resultsEl.innerHTML = '';
+        resultsEl.innerHTML =
+          '<div class="wpphoto-picker-iconwall__empty">未找到匹配的矢量图标，请更换关键词或切换风格与图标集。</div>';
         if (statusEl) {
-          statusEl.textContent = '未找到匹配的矢量图标，请更换关键词或切换风格与图标集。';
+          statusEl.textContent = '未找到匹配图标。';
         }
         return;
       }
       resultsEl.innerHTML = items
         .map(function (it) {
           var isOn = Boolean(it.installed);
-          var btnLabel = isOn ? '已加入' : '加入';
-          var btnCls = isOn ? 'btn btn-ghost btn-sm' : 'btn btn-secondary btn-sm';
-          var itemCls = 'wpphoto-picker-grid__item' + (isOn ? ' is-selected' : '');
+          var cellCls = 'wpphoto-picker-iconcell' + (isOn ? ' is-selected' : '');
+          var actText = isOn ? '已加入' : '+ 加入';
           var graphic = it.svg
             ? '<span class="wpphoto-picker-grid__svg">' + it.svg + '</span>'
-            : '<img src="' + core.escapeText(it.svg_url) + '" width="24" height="24" alt="' + core.escapeText(it.label) + '" loading="lazy">';
+            : '<img src="' + core.escapeText(it.svg_url) + '" width="24" height="24" alt="" loading="lazy">';
           var setName = it.set_name || it.set;
+          var tip = it.label + ' · ' + setName + ' (' + (it.license || 'MIT') + ')';
           return (
-            '<div class="' + itemCls + '" data-wpphoto-icon-tile="' + core.escapeText(it.fqn) + '">' +
+            '<button type="button" class="' + cellCls + '" title="' + core.escapeText(tip) + '"' +
+            ' data-wpphoto-toggle-icon="' + core.escapeText(it.fqn) + '"' +
+            ' data-wpphoto-set="' + core.escapeText(it.set) + '"' +
+            ' data-wpphoto-set-name="' + core.escapeText(setName) + '"' +
+            ' data-wpphoto-icon="' + core.escapeText(it.icon) + '"' +
+            ' data-wpphoto-label="' + core.escapeText(it.label) + '"' +
+            ' data-wpphoto-installed="' + (isOn ? '1' : '0') + '">' +
+            '<span class="wpphoto-picker-iconcell__act">' + actText + '</span>' +
             graphic +
-            '<span>' + core.escapeText(it.label) + '</span>' +
-            '<span class="wpphoto-picker-grid__lic">' + core.escapeText(setName + ' · ' + it.license) + '</span>' +
-            '<button type="button" class="' + btnCls + '" data-wpphoto-toggle-icon="' + core.escapeText(it.fqn) +
-            '" data-wpphoto-set="' + core.escapeText(it.set) +
-            '" data-wpphoto-set-name="' + core.escapeText(setName) +
-            '" data-wpphoto-icon="' + core.escapeText(it.icon) +
-            '" data-wpphoto-label="' + core.escapeText(it.label) +
-            '" data-wpphoto-installed="' + (isOn ? '1' : '0') + '">' + btnLabel + '</button>' +
-            '</div>'
+            '<span class="wpphoto-picker-iconcell__name">' + core.escapeText(it.label) + '</span>' +
+            '<span class="wpphoto-picker-grid__lic">' + core.escapeText(setName) + '</span>' +
+            '</button>'
           );
         })
         .join('');
@@ -129,13 +131,13 @@
       var styleVal = selectedStyle();
       var setVal = setSelect ? setSelect.value : '';
       if (statusEl) {
-        statusEl.textContent = q ? '正在检索墨图爱可矢量图标' : '正在加载热门矢量图标';
+        statusEl.textContent = q ? '正在检索开源矢量图标' : '正在加载常用开源图标';
       }
       if (searchBtn && q) {
         core.setButtonBusy(searchBtn, true, '搜索中');
       }
       var params = new URLSearchParams();
-      params.set('limit', '24');
+      params.set('limit', '30');
       if (q) {
         params.set('q', q);
       }
@@ -159,16 +161,21 @@
           if (statusEl && items.length > 0) {
             var setsSuffix = totalSetsCount > 0 ? '，覆盖 ' + totalSetsCount + ' 套开源图标集' : '';
             statusEl.textContent = q
-              ? '找到 ' + items.length + ' 枚矢量图标，点击即可加入编辑器图标库。'
-              : '已加载 ' + items.length + ' 枚常用矢量图标' + setsSuffix + '；网页下载拖入「本站已启用」不占站内额度。';
+              ? '找到 ' + items.length + ' 枚矢量图标，点击图标格子即可加入或移除。'
+              : '已展示 ' + items.length + ' 枚常用矢量图标' + setsSuffix + '，点击格子即刻加入编辑器。';
           }
         })
         .catch(function (err) {
           if (searchBtn) {
             core.setButtonBusy(searchBtn, false, '', '搜索');
           }
+          var errMsg = (err && err.message) || '暂时无法检索在线图标，请稍后重试。';
           if (statusEl) {
-            statusEl.textContent = (err && err.message) || '暂时无法检索在线图标，请稍后重试。';
+            statusEl.textContent = errMsg;
+          }
+          if (resultsEl) {
+            resultsEl.innerHTML =
+              '<div class="wpphoto-picker-iconwall__empty">' + core.escapeText(errMsg) + '</div>';
           }
         });
     }
@@ -190,21 +197,25 @@
         }
         if (icons.length === 0) {
           installedWrap.innerHTML =
-            '<p class="description">尚未加入任何图标，可在「发现图标」点选启用或拖入本地 SVG 图标包。</p>';
+            '<p class="description">尚未加入任何图标，可在「发现图标」点击启用或拖入本地 SVG 图标包。</p>';
           return;
         }
         installedWrap.innerHTML =
-          '<div class="wpphoto-picker-grid" id="wpphoto-lib-installed-grid">' +
+          '<div class="wpphoto-picker-iconwall" id="wpphoto-lib-installed-grid">' +
           icons
             .map(function (it) {
               var setLabel = it.set_label || it.set || '墨图图标';
+              var lbl = it.label || it.icon;
               return (
-                '<div class="wpphoto-picker-grid__item" data-wpphoto-installed-item="' + core.escapeText(it.name) + '">' +
+                '<button type="button" class="wpphoto-picker-iconcell is-selected"' +
+                ' data-wpphoto-installed-item="' + core.escapeText(it.name) + '"' +
+                ' data-wpphoto-remove-icon="' + core.escapeText(it.name) + '"' +
+                ' title="' + core.escapeText(lbl + ' · ' + setLabel) + '">' +
+                '<span class="wpphoto-picker-iconcell__act">移除</span>' +
                 '<span class="wpphoto-picker-grid__svg">' + (it.svg || '') + '</span>' +
-                '<span>' + core.escapeText(it.label || it.icon) + '</span>' +
+                '<span class="wpphoto-picker-iconcell__name">' + core.escapeText(lbl) + '</span>' +
                 '<span class="wpphoto-picker-grid__lic">' + core.escapeText(setLabel) + '</span>' +
-                '<button type="button" class="btn btn-ghost btn-sm" data-wpphoto-remove-icon="' + core.escapeText(it.name) + '">移除</button>' +
-                '</div>'
+                '</button>'
               );
             })
             .join('') +
@@ -307,60 +318,70 @@
     }
 
     root.addEventListener('click', function (ev) {
-      var toggleBtn = ev.target && ev.target.closest ? ev.target.closest('[data-wpphoto-toggle-icon]') : null;
-      if (toggleBtn) {
+      var cell = ev.target && ev.target.closest ? ev.target.closest('[data-wpphoto-toggle-icon]') : null;
+      if (cell) {
         ev.preventDefault();
-        var fqn = toggleBtn.getAttribute('data-wpphoto-toggle-icon') || '';
-        var isInstalled = toggleBtn.getAttribute('data-wpphoto-installed') === '1';
-        var tile = toggleBtn.closest('[data-wpphoto-icon-tile]');
+        if (cell.disabled) {
+          return;
+        }
+        var fqn = cell.getAttribute('data-wpphoto-toggle-icon') || '';
+        var isInstalled = cell.getAttribute('data-wpphoto-installed') === '1';
+        var actEl = cell.querySelector('.wpphoto-picker-iconcell__act');
+        cell.disabled = true;
+        if (actEl) { actEl.textContent = isInstalled ? '移除中' : '加入中'; }
         if (isInstalled) {
-          core.setButtonBusy(toggleBtn, true, '移除中');
           core
             .restFetch('/icons/remove', { method: 'POST', body: JSON.stringify({ name: fqn }) })
             .then(function (data) {
-              core.setButtonBusy(toggleBtn, false, '', '加入');
-              toggleBtn.className = 'btn btn-secondary btn-sm';
-              toggleBtn.setAttribute('data-wpphoto-installed', '0');
-              if (tile) { tile.classList.remove('is-selected'); }
+              cell.disabled = false;
+              cell.setAttribute('data-wpphoto-installed', '0');
+              cell.classList.remove('is-selected');
+              if (actEl) { actEl.textContent = '+ 加入'; }
               if (data && data.icon_quota) { updateQuotaBadge(data.icon_quota); }
               core.notify('已从编辑器图标库移除。');
             })
             .catch(function (err) {
-              core.setButtonBusy(toggleBtn, false, '', '已加入');
+              cell.disabled = false;
+              if (actEl) { actEl.textContent = '已加入'; }
               core.notify((err && err.message) || '移除失败。', 'bad');
             });
         } else {
-          var set = toggleBtn.getAttribute('data-wpphoto-set') || '';
-          var setName = toggleBtn.getAttribute('data-wpphoto-set-name') || '';
-          var icon = toggleBtn.getAttribute('data-wpphoto-icon') || '';
-          var label = toggleBtn.getAttribute('data-wpphoto-label') || icon;
-          core.setButtonBusy(toggleBtn, true, '加入中');
+          var set = cell.getAttribute('data-wpphoto-set') || '';
+          var setName = cell.getAttribute('data-wpphoto-set-name') || '';
+          var icon = cell.getAttribute('data-wpphoto-icon') || '';
+          var label = cell.getAttribute('data-wpphoto-label') || icon;
           core
             .restFetch('/icons/install', {
               method: 'POST',
               body: JSON.stringify({ set: set, set_name: setName, icon: icon, label: label }),
             })
             .then(function (data) {
-              core.setButtonBusy(toggleBtn, false, '', '已加入');
-              toggleBtn.className = 'btn btn-ghost btn-sm';
-              toggleBtn.setAttribute('data-wpphoto-installed', '1');
-              if (tile) { tile.classList.add('is-selected'); }
+              cell.disabled = false;
+              cell.setAttribute('data-wpphoto-installed', '1');
+              cell.classList.add('is-selected');
+              if (actEl) { actEl.textContent = '已加入'; }
               if (data && data.icon_quota) { updateQuotaBadge(data.icon_quota); }
               core.notify('已加入编辑器图标库。');
             })
             .catch(function (err) {
-              core.setButtonBusy(toggleBtn, false, '', '加入');
+              cell.disabled = false;
+              if (actEl) { actEl.textContent = '+ 加入'; }
               core.notify((err && err.message) || '暂时无法加入该图标。', 'bad');
             });
         }
         return;
       }
 
-      var removeBtn = ev.target && ev.target.closest ? ev.target.closest('[data-wpphoto-remove-icon]') : null;
-      if (removeBtn) {
+      var rmCell = ev.target && ev.target.closest ? ev.target.closest('[data-wpphoto-remove-icon]') : null;
+      if (rmCell) {
         ev.preventDefault();
-        var rmFqn = removeBtn.getAttribute('data-wpphoto-remove-icon') || '';
-        core.setButtonBusy(removeBtn, true, '移除中');
+        if (rmCell.disabled) {
+          return;
+        }
+        var rmFqn = rmCell.getAttribute('data-wpphoto-remove-icon') || '';
+        var rmAct = rmCell.querySelector('.wpphoto-picker-iconcell__act');
+        rmCell.disabled = true;
+        if (rmAct) { rmAct.textContent = '移除中'; }
         core
           .restFetch('/icons/remove', { method: 'POST', body: JSON.stringify({ name: rmFqn }) })
           .then(function () {
@@ -368,7 +389,8 @@
             refreshInstalledList();
           })
           .catch(function (err) {
-            core.setButtonBusy(removeBtn, false, '', '移除');
+            rmCell.disabled = false;
+            if (rmAct) { rmAct.textContent = '移除'; }
             core.notify((err && err.message) || '移除失败。', 'bad');
           });
       }
