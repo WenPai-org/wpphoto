@@ -74,7 +74,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 */
 		public static function get_settings() {
 			$defaults = array(
-				'default_variant'      => 'preview_1920',
+				'default_variant'      => 'preview_1280',
 				'commercial_safe_only' => true,
 				'cybercdn_reveal'      => true,
 				'include_attribution'  => true,
@@ -87,10 +87,10 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			if ( ! is_array( $saved ) ) {
 				return $defaults;
 			}
-			$allowed_variants = array( 'preview_1920', 'preview_1280', 'original' );
+			$allowed_variants = array( 'preview_1280', 'preview_1920', 'original' );
 			$variant          = isset( $saved['default_variant'] ) && in_array( $saved['default_variant'], $allowed_variants, true )
 				? $saved['default_variant']
-				: 'preview_1920';
+				: 'preview_1280';
 			return array(
 				'default_variant'      => $variant,
 				'commercial_safe_only' => array_key_exists( 'commercial_safe_only', $saved ) ? (bool) $saved['commercial_safe_only'] : true,

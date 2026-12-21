@@ -161,7 +161,7 @@
       method: 'POST',
       body: JSON.stringify({
         slug: slug,
-        variant: cfg.defaultVariant || 'preview_1920',
+        variant: cfg.defaultVariant || 'preview_1280',
       }),
     })
       .then(function (data) {

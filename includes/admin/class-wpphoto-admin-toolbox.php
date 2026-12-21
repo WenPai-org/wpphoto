@@ -220,13 +220,13 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			$wpsss_ok    = wpphoto_is_wpsss_active();
 
 			$variant_map   = array(
-				'preview_1920' => __( '1920px 高清', 'wpphoto' ),
 				'preview_1280' => __( '1280px 标清', 'wpphoto' ),
-				'original'     => __( '4K 原图（需密钥）', 'wpphoto' ),
+				'preview_1920' => __( '1920px 高清', 'wpphoto' ),
+				'original'     => __( '4K 原图', 'wpphoto' ),
 			);
 			$variant_label = isset( $variant_map[ $gallery_cfg['default_variant'] ] )
 				? $variant_map[ $gallery_cfg['default_variant'] ]
-				: __( '1920px 高清', 'wpphoto' );
+				: __( '1280px 标清', 'wpphoto' );
 
 			$eco_text = sprintf(
 				/* translators: 1: WPCY status, 2: WPSSS status. */
@@ -309,7 +309,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 							'steps' => array(
 								array(
 									'title' => __( '免密钥与填写 API 密钥有什么区别？', 'wpphoto' ),
-									'body'  => __( '免密钥每日可免费导入 5 张 1920px 高清图（装文派叶子可升至 15 张/日）；填写免费 API 密钥后可解锁每日 50 张高清与 4K 原始大图导入。', 'wpphoto' ),
+									'body'  => __( '未填密钥时每日可免费在站内导入精选配图，启用文派叶子可获得更高免费额度；填写免费 API 密钥可进一步提升站内导入额度并支持直接导入 4K 原图。直接前往墨图图库网页下载原图不受插件额度影响。', 'wpphoto' ),
 								),
 								array(
 									'title' => __( '大图渐进加载会影响小图标或列表缩略图吗？', 'wpphoto' ),
@@ -344,7 +344,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 					'title'        => __( '文派生态协同插件', 'wpphoto' ),
 					'only'         => array( 'wp-china-yes', 'bisheng', 'wpsss', 'wpfonts' ),
 					'synergies'    => array(
-						'wp-china-yes' => __( '解锁 50 文件大包一键入库、15 张/日图库免费高清额度与全站环境诊断', 'wpphoto' ),
+						'wp-china-yes' => __( '提升站内图库免费导入额度、解锁 50 文件大包一键入库与全站环境诊断', 'wpphoto' ),
 						'bisheng'      => __( '在可视化页面编辑与模板排版中直接协同调用本站图库配图与品牌图标', 'wpphoto' ),
 						'wpsss'        => __( '自动将图库导入与工具包入库的媒体附件同步至对象存储', 'wpphoto' ),
 						'wpfonts'      => __( '与文派字库搭配使用，统一站点中文排版字体与页面配图质感', 'wpphoto' ),

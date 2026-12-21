@@ -140,7 +140,7 @@
     if (degraded || rem <= 0) {
       var text = '今日免费高清额度已用完（' + cap + '/' + cap + '），继续导入将自动保存 480px 轻量预览图，访问官网原图不限。';
       var devLink = !cfg.hideLinks && quota.developers_url
-        ? ' <a href="' + core.escapeText(quota.developers_url) + '" target="_blank" rel="noopener noreferrer">免费获取 50 张/日密钥 ↗</a>'
+        ? ' <a href="' + core.escapeText(quota.developers_url) + '" target="_blank" rel="noopener noreferrer">获取免费密钥 ↗</a>'
         : '';
       span.innerHTML = core.escapeText(text) + devLink;
     }
@@ -158,7 +158,7 @@
         method: 'POST',
         body: JSON.stringify({
           slug: slug,
-          variant: cfg.defaultVariant || 'preview_1920',
+          variant: cfg.defaultVariant || 'preview_1280',
         }),
       })
       .then(function (data) {
@@ -248,7 +248,7 @@
               if (stEl) { stEl.textContent = '密钥格式已保存，但在线校验未通过，请确认密钥有效。'; }
               core.notify('密钥在线校验未通过，请确认密钥是否已失效。', 'warn');
             } else {
-              if (stEl) { stEl.textContent = val ? '密钥校验通过，已解锁每日 ' + (data.daily_cap || 50) + ' 张高清与 4K 原图额度。' : '已清除密钥并切回免费模式。'; }
+              if (stEl) { stEl.textContent = val ? '密钥校验通过，已解锁更高站内额度与 4K 原图导入。' : '已清除密钥并切回免费模式。'; }
               box.hidden = true;
               core.notify(val ? 'API 密钥已生效，每日高清额度已提升。' : '已清除 API 密钥。');
             }

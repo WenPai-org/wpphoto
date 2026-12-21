@@ -50,13 +50,13 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 					'icon'         => 'download',
 					'layout'       => 'row',
 					'tab'          => array( 'simple', 'gallery' ),
-					'default'      => 'preview_1920',
+					'default'      => 'preview_1280',
 					'label'        => __( '默认导入尺寸', 'wpphoto' ),
-					'tip'          => __( '1920px 高清兼顾宽屏清晰度与体积；4K 原图及更高规格需填写 API 密钥，未填密钥时自动使用 1920px 高清导入。', 'wpphoto' ),
+					'tip'          => __( '1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，前往墨图图库网页下载原图不受影响。', 'wpphoto' ),
 					'choices'      => array(
-						'preview_1920' => __( '1920px 高清', 'wpphoto' ),
 						'preview_1280' => __( '1280px 标清', 'wpphoto' ),
-						'original'     => __( '4K 原图（需密钥）', 'wpphoto' ),
+						'preview_1920' => __( '1920px 高清', 'wpphoto' ),
+						'original'     => __( '4K 原图', 'wpphoto' ),
 					),
 					'validate'     => array( __CLASS__, 'validate_default_variant' ),
 				),
@@ -315,7 +315,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 			if ( '' !== $posted && 0 === strpos( $posted, 'mp_live_' ) && strlen( $posted ) >= 16 ) {
 				return true;
 			}
-			return __( '选择「4K 原图」前请先填写有效的 API 密钥（可在「高级 → 图库与接口」或「概览」免费配置，享每日 50 张高清与 4K 原图）。', 'wpphoto' );
+			return __( '站内直接导入「4K 原图」需先配置有效的 API 密钥，前往墨图图库网页下载原图不受影响。', 'wpphoto' );
 		}
 
 		/**

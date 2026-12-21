@@ -345,7 +345,7 @@
                 cfg.hasApiKey = Boolean(val);
                 if (keyStatus) {
                   keyStatus.textContent = val
-                    ? '密钥校验通过，已解锁每日 ' + (data.daily_cap || 50) + ' 张高清与 4K 原图额度。'
+                    ? '密钥校验通过，已解锁更高站内额度与 4K 原图导入。'
                     : '已清除密钥并切回免费模式。';
                 }
                 keyBox.hidden = true;
@@ -375,10 +375,10 @@
           ? ' <a href="' + escapeText(cfg.advGalleryUrl) + '">前往填写密钥</a>'
           : '';
         var devLink = !cfg.hideLinks && cfg.developersUrl
-          ? ' · <a href="' + escapeText(cfg.developersUrl) + '" target="_blank" rel="noopener noreferrer">免费获取 50 张/日密钥 ↗</a>'
+          ? ' · <a href="' + escapeText(cfg.developersUrl) + '" target="_blank" rel="noopener noreferrer">获取免费密钥 ↗</a>'
           : '';
         hintBox.innerHTML =
-          '未检测到有效的 API 密钥，无法保存「4K 原图」为默认尺寸；请先配置密钥后再切换。' + advLink + devLink;
+          '站内直接导入 4K 原图需先配置 API 密钥，前往墨图图库网页下载原图不受影响。' + advLink + devLink;
         var ctrlCol = variantRow.querySelector('.wenpai-field-ctrl, div:last-child') || variantRow;
         ctrlCol.appendChild(hintBox);
 

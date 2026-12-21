@@ -247,10 +247,10 @@ wpphoto_smoke_assert( true === wpphoto_supports( 'motuphotos_embed_picker' ), 'w
 wpphoto_smoke_assert( true === wpphoto_supports( 'motuphotos_1920_preview' ), 'wpphoto_supports("motuphotos_1920_preview") returns true' );
 $default_settings = WPPhoto_Motu_Client::get_settings();
 wpphoto_smoke_assert(
-	'preview_1920' === $default_settings['default_variant']
+	'preview_1280' === $default_settings['default_variant']
 		&& true === $default_settings['commercial_safe_only']
 		&& true === $default_settings['cybercdn_reveal'],
-	'Default settings enable preview_1920, commercial_safe_only, and cybercdn_reveal'
+	'Default settings enable preview_1280, commercial_safe_only, and cybercdn_reveal'
 );
 wpphoto_smoke_assert(
 	'motu-alpine-dawn-1920.webp' === WPPhoto_Motu_Client::build_download_filename( 'alpine-dawn', 'webp', '1920' ),

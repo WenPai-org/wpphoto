@@ -217,18 +217,18 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 			}
 
 			$wpcy_val_html = $wpcy_active
-				? esc_html__( '已解锁每日 15 张免费高清与 50 文件大包入库', 'wpphoto' )
-				: esc_html__( '未启用（安装后可享每日 15 张免费高清与 50 文件大包入库）', 'wpphoto' );
+				? esc_html__( '已提升站内图库免费额度并解锁 50 文件大包入库', 'wpphoto' )
+				: esc_html__( '未启用（安装后可提升站内图库免费额度并解锁 50 文件大包入库）', 'wpphoto' );
 			if ( ! $wpcy_active && ! $hide_links ) {
 				$wpcy_url       = function_exists( 'admin_url' ) ? admin_url( 'plugin-install.php?s=wp-china-yes&tab=search&type=term' ) : 'https://wpcy.com';
 				$wpcy_val_html .= ' · <a href="' . esc_url( $wpcy_url ) . '">' . esc_html__( '安装文派叶子', 'wpphoto' ) . '</a>';
 			}
 
 			$key_val_html = $quota['has_key']
-				? esc_html( sprintf( /* translators: %d: cap. */ __( '已配置，每日 %d 张高清与 4K 原图', 'wpphoto' ), (int) $quota['daily_cap'] ) )
-				: esc_html__( '未配置（填写免费密钥可解锁每日 50 张与 4K 原图）', 'wpphoto' );
+				? esc_html__( '已配置，支持更高站内导入额度与 4K 原图直导', 'wpphoto' )
+				: esc_html__( '未配置（配置免费密钥可提升站内额度并支持 4K 原图，网页下载原图不受影响）', 'wpphoto' );
 			if ( ! $hide_links ) {
-				$key_val_html .= ' · <a href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '免费获取密钥 ↗', 'wpphoto' ) . '</a>';
+				$key_val_html .= ' · <a href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '获取免费密钥 ↗', 'wpphoto' ) . '</a>';
 			}
 
 			Wenpai_Admin_UI::status_list(

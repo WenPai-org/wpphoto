@@ -191,7 +191,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 					(int) $quota['daily_cap']
 				);
 				if ( ! $hide_links ) {
-					$warn_text .= ' <a href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '免费获取 50 张/日密钥 ↗', 'wpphoto' ) . '</a>';
+					$warn_text .= ' <a href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '获取免费密钥 ↗', 'wpphoto' ) . '</a>';
 				}
 				Wenpai_Admin_UI::notice(
 					array(
@@ -213,7 +213,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			$head_html .= '<span class="description" id="wpphoto-quota-inline">' . esc_html( $quota_pill_text ) . '</span>';
 			$head_html .= '<a class="btn btn-ghost btn-sm" href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box">' . esc_html( $quota['has_key'] ? __( '更换密钥', 'wpphoto' ) : __( '填写密钥', 'wpphoto' ) ) . '</a>';
 			if ( ! $hide_links ) {
-				$head_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '50 张/日密钥 ↗', 'wpphoto' ) . '</a>';
+				$head_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '获取密钥 ↗', 'wpphoto' ) . '</a>';
 			}
 			$head_html .= Wenpai_Admin_UI::pill_html(
 				array(
