@@ -83,15 +83,6 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'docs_label'     => __( '文档', 'wpphoto' ),
 				)
 			);
-			$basename = plugin_basename( WPPHOTO_FILE );
-			add_filter( 'plugin_row_meta', static function ( $links, $file ) use ( $basename ) {
-				if ( $file !== $basename || ! is_array( $links ) ) {
-					return $links;
-				}
-				return array_values( array_filter( array_map( static function ( $item ) {
-					return is_string( $item ) && false !== strpos( $item, '>问题反馈<' ) ? null : ( is_string( $item ) ? str_replace( '>使用文档<', '>文档<', $item ) : $item );
-				}, $links ) ) );
-			}, 20, 2 );
 		}
 
 		/**
