@@ -296,7 +296,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 								),
 								array(
 									'title' => __( '启用编辑器图标与站点图标', 'wpphoto' ),
-									'body'  => __( '在「图标」页可按风格搜索开源矢量图标，点击格子即可加入区块编辑器「图标」区块；如需制作多尺寸网站图标，可在墨图在线工具导出 motu_favicon_kit.zip 后拖入一键生效。', 'wpphoto' ),
+									'body'  => __( '在「图标」页可按风格搜索开源矢量图标，点击即可加入「图标」区块；如需制作多尺寸网站图标，可在墨图在线工具导出 motu_favicon_kit.zip 后拖入一键生效。', 'wpphoto' ),
 								),
 								array(
 									'title' => __( '开启上传预处理与防盗水印', 'wpphoto' ),
@@ -350,7 +350,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 					'title'        => __( '文派生态协同插件', 'wpphoto' ),
 					'only'         => array( 'wp-china-yes', 'bisheng', 'wpsss' ),
 					'synergies'    => array(
-						'wp-china-yes' => __( '提升站内免费额度并接入全站诊断', 'wpphoto' ),
+						'wp-china-yes' => $wpcy_ok
+							? __( '已提升站内高清图库免费额度，并接入全站诊断', 'wpphoto' )
+							: __( '提升站内高清图库免费额度，并接入全站诊断', 'wpphoto' ),
 						'bisheng'      => __( '在页面编辑与模板中直接调用图库配图', 'wpphoto' ),
 						'wpsss'        => __( '自动将导入的媒体附件同步至对象存储', 'wpphoto' ),
 					),

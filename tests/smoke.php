@@ -25,6 +25,7 @@ require_once dirname( __DIR__ ) . '/includes/class-wpphoto-media-importer.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-cybercdn-reveal.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-preupload.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-editor-picker.php';
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-updater.php';
 
 $passed = 0;
 $failed = 0;
@@ -374,15 +375,16 @@ wpphoto_smoke_assert(
 	'Admin, pre-upload, and editor picker assets exist and vendored kit is 0.15.0'
 );
 
-// 14. Plugin header 5-layer naming compliance (`plugins.php` Layer 3).
+// 14. Plugin header naming compliance (D-56: pure Chinese Plugin Name, English tag in Description).
 $plugin_header = (string) file_get_contents( dirname( __DIR__ ) . '/wpphoto.php' );
 wpphoto_smoke_assert(
-	false !== strpos( $plugin_header, 'Plugin Name: 文派图库（WPPhoto）' )
+	false !== strpos( $plugin_header, "Plugin Name: 文派图库\n" )
+		&& false !== strpos( $plugin_header, '文派图库（WPPhoto）' )
 		&& false !== strpos( $plugin_header, 'Author: 文派开源' )
 		&& false !== strpos( $plugin_header, 'Author URI: https://wpcy.com' )
 		&& false !== strpos( $plugin_header, 'Update URI: https://updates.wenpai.net' )
 		&& false !== strpos( $plugin_header, 'Text Domain: wpphoto' ),
-	'wpphoto.php header matches 5-layer display-names standard (Layer 3)'
+	'wpphoto.php header matches D-56 plugins.php standard (pure Chinese name + English tag in Description)'
 );
 
 // 15. SVG dual-gate upload role gating & prefilter sanitization (`WPPhoto_SVG_Upload`).
@@ -475,6 +477,49 @@ wpphoto_smoke_assert(
 	'从文派图库选图' === $ed_cfg['buttonLabel']
 		&& false !== strpos( $ed_cfg['pickerUrl'], '/embed/picker?' ),
 	'WPPhoto_Editor_Picker::build_config exposes live picker URL and pure Chinese label'
+);
+
+// 17. Self-hosted updater (`updates.wenpai.net`) standalone + WPCY yield checks.
+$fake_http = static function ( $url, $body ) {
+	if ( false !== strpos( $url, 'update-check' ) && is_array( $body ) ) {
+		return array(
+			'plugins' => array(
+				'wpphoto/wpphoto.php' => array(
+					'id'           => 'wpphoto',
+					'slug'         => 'wpphoto',
+					'version'      => '0.4.0',
+					'url'          => 'https://wpcy.com/photo',
+					'package'      => 'https://updates.wenpai.net/downloads/wpphoto-0.4.0.zip',
+					'icons'        => array( '1x' => 'https://updates.wenpai.net/assets/wpphoto/icon-128.png', 'svg' => 'https://updates.wenpai.net/assets/wpphoto/bad.svg' ),
+					'requires'     => '6.0',
+					'tested'       => '7.2',
+					'requires_php' => '7.4',
+				),
+			),
+		);
+	}
+	return array(
+		'name'          => '文派图库',
+		'slug'          => 'wpphoto',
+		'version'       => '0.4.0',
+		'author'        => '文派开源',
+		'homepage'      => 'https://wpcy.com/photo',
+		'download_link' => 'https://updates.wenpai.net/downloads/wpphoto-0.4.0.zip',
+		'sections'      => array( 'description' => '文派图库（WPPhoto）更新说明。' ),
+	);
+};
+$updater    = new WPPhoto_Updater( 'wpphoto/wpphoto.php', '0.3.0-alpha', $fake_http );
+$upd_obj    = $updater->check_update( false, array(), 'wpphoto/wpphoto.php', array() );
+$upd_yield  = $updater->check_update( (object) array( 'version' => '9.9.9' ), array(), 'wpphoto/wpphoto.php', array() );
+$modal_info = $updater->plugin_info( false, 'plugin_information', (object) array( 'slug' => 'wpphoto' ) );
+wpphoto_smoke_assert(
+	is_object( $upd_obj )
+		&& '0.4.0' === $upd_obj->new_version
+		&& 'https://updates.wenpai.net/downloads/wpphoto-0.4.0.zip' === $upd_obj->package
+		&& ! isset( $upd_obj->icons['svg'] )
+		&& is_object( $upd_yield ) && '9.9.9' === $upd_yield->version
+		&& is_object( $modal_info ) && '文派图库' === $modal_info->name,
+	'WPPhoto_Updater parses updates.wenpai.net payloads, strips svg icon, yields to existing update payload, and builds plugins_api modal'
 );
 
 require __DIR__ . '/smoke-admin-v015.php';

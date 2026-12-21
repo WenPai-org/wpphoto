@@ -252,9 +252,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 			$wpsss_href  = '' !== $wpsss['settings_url'] ? (string) $wpsss['settings_url'] : WPPhoto_Admin::tab_url( 'settings' );
 			$queue_items = array();
 			if ( 'connected' === $wpsss['state'] ) {
-				$queue_items[] = array( 'title' => __( '文派智储对象存储（已启用）', 'wpphoto' ), 'sub' => __( '新入库图片与媒体自动同步云端', 'wpphoto' ), 'cta' => __( '查看配置', 'wpphoto' ), 'href' => $wpsss_href );
+				$queue_items[] = array( 'title' => __( '文派智储（已启用）', 'wpphoto' ), 'sub' => __( '新入库图片与媒体自动同步云端', 'wpphoto' ), 'cta' => __( '查看配置', 'wpphoto' ), 'href' => $wpsss_href );
 			} elseif ( 'unconfigured' === $wpsss['state'] ) {
-				$queue_items[] = array( 'title' => __( '文派智储对象存储（待配置）', 'wpphoto' ), 'sub' => __( '配置存储桶后自动同步云端', 'wpphoto' ), 'cta' => __( '配置存储桶', 'wpphoto' ), 'href' => $wpsss_href );
+				$queue_items[] = array( 'title' => __( '文派智储（待配置）', 'wpphoto' ), 'sub' => __( '配置存储桶后自动同步云端', 'wpphoto' ), 'cta' => __( '去配置', 'wpphoto' ), 'href' => $wpsss_href );
 			} elseif ( ! $hide_links ) {
 				$queue_items[] = array( 'title' => __( '推荐搭配：文派智储', 'wpphoto' ), 'sub' => __( '免费开源对象存储，图库与媒体自动上云', 'wpphoto' ), 'cta' => __( '了解详情 ↗', 'wpphoto' ), 'href' => (string) $wpsss['install_url'], 'target' => '_blank' );
 			}

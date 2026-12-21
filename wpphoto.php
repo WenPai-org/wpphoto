@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: 文派图库（WPPhoto）
+ * Plugin Name: 文派图库
  * Plugin URI: https://wpcy.com/photo
- * Description: 提供可商用高清配图检索入库、大图渐进加载、站点图标制作、上传前图片预处理与 SVG 安全过滤。
+ * Description: 文派图库（WPPhoto）：提供可商用高清配图检索入库、编辑器矢量图标、站点图标包导入、上传前压缩与防盗水印、SVG 安全过滤。
  * Version: 0.3.0-alpha
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -49,6 +49,7 @@ require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-package.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-site-icon.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-gallery.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-wpcy-bridge.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-updater.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-admin-shortcuts.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-schema.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin.php';
@@ -83,6 +84,7 @@ function wpphoto_boot() {
 	WPPhoto_Admin::register_hooks();
 }
 add_action( 'plugins_loaded', 'wpphoto_boot', 15 );
+add_action( 'plugins_loaded', array( 'WPPhoto_Updater', 'boot' ), 20 );
 
 /**
  * Clean up scheduled background cron events on plugin deactivation.

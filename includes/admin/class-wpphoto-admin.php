@@ -75,21 +75,21 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'menu_slug'      => self::MENU_SLUG,
 					'settings_url'   => self::tab_url( 'settings' ),
 					'settings_label' => __( '设置', 'wpphoto' ),
-					'extra_actions'  => array(
-						array(
-							'label' => __( '概览', 'wpphoto' ),
-							'url'   => self::tab_url( 'overview' ),
-						),
-						array(
-							'label' => __( '图库', 'wpphoto' ),
-							'url'   => self::tab_url( 'gallery' ),
-						),
-					),
+					'extra_actions'  => array( array( 'label' => __( '图库', 'wpphoto' ), 'url' => self::tab_url( 'gallery' ) ) ),
 					'homepage_url'   => '' !== $display['homepage_url'] ? $display['homepage_url'] : WPPhoto_WPCY_Bridge::DEFAULT_HOMEPAGE,
 					'docs_url'       => '' !== $display['docs_url'] ? $display['docs_url'] : WPPhoto_WPCY_Bridge::DEFAULT_DOCS,
-					'support_url'    => '' !== $display['feedback_url'] ? $display['feedback_url'] : WPPhoto_WPCY_Bridge::DEFAULT_FEEDBACK,
+					'docs_label'     => __( '文档', 'wpphoto' ),
 				)
 			);
+			$basename = plugin_basename( WPPHOTO_FILE );
+			add_filter( 'plugin_row_meta', static function ( $links, $file ) use ( $basename ) {
+				if ( $file !== $basename || ! is_array( $links ) ) {
+					return $links;
+				}
+				return array_values( array_filter( array_map( static function ( $item ) {
+					return is_string( $item ) && false !== strpos( $item, '>问题反馈<' ) ? null : ( is_string( $item ) ? str_replace( '>使用文档<', '>文档<', $item ) : $item );
+				}, $links ) ) );
+			}, 20, 2 );
 		}
 
 		/**

@@ -295,9 +295,10 @@ $row_actions  = WPPhoto_WPCY_Bridge::filter_media_row_actions( array(), $img_pos
 wpphoto_smoke_assert(
 	false !== strpos( $action_links, '>设置<' )
 		&& false !== strpos( $action_links, '>图库<' )
-		&& false !== strpos( $row_meta, '>使用文档<' )
+		&& false !== strpos( $row_meta, '>文档<' )
+		&& false === strpos( $row_meta, '问题反馈' )
 		&& isset( $row_actions['wpphoto_set_favicon'] ),
-	'register_plugin_links and media_row_actions register standardized links cleanly'
+	'register_plugin_links (文档 only, zero 问题反馈) and media_row_actions register standardized links cleanly'
 );
 
 $render_cases  = array(
