@@ -284,11 +284,10 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 					'quick_links' => $quick_links,
 					'groups'      => array(
 						array(
-							'title'    => __( '快速上手', 'wpphoto' ),
-							'desc'     => __( '从选图入库、图标启用、上传处理到工具包导入', 'wpphoto' ),
-							'icon'     => 'flash',
-							'numbered' => true,
-							'open'     => true,
+							'title' => __( '快速上手', 'wpphoto' ),
+							'desc'  => __( '从选图入库、图标启用、上传处理到工具包导入', 'wpphoto' ),
+							'icon'  => 'flash',
+							'open'  => true,
 							'steps'    => array(
 								array(
 									'title' => __( '搜索并导入文章配图', 'wpphoto' ),
@@ -347,7 +346,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			Wenpai_Admin_UI::affiliated_plugins(
 				array(
 					'current_slug' => 'wpphoto',
-					'title'        => __( '文派生态协同插件', 'wpphoto' ),
+					'title'        => __( '文派联属插件', 'wpphoto' ),
 					'only'         => array( 'wp-china-yes', 'bisheng', 'wpsss' ),
 					'synergies'    => array(
 						'wp-china-yes' => $wpcy_ok

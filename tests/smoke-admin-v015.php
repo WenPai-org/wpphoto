@@ -352,7 +352,7 @@ foreach ( $render_cases as $rc ) {
 	$label    = $rc['tab'] . ( '' !== $rc['mode'] ? ':' . $rc['mode'] : '' ) . ( '' !== $rc['section'] ? '/' . $rc['section'] : '' );
 
 	$prose_part = $rendered;
-	$aff_pos    = strpos( $prose_part, '文派生态协同插件' );
+	$aff_pos    = strpos( $prose_part, '文派联属插件' );
 	if ( false !== $aff_pos ) {
 		$prose_part = substr( $prose_part, 0, $aff_pos );
 	}
@@ -447,6 +447,15 @@ foreach ( $render_cases as $rc ) {
 			false !== strpos( $rendered, 'data-wpphoto-package-importer' )
 				&& false !== strpos( $rendered, 'https://motucloud.com/tuya/?from=wpphoto' ),
 			'Toolbox tab renders MotuCloud ZIP package recognizer and 6 direct motucloud.com links'
+		);
+	}
+	if ( 'help' === $rc['tab'] ) {
+		wpphoto_smoke_assert(
+			false !== strpos( $rendered, '文派联属插件' )
+				&& false === strpos( $rendered, '文派生态协同插件' )
+				&& false === strpos( $rendered, 'wenpai-help-steps--numbered' )
+				&& false === strpos( $rendered, 'wenpai-help__num' ),
+			'Help tab uses dotless Wenpai_Admin_UI::help_page() without blue numbered circles and displays 文派联属插件'
 		);
 	}
 }

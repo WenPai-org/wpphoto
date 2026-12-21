@@ -112,7 +112,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 					'tab'     => array( 'gallery' ),
 					'default' => true,
 					'label'   => __( '初认图标在线检测', 'wpphoto' ),
-					'tip'     => __( '仅在站点图标页手动点击检测按钮时查询一次图标同步状态，平时后台不会自动发请求。', 'wpphoto' ),
+					'tip'     => __( '仅在站点图标页手动点击检测按钮时查询一次初认（Cravatar）图标镜像同步状态，平时后台不会自动发请求。', 'wpphoto' ),
 				),
 				'motu_api_key'         => array(
 					'type'        => 'secret',
