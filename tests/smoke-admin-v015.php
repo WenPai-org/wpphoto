@@ -402,10 +402,11 @@ foreach ( $render_cases as $rc ) {
 		wpphoto_smoke_assert(
 			false !== strpos( $rendered, '已入库配图' )
 				&& false !== strpos( $rendered, '今日推荐图' )
-				&& false !== strpos( $rendered, '额度与生态' )
+				&& false !== strpos( $rendered, '服务额度' )
 				&& false !== strpos( $rendered, 'wenpai-quota-list' )
+				&& false !== strpos( $rendered, 'wpphoto-overview-bottom' )
 				&& false === strpos( $rendered, 'wenpai-quick-bar' ),
-			'Overview tab renders zero-duplication stat_hub + equal split (Daily Pick | Quotas & Ecosystem) without redundant quick_bar'
+			'Overview tab renders clean stat_hub + equal split (Daily Pick | Quotas) + bottom view_panes switcher'
 		);
 	}
 	if ( 'favicon' === $rc['tab'] && 'favicon' === $rc['view'] ) {

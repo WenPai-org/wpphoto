@@ -48,16 +48,6 @@
   color: var(--wenpai-ink-2);
 }
 
-.wenpai-app .wpphoto-picker-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--wenpai-space-3);
-}
-
-.wenpai-app .wpphoto-picker-links--three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .wenpai-app .wpphoto-picker-select {
   width: auto;
   min-width: calc(var(--wenpai-space-12) * 3);
@@ -104,59 +94,6 @@
   line-height: var(--wenpai-leading-body);
   font-weight: var(--wenpai-weight-regular);
   color: var(--wenpai-ink);
-}
-
-.wenpai-app .wpphoto-picker-link {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--wenpai-space-3);
-  padding: var(--wenpai-space-3-5) var(--wenpai-space-4);
-  background: var(--wenpai-surface-soft);
-  border: 1px solid var(--wenpai-line-soft);
-  border-radius: var(--wenpai-radius-md);
-  color: var(--wenpai-ink);
-  text-decoration: none;
-}
-
-.wenpai-app .wpphoto-picker-link:hover {
-  border-color: var(--wenpai-line-hover);
-  background: var(--wenpai-card);
-}
-
-.wenpai-app .wpphoto-picker-link__ico {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--wenpai-accent);
-  flex-shrink: 0;
-  margin-top: var(--wenpai-space-0-5);
-}
-
-.wenpai-app .wpphoto-picker-link__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wenpai-space-0-5);
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.wenpai-app .wpphoto-picker-link__title {
-  font-size: var(--wenpai-text-body);
-  line-height: var(--wenpai-leading-body);
-  font-weight: var(--wenpai-weight-regular);
-  color: var(--wenpai-ink);
-}
-
-.wenpai-app .wpphoto-picker-link__desc {
-  font-size: var(--wenpai-text-caption);
-  line-height: var(--wenpai-leading-caption);
-  color: var(--wenpai-ink-3);
-}
-
-.wenpai-app .wpphoto-picker-link__arrow {
-  font-size: var(--wenpai-text-caption);
-  color: var(--wenpai-ink-3);
-  flex-shrink: 0;
 }
 
 .wenpai-app .wpphoto-batch-list__lead {
@@ -404,9 +341,7 @@
 
 @media (max-width: 782px) {
   .wenpai-app .wpphoto-picker-grid,
-  .wenpai-app .wpphoto-picker-grid--media,
-  .wenpai-app .wpphoto-picker-links,
-  .wenpai-app .wpphoto-picker-links--three {
+  .wenpai-app .wpphoto-picker-grid--media {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .wenpai-app .wpphoto-picker-iconwall {
@@ -415,9 +350,7 @@
 }
 
 @media (max-width: 520px) {
-  .wenpai-app .wpphoto-picker-grid--media,
-  .wenpai-app .wpphoto-picker-links,
-  .wenpai-app .wpphoto-picker-links--three {
+  .wenpai-app .wpphoto-picker-grid--media {
     grid-template-columns: minmax(0, 1fr);
   }
   .wenpai-app .wpphoto-picker-iconwall {

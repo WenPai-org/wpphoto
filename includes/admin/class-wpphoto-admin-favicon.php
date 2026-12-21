@@ -152,25 +152,12 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			echo '<div class="wpphoto-icon-tuning__row"><label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-svg-toggle">' . esc_html__( '启用矢量图标输出', 'wpphoto' ) . '</label>';
 			echo '<label class="wenpai-switch"><input type="checkbox" role="switch" class="wenpai-switch__input" id="wpphoto-favicon-svg-toggle" value="1"' . ( $has_svg_now ? ' checked' : '' ) . '><span class="wenpai-switch__track" aria-hidden="true"></span><span class="wenpai-switch__state" aria-hidden="true"><span class="wenpai-switch__on">' . esc_html__( '已开启', 'wpphoto' ) . '</span><span class="wenpai-switch__off">' . esc_html__( '未开启', 'wpphoto' ) . '</span></span></label></div>';
 
-			$cravatar_body  = '<div class="wenpai-stack wenpai-stack--sm">';
-			$cravatar_body .= '<div class="wenpai-row"><input type="url" class="regular-text" id="wpphoto-cravatar-domain" value="' . esc_attr( $site_url ) . '" aria-label="' . esc_attr__( '本站网址', 'wpphoto' ) . '">';
-			$cravatar_body .= Wenpai_Admin_UI::button_html( array( 'label' => __( '检测同步状态', 'wpphoto' ), 'variant' => 'secondary', 'type' => 'button', 'size' => 'sm', 'attrs' => array( 'id' => 'wpphoto-cravatar-check-btn' ) ) ) . '</div>';
-			$cravatar_body .= '<p class="description" id="wpphoto-cravatar-result">' . esc_html__( '仅在点击检测按钮时查询一次初认图标镜像缓存，平时不发请求。', 'wpphoto' ) . '</p></div>';
-
-			Wenpai_Admin_UI::fold_list(
-				array(
-					'items' => array(
-						array(
-							'icon'      => 'search',
-							'title'     => __( '初认图标同步检测', 'wpphoto' ),
-							'desc'      => __( '按需检测当前域名在初认镜像中的图标状态', 'wpphoto' ),
-							'pill'      => array( 'label' => __( '按需检测', 'wpphoto' ), 'tone' => 'mute' ),
-							'body_html' => $cravatar_body,
-							'open'      => false,
-						),
-					),
-				)
-			);
+			echo '<div class="wpphoto-icon-tuning__block">';
+			echo '<label class="wpphoto-icon-tuning__label" for="wpphoto-cravatar-domain">' . esc_html__( '初认图标同步检测', 'wpphoto' ) . '</label>';
+			echo '<div class="wenpai-row"><input type="url" class="regular-text" id="wpphoto-cravatar-domain" value="' . esc_attr( $site_url ) . '" aria-label="' . esc_attr__( '本站网址', 'wpphoto' ) . '">';
+			echo Wenpai_Admin_UI::button_html( array( 'label' => __( '检测同步状态', 'wpphoto' ), 'variant' => 'secondary', 'type' => 'button', 'size' => 'sm', 'attrs' => array( 'id' => 'wpphoto-cravatar-check-btn' ) ) ) . '</div>';
+			echo '<p class="description" id="wpphoto-cravatar-result">' . esc_html__( '仅在点击检测按钮时查询一次初认图标镜像缓存，平时不发请求。', 'wpphoto' ) . '</p>';
+			echo '</div>';
 
 			echo '</div>';
 			Wenpai_Admin_UI::card_close();

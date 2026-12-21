@@ -87,7 +87,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 		private static function render_discover_view() {
 			$core_ok    = WPPhoto_Icons_Registry::core_api_available();
 			$display    = WPPhoto_WPCY_Bridge::display_meta();
+			$hide_links = ! empty( $display['hide_links'] );
 			$offline    = WPPhoto_Motu_Client::is_offline_mode();
+			$quota      = WPPhoto_Motu_Client::get_quota_snapshot();
 			$icon_quota = WPPhoto_Quota::get_icon_snapshot();
 
 			echo '<div class="wenpai-stack" data-wpphoto-icons-library>';
@@ -129,8 +131,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 			);
 
 			$head_html  = '<span class="wenpai-row">';
-			$head_html .= '<span class="description" id="wpphoto-icon-quota-inline">' . esc_html( $quota_text ) . '</span>';
-			if ( empty( $display['hide_links'] ) ) {
+			$head_html .= '<a class="btn btn-ghost btn-sm" href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box"><span id="wpphoto-icon-quota-inline">' . esc_html( $quota_text ) . '</span></a>';
+			if ( ! $hide_links ) {
 				$head_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( WPPhoto_Icons_Registry::MOTU_ICONS_WEB_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '墨图爱可 ↗', 'wpphoto' ) . '</a>';
 			}
 			$head_html .= '</span>';
@@ -143,6 +145,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 				)
 			);
 			echo '<div class="wenpai-stack wenpai-stack--sm">';
+			WPPhoto_Admin_Overview::render_inline_key_panel( $quota, $hide_links );
 			echo '<div class="wenpai-row">';
 			echo '<input type="search" class="regular-text" id="wpphoto-lib-search-q" placeholder="' . esc_attr__( '搜索中英文图标，如 首页 / 相机 / cloud / arrow', 'wpphoto' ) . '" aria-label="' . esc_attr__( '搜索在线矢量图标', 'wpphoto' ) . '">';
 			Wenpai_Admin_UI::seg_radio(
@@ -194,10 +197,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title'             => __( '导入本地 SVG 或墨图图标包', 'wpphoto' ),
-					'tip'               => __( '拖入从墨图爱可或 SVG 工具导出的 ZIP 压缩包，或多个本地 SVG 文件，系统将自动净化并注册到编辑器「墨图图标」分类中。', 'wpphoto' ),
-					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => __( '不限次数', 'wpphoto' ), 'state' => 'ok' ) ),
+					'title' => __( '导入本地 SVG 或墨图图标包', 'wpphoto' ),
+					'tip'   => __( '拖入从墨图爱可或 SVG 工具导出的 ZIP 压缩包，或多个本地 SVG 文件，系统将自动净化并注册到编辑器「墨图图标」分类中。', 'wpphoto' ),
+					'tile'  => false,
 				)
 			);
 			echo '<div class="wenpai-stack wenpai-stack--sm">';

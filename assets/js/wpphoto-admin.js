@@ -139,6 +139,10 @@
               if (inlineEl && data) {
                 inlineEl.textContent = '今日剩余 ' + Number(data.daily_remaining || 0) + ' / ' + Number(data.daily_cap || 5) + ' 张';
               }
+              var iconInlineEl = document.getElementById('wpphoto-icon-quota-inline');
+              if (iconInlineEl && data && data.icon_quota) {
+                iconInlineEl.textContent = '今日剩余 ' + Number(data.icon_quota.daily_remaining || 0) + ' / ' + Number(data.icon_quota.daily_cap || 10) + ' 枚';
+              }
               if (val && data && data.key_valid === false) {
                 if (keyStatus) { keyStatus.textContent = '密钥格式已保存，但在线校验未通过，请确认密钥有效。'; }
                 notify('密钥在线校验未通过，请确认密钥是否已失效。', 'warn');

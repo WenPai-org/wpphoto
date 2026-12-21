@@ -228,20 +228,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			);
 			echo '<div class="wenpai-stack wenpai-stack--sm" data-wpphoto-gallery-root>';
 
-			echo '<div class="wpphoto-picker-keybar" id="wpphoto-inline-key-box" hidden>';
-			echo '<div class="wenpai-row">';
-			echo '<input type="password" class="regular-text" id="wpphoto-inline-key-input" placeholder="mp_live_…" autocomplete="off" aria-label="' . esc_attr__( '墨图图库 API 密钥', 'wpphoto' ) . '">';
-			echo Wenpai_Admin_UI::button_html(
-				array(
-					'label'   => __( '保存并校验', 'wpphoto' ),
-					'variant' => 'primary',
-					'type'    => 'button',
-					'size'    => 'sm',
-					'attrs'   => array( 'id' => 'wpphoto-inline-key-save' ),
-				)
-			);
-			echo '<span class="description" id="wpphoto-inline-key-status" aria-live="polite"></span>';
-			echo '</div></div>';
+			WPPhoto_Admin_Overview::render_inline_key_panel( $quota, $hide_links );
 			echo '<div class="wenpai-row">';
 			echo '<input type="search" class="regular-text" id="wpphoto-gallery-q" value="" aria-label="' . esc_attr__( '搜索图片主题关键词', 'wpphoto' ) . '" placeholder="' . esc_attr__( '输入关键词，如 山川 / 建筑 / 办公桌面 / 留白', 'wpphoto' ) . '">';
 			Wenpai_Admin_UI::seg_radio(

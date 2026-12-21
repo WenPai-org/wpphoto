@@ -92,11 +92,10 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 		private static function render_package_recognizer( $max_files ) {
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title'             => __( '导入墨图工具包', 'wpphoto' ),
-					'tip'               => __( '在墨图网页工具完成图片压缩、转 WebP、加水印、SVG 净化或站点图标制作并下载 ZIP 后，拖入此处自动识别并导入站点；不占站内 API 额度。', 'wpphoto' ),
-					'tile'              => false,
-					'attrs'             => array( 'id' => 'wpphoto-package-card' ),
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => __( '不限次数', 'wpphoto' ), 'state' => 'ok' ) ),
+					'title' => __( '导入墨图工具包', 'wpphoto' ),
+					'tip'   => __( '在墨图网页工具完成图片压缩、转 WebP、加水印、SVG 净化或站点图标制作并下载 ZIP 后，拖入此处自动识别并导入站点；不占站内 API 额度。', 'wpphoto' ),
+					'tile'  => false,
+					'attrs' => array( 'id' => 'wpphoto-package-card' ),
 				)
 			);
 
@@ -174,25 +173,32 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				array( 'web' => 'svg', 'icon' => 'shield-check', 'title' => __( 'SVG 净化', 'wpphoto' ), 'desc' => __( '清理冗余代码并一键替换单色图标', 'wpphoto' ) ),
 			);
 
-			Wenpai_Admin_UI::card_open(
+			$cell_items = array();
+			foreach ( $tools as $t ) {
+				$cell_items[] = array(
+					'icon'   => $t['icon'],
+					'title'  => $t['title'],
+					'desc'   => $t['desc'],
+					'meta'   => '↗',
+					'href'   => WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['web'] ),
+					'target' => '_blank',
+				);
+			}
+
+			echo '<div class="wenpai-stack wenpai-stack--sm">';
+			Wenpai_Admin_UI::section_title(
 				array(
 					'title' => __( '墨图在线处理工具', 'wpphoto' ),
-					'tip'   => __( '点击前往墨图网页版免费处理并打包下载 ZIP，完成后拖入上方区域即可导入站点。', 'wpphoto' ),
-					'tile'  => false,
+					'tip'   => __( '在网页端免费处理并打包下载 ZIP，完成后拖入上方区域即可自动识别入库。', 'wpphoto' ),
 				)
 			);
-			echo '<div class="wpphoto-picker-links wpphoto-picker-links--three">';
-			foreach ( $tools as $t ) {
-				$url = WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['web'] );
-				echo '<a class="wpphoto-picker-link" href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">';
-				echo '<span class="wpphoto-picker-link__ico">' . Wenpai_Admin_Icons::svg( $t['icon'] ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				echo '<span class="wpphoto-picker-link__body"><span class="wpphoto-picker-link__title">' . esc_html( $t['title'] ) . '</span>';
-				echo '<span class="wpphoto-picker-link__desc">' . esc_html( $t['desc'] ) . '</span></span>';
-				echo '<span class="wpphoto-picker-link__arrow" aria-hidden="true">↗</span>';
-				echo '</a>';
-			}
+			Wenpai_Admin_UI::cell_grid(
+				array(
+					'aria_label' => __( '墨图在线处理工具', 'wpphoto' ),
+					'items'      => $cell_items,
+				)
+			);
 			echo '</div>';
-			Wenpai_Admin_UI::card_close();
 		}
 
 		/**
@@ -333,12 +339,11 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				array(
 					'current_slug' => 'wpphoto',
 					'title'        => __( '文派生态协同插件', 'wpphoto' ),
-					'only'         => array( 'wp-china-yes', 'bisheng', 'wpsss', 'wpfonts' ),
+					'only'         => array( 'wp-china-yes', 'bisheng', 'wpsss' ),
 					'synergies'    => array(
-						'wp-china-yes' => __( '提升站内图库与开源图标每日免费额度，并接入全站环境诊断', 'wpphoto' ),
-						'bisheng'      => __( '在可视化页面编辑与模板排版中直接协同调用本站图库配图与品牌图标', 'wpphoto' ),
-						'wpsss'        => __( '自动将图库导入与工具包入库的媒体附件同步至对象存储', 'wpphoto' ),
-						'wpfonts'      => __( '与文派字库搭配使用，统一站点中文排版字体与页面配图质感', 'wpphoto' ),
+						'wp-china-yes' => __( '提升站内免费额度并接入全站诊断', 'wpphoto' ),
+						'bisheng'      => __( '在页面编辑与模板中直接调用图库配图', 'wpphoto' ),
+						'wpsss'        => __( '自动将导入的媒体附件同步至对象存储', 'wpphoto' ),
 					),
 				)
 			);

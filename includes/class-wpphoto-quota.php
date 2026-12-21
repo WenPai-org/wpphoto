@@ -83,6 +83,10 @@ if ( ! class_exists( 'WPPhoto_Quota', false ) ) {
 			return array(
 				'tier'             => $tier,
 				'has_key'          => $has_key,
+				'traceable'        => $has_key,
+				'billing_mode'     => $has_key ? 'api_key' : 'free_guest',
+				'credits_ready'    => true,
+				'wallet_service'   => 'wpphoto',
 				'original_allowed' => $has_key,
 				'wpcy_active'      => $wpcy,
 				'daily_cap'        => $cap,
