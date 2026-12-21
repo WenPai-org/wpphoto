@@ -225,11 +225,16 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				? $variant_map[ $gallery_cfg['default_variant'] ]
 				: __( '1280px 标清', 'wpphoto' );
 
+			$wpsss    = WPPhoto_WPCY_Bridge::wpsss_status();
+			$wpsss_lb = 'connected' === $wpsss['state']
+				? __( '已接通', 'wpphoto' )
+				: ( 'unconfigured' === $wpsss['state'] ? __( '待配置', 'wpphoto' ) : __( '未安装', 'wpphoto' ) );
+
 			$eco_text = sprintf(
 				/* translators: 1: WPCY status, 2: WPSSS status. */
 				__( '文派叶子：%1$s · 文派智储：%2$s', 'wpphoto' ),
 				$wpcy_ok ? __( '已启用', 'wpphoto' ) : __( '未启用', 'wpphoto' ),
-				$wpsss_ok ? __( '已启用', 'wpphoto' ) : __( '未安装', 'wpphoto' )
+				$wpsss_lb
 			);
 
 			$copy_text = sprintf(
@@ -251,13 +256,13 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				array(
 					'icon'  => 'image',
 					'title' => __( '图库选图', 'wpphoto' ),
-					'desc'  => __( '检索可商用高清配图并保存到本站媒体库', 'wpphoto' ),
+					'desc'  => __( '搜索可商用高清配图，一键保存到本站媒体库', 'wpphoto' ),
 					'href'  => WPPhoto_Admin::tab_url( 'gallery' ),
 				),
 				array(
 					'icon'  => 'sparkle',
 					'title' => __( '图标与站点图标', 'wpphoto' ),
-					'desc'  => __( '管理编辑器矢量图标库，或导入墨图站点图标包', 'wpphoto' ),
+					'desc'  => __( '按需启用编辑器矢量图标，或导入站点图标包', 'wpphoto' ),
 					'href'  => WPPhoto_Admin::tab_url( 'favicon' ),
 				),
 			);
@@ -265,7 +270,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				$quick_links[] = array(
 					'icon'     => 'external',
 					'title'    => __( '使用文档', 'wpphoto' ),
-					'desc'     => __( '查阅完整使用说明、常见问题与版本更新记录', 'wpphoto' ),
+					'desc'     => __( '查看完整教程、常见问题与更新日志', 'wpphoto' ),
 					'href'     => $display['docs_url'],
 					'target'   => '_blank',
 					'official' => ! $display['whitelabel'],
@@ -280,48 +285,52 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 					'groups'      => array(
 						array(
 							'title'    => __( '快速上手', 'wpphoto' ),
-							'desc'     => __( '图库选图入库、接入编辑器图标库与墨图工具包一键识别', 'wpphoto' ),
+							'desc'     => __( '从选图入库、图标启用、上传处理到工具包导入', 'wpphoto' ),
 							'icon'     => 'flash',
 							'numbered' => true,
 							'open'     => true,
 							'steps'    => array(
 								array(
-									'title' => __( '检索并导入文章配图', 'wpphoto' ),
-									'body'  => __( '在「图库」输入关键词检索高清实拍，点击缩略图可放大预览，点击「导入」即可保存到本站媒体库，无外部图床依赖。', 'wpphoto' ),
+									'title' => __( '搜索并导入文章配图', 'wpphoto' ),
+									'body'  => __( '在「图库」页或文章编辑器中搜索高清可商用图片，点击缩略图可放大预览，一键保存到本站媒体库；同时自动写入替代文本与墨图署名链接，无需外链图床。', 'wpphoto' ),
 								),
 								array(
-									'title' => __( '启用编辑器矢量图标与站点图标', 'wpphoto' ),
-									'body'  => __( '在「图标」按需搜索并启用开源矢量图标，即可在区块编辑器「图标」区块中调用；设计站点图标可前往墨图在线版导出 ZIP 后拖入一键生效。', 'wpphoto' ),
+									'title' => __( '启用编辑器图标与站点图标', 'wpphoto' ),
+									'body'  => __( '在「图标」页可按风格搜索开源矢量图标，点击格子即可加入区块编辑器「图标」区块；如需制作多尺寸网站图标，可在墨图在线工具导出 motu_favicon_kit.zip 后拖入一键生效。', 'wpphoto' ),
 								),
 								array(
-									'title' => __( '识别墨图在线工具下载包', 'wpphoto' ),
-									'body'  => __( '在墨图网页工具批量压缩、转 WebP、加水印或净化 SVG 后，直接将下载的 ZIP 压缩包拖入「工具」页即可自动识别并一键入库。', 'wpphoto' ),
+									'title' => __( '开启上传预处理与防盗水印', 'wpphoto' ),
+									'body'  => __( '在「设置」中可开启上传前自动转 WebP、限制大图边长与清除拍摄位置信息；切换「高级 → 上传处理」还可单独开启文字或图片 Logo 防盗水印并实时预览。大批量离线处理可通过「工具」页导入墨图导出压缩包。', 'wpphoto' ),
 								),
 							),
 						),
 						array(
 							'title' => __( '常见问题', 'wpphoto' ),
-							'desc'  => __( '导入尺寸与密钥规则、大图渐进加载范围与内网离线配置方式', 'wpphoto' ),
+							'desc'  => __( '额度与密钥说明、SVG 安全上传、大图渐进加载与离线使用', 'wpphoto' ),
 							'icon'  => 'help',
 							'steps' => array(
 								array(
 									'title' => __( '免密钥与填写 API 密钥有什么区别？', 'wpphoto' ),
-									'body'  => __( '站内直接通过接口导入图库配图与在线图标设有每日分级额度，启用文派叶子可获得更高免费额度，填写免费 API 密钥可进一步提升额度并支持直接导入 4K 原图。直接前往墨图图库、墨图爱可或墨图工具网页下载文件再拖入站点导入，完全不受插件接口额度影响。', 'wpphoto' ),
+									'body'  => __( '未填密钥即可在站内直接使用图库与图标功能，并享有每日免费额度；启用文派叶子可获得更高免费额度；填写免费 API 密钥可进一步提升每日上限，并支持站内直接导入 4K 原图。直接从墨图网页下载图片、图标或工具压缩包后导入本站，不计入站内接口额度。', 'wpphoto' ),
 								),
 								array(
-									'title' => __( '大图渐进加载会影响小图标或列表缩略图吗？', 'wpphoto' ),
-									'body'  => __( '不会。渐进模糊过渡仅对文章正文中宽度不小于 420 像素的导入大图生效，小尺寸缩略图、头像与装饰图标均自动跳过。', 'wpphoto' ),
+									'title' => __( '允许上传 SVG 矢量图是否安全？', 'wpphoto' ),
+									'body'  => __( '安全。SVG 上传默认仅对管理员开放（可在「设置 → 高级 → 安全与入口」调整授权角色），访客与投稿者始终禁止上传；文件写入前会自动清除脚本、事件属性与风险标签。', 'wpphoto' ),
 								),
 								array(
-									'title' => __( '内网或纯离线环境如何关闭全部在线请求？', 'wpphoto' ),
-									'body'  => __( '在站点根目录 wp-config.php 中添加 define( \'WENPAI_OFFLINE_MODE\', true ); 即可暂停所有在线图库与图标检索请求；本地工具包识别导入、上传预处理与 SVG 安全过滤不受影响。', 'wpphoto' ),
+									'title' => __( '大图渐进加载会影响小图标或缩略图吗？', 'wpphoto' ),
+									'body'  => __( '不会。渐进模糊过渡仅对文章正文中宽度不小于 420 像素的导入大图生效，列表缩略图、头像与小图标均自动跳过。', 'wpphoto' ),
+								),
+								array(
+									'title' => __( '内网或纯离线站点能使用吗？', 'wpphoto' ),
+									'body'  => __( '可以。在站点根目录 wp-config.php 中添加 define( \'WENPAI_OFFLINE_MODE\', true ); 即可暂停全部在线图库与图标检索请求；本地上传压缩、防盗水印、SVG 安全过滤与压缩包入库均可正常使用。', 'wpphoto' ),
 								),
 							),
 						),
 					),
 					'diagnostics' => array(
 						'title'     => __( '环境与支持信息', 'wpphoto' ),
-						'desc'      => __( '反馈问题时可复制以下脱敏运行摘要', 'wpphoto' ),
+						'desc'      => __( '反馈问题时可复制以下运行摘要（不含密钥与敏感信息）', 'wpphoto' ),
 						'meta'      => 'WP ' . $wp_ver . ' · PHP ' . $php_ver . ' · ' . $display['plugin_name'] . ' ' . $plugin_ver,
 						'icon'      => 'info',
 						'items'     => array(

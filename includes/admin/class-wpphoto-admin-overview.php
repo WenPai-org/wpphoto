@@ -247,45 +247,34 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				),
 			);
 
-			Wenpai_Admin_UI::quota_list(
-				array(
-					'auto_sort' => false,
-					'class'     => 'wpphoto-picker-quota',
-					'items'     => $quota_items,
-				)
-			);
+			Wenpai_Admin_UI::quota_list( array( 'auto_sort' => false, 'class' => 'wpphoto-picker-quota', 'items' => $quota_items ) );
 
+			$wpsss_href  = '' !== $wpsss['settings_url'] ? (string) $wpsss['settings_url'] : WPPhoto_Admin::tab_url( 'settings' );
 			$queue_items = array();
 			if ( 'connected' === $wpsss['state'] ) {
-				$queue_items[] = array(
-					'title' => __( '文派智储对象存储（已启用）', 'wpphoto' ),
-					'sub'   => __( '新入库图片与媒体自动同步云端', 'wpphoto' ),
-					'cta'   => __( '查看配置', 'wpphoto' ),
-					'href'  => '' !== $wpsss['settings_url'] ? (string) $wpsss['settings_url'] : WPPhoto_Admin::tab_url( 'settings' ),
-				);
+				$queue_items[] = array( 'title' => __( '文派智储对象存储（已启用）', 'wpphoto' ), 'sub' => __( '新入库图片与媒体自动同步云端', 'wpphoto' ), 'cta' => __( '查看配置', 'wpphoto' ), 'href' => $wpsss_href );
 			} elseif ( 'unconfigured' === $wpsss['state'] ) {
-				$queue_items[] = array(
-					'title' => __( '文派智储对象存储（待配置）', 'wpphoto' ),
-					'sub'   => __( '配置存储桶后自动同步云端', 'wpphoto' ),
-					'cta'   => __( '配置存储桶', 'wpphoto' ),
-					'href'  => '' !== $wpsss['settings_url'] ? (string) $wpsss['settings_url'] : WPPhoto_Admin::tab_url( 'settings' ),
-				);
+				$queue_items[] = array( 'title' => __( '文派智储对象存储（待配置）', 'wpphoto' ), 'sub' => __( '配置存储桶后自动同步云端', 'wpphoto' ), 'cta' => __( '配置存储桶', 'wpphoto' ), 'href' => $wpsss_href );
 			} elseif ( ! $hide_links ) {
-				$queue_items[] = array(
-					'title'  => __( '推荐搭配：文派智储', 'wpphoto' ),
-					'sub'    => __( '免费开源对象存储，图库与媒体自动上云', 'wpphoto' ),
-					'cta'    => __( '了解详情 ↗', 'wpphoto' ),
-					'href'   => (string) $wpsss['install_url'],
-					'target' => '_blank',
-				);
+				$queue_items[] = array( 'title' => __( '推荐搭配：文派智储', 'wpphoto' ), 'sub' => __( '免费开源对象存储，图库与媒体自动上云', 'wpphoto' ), 'cta' => __( '了解详情 ↗', 'wpphoto' ), 'href' => (string) $wpsss['install_url'], 'target' => '_blank' );
 			}
 
-			$queue_items[] = array(
-				'title' => __( '导入工具压缩包', 'wpphoto' ),
-				'sub'   => __( '图标包、压缩与 SVG 导出包', 'wpphoto' ),
-				'cta'   => __( '去导入', 'wpphoto' ),
-				'href'  => WPPhoto_Admin::tab_url( 'toolbox' ),
+			$pre_opts   = WPPhoto_Admin::get_all_options();
+			$pre_labels = array_values(
+				array_filter(
+					array(
+						! empty( $pre_opts['preupload_webp'] ) ? __( '转 WebP', 'wpphoto' ) : '',
+						! empty( $pre_opts['preupload_strip_exif'] ) ? __( '清位置信息', 'wpphoto' ) : '',
+						! empty( $pre_opts['preupload_watermark'] ) ? __( '防盗水印', 'wpphoto' ) : '',
+					)
+				)
 			);
+			$pre_sub    = ! empty( $pre_labels )
+				? sprintf( /* translators: %s: active rules. */ __( '已开启 %s', 'wpphoto' ), implode( ' · ', $pre_labels ) )
+				: __( '未开启上传前压缩与清理', 'wpphoto' );
+
+			$queue_items[] = array( 'title' => __( '导入工具压缩包', 'wpphoto' ), 'sub' => __( '图标包、压缩与 SVG 导出包', 'wpphoto' ), 'cta' => __( '去导入', 'wpphoto' ), 'href' => WPPhoto_Admin::tab_url( 'toolbox' ) );
+			$queue_items[] = array( 'title' => __( '上传预处理规则', 'wpphoto' ), 'sub' => $pre_sub, 'cta' => __( '去调整', 'wpphoto' ), 'href' => WPPhoto_Admin::tab_url( 'settings', array( 'mode' => 'advanced', 'section' => 'preupload' ) ) );
 
 			Wenpai_Admin_UI::mini_queue( array( 'items' => $queue_items ) );
 
@@ -295,12 +284,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 					'start'   => true,
 					'meta'    => __( '网页下载导入不占额度', 'wpphoto' ),
 					'actions' => array(
-						array(
-							'label'   => __( '调整设置', 'wpphoto' ),
-							'href'    => WPPhoto_Admin::tab_url( 'settings' ),
-							'variant' => 'ghost',
-							'size'    => 'sm',
-						),
+						array( 'label' => __( '调整设置', 'wpphoto' ), 'href' => WPPhoto_Admin::tab_url( 'settings' ), 'variant' => 'ghost', 'size' => 'sm' ),
 					),
 				)
 			);
