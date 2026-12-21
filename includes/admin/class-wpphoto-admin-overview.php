@@ -183,7 +183,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 
 			echo '<div class="wenpai-card__body"><div class="wpphoto-picker-daily" id="wpphoto-daily-body">';
 			if ( $warm ) {
-				$web_url = WPPhoto_Motu_Client::base_url() . '/photos/' . rawurlencode( $slug ) . '?from=wpphoto';
 				echo '<div class="wpphoto-picker-daily__media"><img src="' . esc_url( $thumb ) . '" alt="' . esc_attr( $title ) . '" loading="lazy" decoding="async"></div>';
 				echo '<div class="wpphoto-picker-daily__info">';
 				echo '<h3 class="wpphoto-picker-daily__title">' . esc_html( $title ) . '</h3>';
@@ -191,16 +190,26 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 					echo '<span class="wpphoto-picker-grid__meta">' . esc_html( $meta ) . '</span>';
 				}
 				echo '</div>';
-				echo '<div class="wenpai-row">';
-				echo '<button type="button" class="btn btn-primary btn-sm" data-wpphoto-daily-import="' . esc_attr( $slug ) . '">' . esc_html__( '一键导入', 'wpphoto' ) . '</button>';
-				if ( ! $hide_links ) {
-					echo '<a class="btn btn-ghost btn-sm" href="' . esc_url( $web_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '查看原图 ↗', 'wpphoto' ) . '</a>';
-				}
-				echo '</div>';
 			} else {
 				echo '<p class="description">' . esc_html__( '正在按需加载今日精选推荐图，不影响站点访问速度。', 'wpphoto' ) . '</p>';
 			}
 			echo '</div></div>';
+
+			$foot_actions = '';
+			if ( $warm ) {
+				$web_url       = WPPhoto_Motu_Client::base_url() . '/photos/' . rawurlencode( $slug ) . '?from=wpphoto';
+				$foot_actions .= '<button type="button" class="btn btn-primary btn-sm" data-wpphoto-daily-import="' . esc_attr( $slug ) . '">' . esc_html__( '一键导入', 'wpphoto' ) . '</button>';
+				if ( ! $hide_links ) {
+					$foot_actions .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( $web_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '查看原图 ↗', 'wpphoto' ) . '</a>';
+				}
+			}
+			Wenpai_Admin_UI::card_foot(
+				array(
+					'start'        => true,
+					'meta_html'    => '<span class="meta" id="wpphoto-daily-foot-meta">' . esc_html( $warm ? __( '每日精选开源可商用实拍', 'wpphoto' ) : __( '按需缓存，不阻塞站点', 'wpphoto' ) ) . '</span>',
+					'actions_html' => '<span class="wenpai-row" id="wpphoto-daily-foot-acts">' . $foot_actions . '</span>',
+				)
+			);
 
 			Wenpai_Admin_UI::card_close();
 		}
@@ -268,6 +277,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 			Wenpai_Admin_UI::quota_list(
 				array(
 					'auto_sort' => false,
+					'class'     => 'wpphoto-picker-quota',
 					'items'     => $quota_items,
 				)
 			);

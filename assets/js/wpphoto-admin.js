@@ -245,8 +245,16 @@
               '<div class="wpphoto-picker-daily__info">' +
               '<h3 class="wpphoto-picker-daily__title">' + escapeText(title) + '</h3>' +
               '<span class="wpphoto-picker-grid__meta">' + escapeText(metaParts.join(' · ')) + '</span>' +
-              '</div>' +
-              '<div class="wenpai-row"><button type="button" class="btn btn-primary btn-sm" data-wpphoto-daily-import="' + escapeText(asset.slug) + '">一键导入</button>' + webBtn + '</div>';
+              '</div>';
+            var footActs = document.getElementById('wpphoto-daily-foot-acts');
+            if (footActs) {
+              footActs.innerHTML =
+                '<button type="button" class="btn btn-primary btn-sm" data-wpphoto-daily-import="' + escapeText(asset.slug) + '">一键导入</button>' + webBtn;
+            }
+            var footMeta = document.getElementById('wpphoto-daily-foot-meta');
+            if (footMeta) {
+              footMeta.textContent = '每日精选开源可商用实拍';
+            }
           })
           .catch(function () {
             dailyBody.innerHTML = '<p class="description">暂时无法加载今日推荐图，不影响本地功能使用。</p>';
