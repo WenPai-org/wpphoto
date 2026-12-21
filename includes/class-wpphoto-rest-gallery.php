@@ -194,7 +194,15 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 		public static function handle_daily() {
 			$result = WPPhoto_Motu_Client::get_daily_pick();
 			if ( is_wp_error( $result ) ) {
-				return $result;
+				return new WP_REST_Response(
+					array(
+						'available' => false,
+						'today'     => null,
+						'code'      => $result->get_error_code(),
+						'message'   => $result->get_error_message(),
+					),
+					200
+				);
 			}
 			return new WP_REST_Response( $result, 200 );
 		}

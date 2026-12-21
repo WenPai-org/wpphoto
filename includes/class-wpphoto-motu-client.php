@@ -62,7 +62,8 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 * @return bool
 		 */
 		public static function is_offline_mode() {
-			$offline = defined( 'WENPAI_OFFLINE_MODE' ) && (bool) WENPAI_OFFLINE_MODE;
+			$offline = ( defined( 'WENPAI_OFFLINE_MODE' ) && (bool) WENPAI_OFFLINE_MODE )
+				|| ( defined( 'WP_HTTP_BLOCK_EXTERNAL' ) && (bool) WP_HTTP_BLOCK_EXTERNAL );
 			if ( function_exists( 'apply_filters' ) ) {
 				$offline = (bool) apply_filters( 'wpphoto_offline_mode', $offline );
 			}
