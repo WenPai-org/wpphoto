@@ -1,13 +1,13 @@
 <?php
 /**
- * Plugin Name: WPPhoto
+ * Plugin Name: 文派图库（WPPhoto）
  * Plugin URI: https://wpcy.com/photo
- * Description: 墨图图库（WPPhoto）：浏览器端站点图标工坊、上传前轻量图像预处理、商用矢量图标库与 SVG 双闸安全净化。
- * Version: 0.2.0-alpha
+ * Description: 可商用高清图库零外链入库、CyberCDN 渐进显影、站点图标工坊、上传前本地预处理与 SVG 双闸安全净化。
+ * Version: 0.3.0-alpha
  * Requires at least: 6.0
  * Requires PHP: 7.4
- * Author: 文派
- * Author URI: https://wpcy.com/
+ * Author: 文派开源
+ * Author URI: https://wpcy.com
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wpphoto
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPPHOTO_VERSION', '0.2.0-alpha' );
+define( 'WPPHOTO_VERSION', '0.3.0-alpha' );
 define( 'WPPHOTO_FILE', __FILE__ );
 define( 'WPPHOTO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPPHOTO_URL', plugin_dir_url( __FILE__ ) );
@@ -34,12 +34,20 @@ if ( file_exists( WPPHOTO_DIR . 'lib/wenpai-admin-ui/php/load.php' ) ) {
 
 require_once WPPHOTO_DIR . 'includes/api.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-svg-sanitizer.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-svg-upload.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-motu-client.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-media-importer.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-cybercdn-reveal.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-preupload.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-editor-picker.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-site-icon.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-gallery.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-wpcy-bridge.php';
-require_once WPPHOTO_DIR . 'includes/class-wpphoto-admin-stub.php';
+require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin.php';
+require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-gallery.php';
+require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-favicon.php';
+require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-settings.php';
+require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-toolbox.php';
 
 /**
  * Boot WPPhoto core services.
@@ -47,9 +55,13 @@ require_once WPPHOTO_DIR . 'includes/class-wpphoto-admin-stub.php';
  * @return void
  */
 function wpphoto_boot() {
+	WPPhoto_SVG_Upload::register_hooks();
+	WPPhoto_Preupload::register_hooks();
+	WPPhoto_Editor_Picker::register_hooks();
 	WPPhoto_REST_Site_Icon::register_hooks();
 	WPPhoto_REST_Gallery::register_hooks();
+	WPPhoto_CyberCDN_Reveal::register_hooks();
 	WPPhoto_WPCY_Bridge::register_hooks();
-	WPPhoto_Admin_Stub::register_hooks();
+	WPPhoto_Admin::register_hooks();
 }
 add_action( 'plugins_loaded', 'wpphoto_boot', 15 );

@@ -50,15 +50,32 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		}
 
 		/**
+		 * Check whether offline mode is forced via WENPAI_OFFLINE_MODE (ARCH-STD-2026-12).
+		 *
+		 * @since 0.3.0-alpha
+		 * @return bool
+		 */
+		public static function is_offline_mode() {
+			$offline = defined( 'WENPAI_OFFLINE_MODE' ) && (bool) WENPAI_OFFLINE_MODE;
+			if ( function_exists( 'apply_filters' ) ) {
+				$offline = (bool) apply_filters( 'wpphoto_offline_mode', $offline );
+			}
+			return $offline;
+		}
+
+		/**
 		 * Return saved gallery settings with safe defaults.
 		 *
+		 * @since 0.2.0-alpha
 		 * @return array<string, mixed>
 		 */
 		public static function get_settings() {
 			$defaults = array(
-				'default_variant'     => 'preview_1280',
-				'include_attribution' => true,
-				'reuse_existing'      => true,
+				'default_variant'      => 'preview_1920',
+				'commercial_safe_only' => true,
+				'cybercdn_reveal'      => true,
+				'include_attribution'  => true,
+				'reuse_existing'       => true,
 			);
 			if ( ! function_exists( 'get_option' ) ) {
 				return $defaults;
@@ -67,13 +84,16 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			if ( ! is_array( $saved ) ) {
 				return $defaults;
 			}
-			$variant = isset( $saved['default_variant'] ) && in_array( $saved['default_variant'], array( 'preview_1280', 'original' ), true )
+			$allowed_variants = array( 'preview_1920', 'preview_1280', 'original' );
+			$variant          = isset( $saved['default_variant'] ) && in_array( $saved['default_variant'], $allowed_variants, true )
 				? $saved['default_variant']
-				: 'preview_1280';
+				: 'preview_1920';
 			return array(
-				'default_variant'     => $variant,
-				'include_attribution' => array_key_exists( 'include_attribution', $saved ) ? (bool) $saved['include_attribution'] : true,
-				'reuse_existing'      => array_key_exists( 'reuse_existing', $saved ) ? (bool) $saved['reuse_existing'] : true,
+				'default_variant'      => $variant,
+				'commercial_safe_only' => array_key_exists( 'commercial_safe_only', $saved ) ? (bool) $saved['commercial_safe_only'] : true,
+				'cybercdn_reveal'      => array_key_exists( 'cybercdn_reveal', $saved ) ? (bool) $saved['cybercdn_reveal'] : true,
+				'include_attribution'  => array_key_exists( 'include_attribution', $saved ) ? (bool) $saved['include_attribution'] : true,
+				'reuse_existing'       => array_key_exists( 'reuse_existing', $saved ) ? (bool) $saved['reuse_existing'] : true,
 			);
 		}
 
@@ -153,8 +173,84 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		}
 
 		/**
-		 * Build canonical MotuPhotos semantic-search URL from query args.
+		 * Build standardized `motu-` prefixed download filename for imported media.
 		 *
+		 * @since 0.3.0-alpha
+		 * @param string $slug   Clean asset slug.
+		 * @param string $ext    File extension (e.g. `webp`, `jpg`, `png`).
+		 * @param string $suffix Optional size suffix (e.g. `1920`, `1280`).
+		 * @return string
+		 */
+		public static function build_download_filename( $slug, $ext = 'webp', $suffix = '' ) {
+			$clean = self::sanitize_slug( $slug );
+			if ( '' === $clean ) {
+				$clean = 'asset';
+			}
+			$stem      = 0 === strpos( $clean, 'motu-' ) ? $clean : 'motu-' . $clean;
+			$safe_ext  = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $ext ) );
+			$safe_ext  = '' !== $safe_ext ? $safe_ext : 'webp';
+			$safe_suf  = preg_replace( '/[^a-z0-9_-]/', '', strtolower( (string) $suffix ) );
+			$full_stem = '' !== $safe_suf ? $stem . '-' . $safe_suf : $stem;
+			return $full_stem . '.' . $safe_ext;
+		}
+
+		/**
+		 * Resolve preview URL with optional `?v=1920` high-resolution query parameter.
+		 *
+		 * @since 0.3.0-alpha
+		 * @param string $preview_url Base preview URL.
+		 * @param string $variant     `preview_1920` or `preview_1280`.
+		 * @return string
+		 */
+		public static function resolve_preview_url( $preview_url, $variant = 'preview_1920' ) {
+			$url = trim( (string) $preview_url );
+			if ( '' === $url ) {
+				return '';
+			}
+			if ( 'preview_1920' === $variant && false !== strpos( $url, '/api/v1/media/preview/preview/' ) && false === strpos( $url, '?' ) ) {
+				return $url . '?v=1920';
+			}
+			return $url;
+		}
+
+		/**
+		 * Build live embed picker configuration for Gutenberg and Media Library integrations.
+		 *
+		 * @since 0.3.0-alpha
+		 * @param array<string, mixed> $args Optional overrides (`use`, `commercial_safe`, `theme`).
+		 * @param string               $base Optional base URL override.
+		 * @return array<string, mixed>
+		 */
+		public static function build_picker_config( $args = array(), $base = '' ) {
+			$root     = '' !== $base ? rtrim( $base, '/' ) : self::base_url();
+			$settings = self::get_settings();
+			$params   = array(
+				'source'         => 'wpphoto',
+				'commercialSafe' => array_key_exists( 'commercial_safe', $args )
+					? ( $args['commercial_safe'] ? '1' : '0' )
+					: ( ! empty( $settings['commercial_safe_only'] ) ? '1' : '0' ),
+			);
+			if ( ! empty( $args['use'] ) ) {
+				$params['use'] = trim( (string) $args['use'] );
+			}
+			if ( ! empty( $args['theme'] ) && in_array( $args['theme'], array( 'light', 'dark' ), true ) ) {
+				$params['theme'] = (string) $args['theme'];
+			}
+
+			return array(
+				'offline'           => self::is_offline_mode(),
+				'picker_url'        => $root . '/embed/picker?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 ),
+				'sdk_url'           => $root . '/embed/motu-picker.js',
+				'catalog_index_url' => $root . '/api/v1/catalog-index',
+				'default_variant'   => $settings['default_variant'],
+				'cybercdn_reveal'   => (bool) $settings['cybercdn_reveal'],
+			);
+		}
+
+		/**
+		 * Build canonical MotuPhotos search URL from query args (supporting v0.45+ commercialSafe, use, sort, minIndex).
+		 *
+		 * @since 0.2.0-alpha
 		 * @param array<string, mixed> $args Search filters.
 		 * @param string               $base Optional base URL override.
 		 * @return string
@@ -163,10 +259,22 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			$root   = '' !== $base ? rtrim( $base, '/' ) : self::base_url();
 			$params = array();
 
-			$allowed_keys = array( 'q', 'category', 'aspect', 'tone', 'color', 'collection', 'season', 'timeOfDay' );
+			$allowed_keys = array( 'q', 'category', 'aspect', 'tone', 'color', 'collection', 'season', 'timeOfDay', 'use', 'sort' );
 			foreach ( $allowed_keys as $key ) {
 				if ( isset( $args[ $key ] ) && '' !== trim( (string) $args[ $key ] ) ) {
 					$params[ $key ] = trim( (string) $args[ $key ] );
+				}
+			}
+			if ( isset( $args['commercialSafe'] ) ) {
+				$cs = $args['commercialSafe'];
+				if ( true === $cs || '1' === (string) $cs || 'true' === strtolower( (string) $cs ) ) {
+					$params['commercialSafe'] = '1';
+				}
+			}
+			if ( isset( $args['minIndex'] ) && is_numeric( $args['minIndex'] ) ) {
+				$mi = max( 0.0, min( 10.0, (float) $args['minIndex'] ) );
+				if ( $mi > 0 ) {
+					$params['minIndex'] = (string) round( $mi, 1 );
 				}
 			}
 			$limit = isset( $args['limit'] ) ? (int) $args['limit'] : 18;
@@ -217,7 +325,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 
 			$raw_attr = ! empty( $license['attributionText'] )
 				? trim( (string) $license['attributionText'] )
-				: '图源：文派（墨图图库）· ' . $spdx_id;
+				: '图源：墨图 / 墨图云集 · ' . $spdx_id;
 
 			$include_attr = array_key_exists( 'include_attribution', $options ) ? (bool) $options['include_attribution'] : true;
 			$caption      = $include_attr ? $raw_attr : '';
@@ -246,6 +354,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 				'short_url'       => $short_url,
 				'object_position' => ! empty( $ai_meta['objectPosition'] ) ? trim( (string) $ai_meta['objectPosition'] ) : '50% 50%',
 				'motu_index'      => isset( $asset['motuIndex'] ) ? (float) $asset['motuIndex'] : 9.0,
+				'thumb_hash'      => ! empty( $ai_meta['thumbHash'] ) ? trim( (string) $ai_meta['thumbHash'] ) : '',
 				'palette'         => $palette,
 			);
 		}
@@ -365,6 +474,37 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		}
 
 		/**
+		 * Fetch today's curated daily photo pick (`GET /api/v1/daily`) with 15-minute transient cache.
+		 *
+		 * @since 0.3.0-alpha
+		 * @return array<string, mixed>|WP_Error
+		 */
+		public static function get_daily_pick() {
+			$cache_key = 'wpphoto_mp_daily_v2';
+			if ( function_exists( 'get_transient' ) ) {
+				$cached = get_transient( $cache_key );
+				if ( is_array( $cached ) ) {
+					return $cached;
+				}
+			}
+			$url  = self::base_url() . '/api/v1/daily';
+			$data = self::request_json( 'GET', $url );
+			if ( is_wp_error( $data ) ) {
+				return $data;
+			}
+			if ( isset( $data['asset'] ) && is_array( $data['asset'] ) ) {
+				$data['asset'] = self::absolutize_asset( $data['asset'] );
+			}
+			if ( isset( $data['today']['asset'] ) && is_array( $data['today']['asset'] ) ) {
+				$data['today']['asset'] = self::absolutize_asset( $data['today']['asset'] );
+			}
+			if ( function_exists( 'set_transient' ) ) {
+				set_transient( $cache_key, $data, 900 );
+			}
+			return $data;
+		}
+
+		/**
 		 * Execute an HTTP JSON request using WordPress HTTP API.
 		 *
 		 * @param string                    $method GET or POST.
@@ -373,6 +513,9 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 * @return array<string, mixed>|WP_Error
 		 */
 		private static function request_json( $method, $url, $body = null ) {
+			if ( self::is_offline_mode() ) {
+				return new WP_Error( 'wpphoto_offline_mode', '当前站点已开启离线模式（WENPAI_OFFLINE_MODE），已暂停远端墨图图库联网查询。', array( 'status' => 503 ) );
+			}
 			if ( ! function_exists( 'wp_remote_request' ) ) {
 				return new WP_Error( 'wpphoto_no_http', 'WordPress HTTP API 不可用。', array( 'status' => 500 ) );
 			}

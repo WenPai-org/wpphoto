@@ -56,6 +56,26 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 
 			register_rest_route(
 				self::REST_NAMESPACE,
+				'/daily',
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( __CLASS__, 'handle_daily' ),
+					'permission_callback' => array( __CLASS__, 'can_upload_files' ),
+				)
+			);
+
+			register_rest_route(
+				self::REST_NAMESPACE,
+				'/picker-config',
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( __CLASS__, 'handle_picker_config' ),
+					'permission_callback' => array( __CLASS__, 'can_upload_files' ),
+				)
+			);
+
+			register_rest_route(
+				self::REST_NAMESPACE,
 				'/import',
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
@@ -107,18 +127,28 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 		 * @return WP_REST_Response|WP_Error
 		 */
 		public static function handle_search( WP_REST_Request $request ) {
-			$args = array(
-				'q'          => sanitize_text_field( (string) $request->get_param( 'q' ) ),
-				'category'   => sanitize_key( (string) $request->get_param( 'category' ) ),
-				'aspect'     => sanitize_text_field( (string) $request->get_param( 'aspect' ) ),
-				'tone'       => sanitize_key( (string) $request->get_param( 'tone' ) ),
-				'color'      => sanitize_text_field( (string) $request->get_param( 'color' ) ),
-				'collection' => sanitize_title( (string) $request->get_param( 'collection' ) ),
-				'season'     => sanitize_text_field( (string) $request->get_param( 'season' ) ),
-				'timeOfDay'  => sanitize_text_field( (string) $request->get_param( 'timeOfDay' ) ),
-				'limit'      => (int) $request->get_param( 'limit' ) ?: 18,
-				'page'       => (int) $request->get_param( 'page' ) ?: 1,
+			$raw_limit = (int) $request->get_param( 'limit' );
+			$raw_page  = (int) $request->get_param( 'page' );
+			$args      = array(
+				'q'              => sanitize_text_field( (string) $request->get_param( 'q' ) ),
+				'category'       => sanitize_key( (string) $request->get_param( 'category' ) ),
+				'aspect'         => sanitize_text_field( (string) $request->get_param( 'aspect' ) ),
+				'tone'           => sanitize_key( (string) $request->get_param( 'tone' ) ),
+				'color'          => sanitize_text_field( (string) $request->get_param( 'color' ) ),
+				'collection'     => sanitize_title( (string) $request->get_param( 'collection' ) ),
+				'season'         => sanitize_text_field( (string) $request->get_param( 'season' ) ),
+				'timeOfDay'      => sanitize_text_field( (string) $request->get_param( 'timeOfDay' ) ),
+				'use'            => sanitize_key( (string) $request->get_param( 'use' ) ),
+				'sort'           => sanitize_key( (string) $request->get_param( 'sort' ) ),
+				'commercialSafe' => null !== $request->get_param( 'commercialSafe' )
+					? rest_sanitize_boolean( $request->get_param( 'commercialSafe' ) )
+					: ! empty( WPPhoto_Motu_Client::get_settings()['commercial_safe_only'] ),
+				'limit'          => $raw_limit > 0 ? $raw_limit : 18,
+				'page'           => $raw_page > 0 ? $raw_page : 1,
 			);
+			if ( null !== $request->get_param( 'minIndex' ) && is_numeric( $request->get_param( 'minIndex' ) ) ) {
+				$args['minIndex'] = (float) $request->get_param( 'minIndex' );
+			}
 
 			$result = WPPhoto_Motu_Client::search( $args );
 			if ( is_wp_error( $result ) ) {
@@ -134,12 +164,48 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 		 * @return WP_REST_Response|WP_Error
 		 */
 		public static function handle_collections( WP_REST_Request $request ) {
-			$limit  = (int) $request->get_param( 'limit' ) ?: 30;
-			$result = WPPhoto_Motu_Client::list_collections( $limit );
+			$raw_limit = (int) $request->get_param( 'limit' );
+			$limit     = $raw_limit > 0 ? $raw_limit : 30;
+			$result    = WPPhoto_Motu_Client::list_collections( $limit );
 			if ( is_wp_error( $result ) ) {
 				return $result;
 			}
 			return new WP_REST_Response( $result, 200 );
+		}
+
+		/**
+		 * Handle `GET /wpphoto/v1/daily`.
+		 *
+		 * @since 0.3.0-alpha
+		 * @return WP_REST_Response|WP_Error
+		 */
+		public static function handle_daily() {
+			$result = WPPhoto_Motu_Client::get_daily_pick();
+			if ( is_wp_error( $result ) ) {
+				return $result;
+			}
+			return new WP_REST_Response( $result, 200 );
+		}
+
+		/**
+		 * Handle `GET /wpphoto/v1/picker-config`.
+		 *
+		 * @since 0.3.0-alpha
+		 * @param WP_REST_Request $request REST request.
+		 * @return WP_REST_Response
+		 */
+		public static function handle_picker_config( WP_REST_Request $request ) {
+			$args = array();
+			if ( null !== $request->get_param( 'use' ) ) {
+				$args['use'] = sanitize_key( (string) $request->get_param( 'use' ) );
+			}
+			if ( null !== $request->get_param( 'theme' ) ) {
+				$args['theme'] = sanitize_key( (string) $request->get_param( 'theme' ) );
+			}
+			$config               = WPPhoto_Motu_Client::build_picker_config( $args );
+			$config['import_url'] = rest_url( self::REST_NAMESPACE . '/import' );
+			$config['rest_nonce'] = wp_create_nonce( 'wp_rest' );
+			return new WP_REST_Response( $config, 200 );
 		}
 
 		/**
@@ -200,9 +266,15 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 			$current = WPPhoto_Motu_Client::get_settings();
 			if ( null !== $request->get_param( 'default_variant' ) ) {
 				$v = sanitize_key( (string) $request->get_param( 'default_variant' ) );
-				if ( in_array( $v, array( 'preview_1280', 'original' ), true ) ) {
+				if ( in_array( $v, array( 'preview_1920', 'preview_1280', 'original' ), true ) ) {
 					$current['default_variant'] = $v;
 				}
+			}
+			if ( null !== $request->get_param( 'commercial_safe_only' ) ) {
+				$current['commercial_safe_only'] = rest_sanitize_boolean( $request->get_param( 'commercial_safe_only' ) );
+			}
+			if ( null !== $request->get_param( 'cybercdn_reveal' ) ) {
+				$current['cybercdn_reveal'] = rest_sanitize_boolean( $request->get_param( 'cybercdn_reveal' ) );
 			}
 			if ( null !== $request->get_param( 'include_attribution' ) ) {
 				$current['include_attribution'] = rest_sanitize_boolean( $request->get_param( 'include_attribution' ) );

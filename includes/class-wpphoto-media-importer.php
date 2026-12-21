@@ -27,6 +27,7 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 		const META_PALETTE         = '_wpphoto_palette';
 		const META_OBJECT_POSITION = '_wpphoto_object_position';
 		const META_MOTU_INDEX      = '_wpphoto_motu_index';
+		const META_THUMBHASH       = '_wpphoto_thumbhash';
 
 		/**
 		 * Locate an already-imported local attachment for a given MotuPhotos slug.
@@ -75,8 +76,9 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 				return new WP_Error( 'wpphoto_invalid_slug', '无效的墨图素材标识。', array( 'status' => 400 ) );
 			}
 
-			$defaults = WPPhoto_Motu_Client::get_settings();
-			$variant  = isset( $args['variant'] ) && in_array( $args['variant'], array( 'preview_1280', 'original' ), true )
+			$defaults         = WPPhoto_Motu_Client::get_settings();
+			$allowed_variants = array( 'preview_1920', 'preview_1280', 'original' );
+			$variant          = isset( $args['variant'] ) && in_array( $args['variant'], $allowed_variants, true )
 				? $args['variant']
 				: $defaults['default_variant'];
 			$include_attr = array_key_exists( 'include_attribution', $args )
@@ -107,7 +109,7 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 			}
 
 			$download_url = '';
-			$filename     = $clean . '.webp';
+			$filename     = WPPhoto_Motu_Client::build_download_filename( $clean, 'webp', '1920' );
 			if ( 'original' === $variant ) {
 				$ticket = WPPhoto_Motu_Client::request_download_ticket( $clean, 'original' );
 				if ( ! is_wp_error( $ticket ) && ! empty( $ticket['downloadUrl'] ) ) {
@@ -116,13 +118,19 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 						$download_url = WPPhoto_Motu_Client::base_url() . $download_url;
 					}
 					if ( ! empty( $ticket['filename'] ) ) {
-						$filename = sanitize_file_name( (string) $ticket['filename'] );
+						$raw_fn   = sanitize_file_name( (string) $ticket['filename'] );
+						$filename = 0 === strpos( $raw_fn, 'motu-' ) ? $raw_fn : 'motu-' . $raw_fn;
 					}
 				}
 			}
 			if ( '' === $download_url && ! empty( $asset['previewUrl'] ) ) {
-				$download_url = (string) $asset['previewUrl'];
-				$filename     = $clean . '-1280.webp';
+				$preview_variant = 'preview_1280' === $variant ? 'preview_1280' : 'preview_1920';
+				$download_url    = WPPhoto_Motu_Client::resolve_preview_url( (string) $asset['previewUrl'], $preview_variant );
+				$filename        = WPPhoto_Motu_Client::build_download_filename(
+					$clean,
+					'webp',
+					'preview_1280' === $preview_variant ? '1280' : '1920'
+				);
 			}
 
 			if ( '' === $download_url || ! WPPhoto_Motu_Client::is_allowed_download_host( $download_url ) ) {
@@ -173,6 +181,9 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 			update_post_meta( $attachment_id, self::META_SHORT_URL, esc_url_raw( $meta['short_url'] ) );
 			update_post_meta( $attachment_id, self::META_OBJECT_POSITION, sanitize_text_field( $meta['object_position'] ) );
 			update_post_meta( $attachment_id, self::META_MOTU_INDEX, (string) $meta['motu_index'] );
+			if ( ! empty( $meta['thumb_hash'] ) ) {
+				update_post_meta( $attachment_id, self::META_THUMBHASH, sanitize_text_field( $meta['thumb_hash'] ) );
+			}
 			if ( ! empty( $meta['palette'] ) ) {
 				update_post_meta( $attachment_id, self::META_PALETTE, implode( ',', $meta['palette'] ) );
 			}

@@ -137,7 +137,7 @@ if ( ! class_exists( 'WPPhoto_REST_Site_Icon', false ) ) {
 
 			$attachment = array(
 				'post_mime_type' => 'image/png',
-				'post_title'     => __( '站点图标（WPPhoto）', 'wpphoto' ),
+				'post_title'     => __( '站点图标', 'wpphoto' ),
 				'post_content'   => '',
 				'post_status'    => 'inherit',
 			);
