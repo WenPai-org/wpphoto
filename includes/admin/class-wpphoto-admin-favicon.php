@@ -277,7 +277,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			$advanced_visual .= '<span class="wpphoto-icon-tuning__val" id="wpphoto-favicon-padding-val">18%</span></div></div>';
 
 			$advanced_visual .= '<div class="wpphoto-icon-tuning__row"><label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-stroke">' . esc_html__( '外框细描边', 'wpphoto' ) . '</label>';
-			$advanced_visual .= '<label class="wenpai-switch"><input type="checkbox" role="switch" id="wpphoto-favicon-stroke" value="1"><span class="wenpai-switch__track" aria-hidden="true"></span><span class="wenpai-switch__state" data-on="' . esc_attr__( '已开启', 'wpphoto' ) . '" data-off="' . esc_attr__( '未开启', 'wpphoto' ) . '" aria-hidden="true"></span></label></div>';
+			$advanced_visual .= '<label class="wenpai-switch"><input type="checkbox" role="switch" class="wenpai-switch__input" id="wpphoto-favicon-stroke" value="1"><span class="wenpai-switch__track" aria-hidden="true"></span><span class="wenpai-switch__state" aria-hidden="true"><span class="wenpai-switch__on">' . esc_html__( '已开启', 'wpphoto' ) . '</span><span class="wenpai-switch__off">' . esc_html__( '未开启', 'wpphoto' ) . '</span></span></label></div>';
 			$advanced_visual .= '</div>';
 
 			Wenpai_Admin_Shell::page_head( __( '站点图标', 'wpphoto' ) );

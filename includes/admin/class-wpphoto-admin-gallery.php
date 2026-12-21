@@ -96,30 +96,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			$imported    = self::get_imported_items( 24 );
 			$imp_count   = count( $imported );
 
-			$variant_labels = array(
-				'preview_1920' => __( '1920px 高清', 'wpphoto' ),
-				'preview_1280' => __( '1280px 标清', 'wpphoto' ),
-				'original'     => __( '原始大图', 'wpphoto' ),
-			);
-			$variant_label  = isset( $variant_labels[ $gallery_cfg['default_variant'] ] )
-				? $variant_labels[ $gallery_cfg['default_variant'] ]
-				: __( '1920px 高清', 'wpphoto' );
-
-			Wenpai_Admin_Shell::page_head(
-				__( '图库', 'wpphoto' ),
-				__( '检索可商用高清配图，零外链保存到本站媒体库', 'wpphoto' ),
-				'<div class="wenpai-head-actions">' . Wenpai_Admin_UI::button_html(
-					array(
-						'label'   => sprintf(
-							/* translators: %s: default image import size label. */
-							__( '规格：%s', 'wpphoto' ),
-							$variant_label
-						),
-						'href'    => WPPhoto_Admin::tab_url( 'settings' ),
-						'variant' => 'secondary',
-					)
-				) . '</div>'
-			);
+			Wenpai_Admin_Shell::page_head( __( '图库', 'wpphoto' ) );
 
 			Wenpai_Admin_UI::subnav(
 				array(
@@ -159,7 +136,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 				self::render_discover_view( $gallery_cfg );
 			}
 
-			self::render_bottom_status_bar();
 			self::render_lightbox_dialog();
 
 			echo '</div>';
@@ -241,8 +217,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			echo '<p class="description" id="wpphoto-gallery-status">' . esc_html__( '按精选品质排序，导入后自动保存为本站媒体库文件。', 'wpphoto' ) . '</p>';
 			echo '</div>';
 			Wenpai_Admin_UI::card_close();
-
-			echo '<section class="wpphoto-picker-grid__daily" id="wpphoto-daily-banner" aria-label="' . esc_attr__( '今日一图精选', 'wpphoto' ) . '" hidden></section>';
 
 			echo '<div id="wpphoto-gallery-error" hidden>';
 			Wenpai_Admin_UI::notice(

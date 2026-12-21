@@ -225,6 +225,22 @@
   border-top: 1px solid var(--wenpai-line-soft);
 }
 
+.wenpai-app .wpphoto-picker-grid__body > .wpphoto-picker-grid__foot:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.wenpai-app .wpphoto-picker-grid__body > .wpphoto-picker-grid__foot:first-child .wpphoto-picker-grid__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wenpai-app .wpphoto-picker-grid__foot .btn {
+  flex-shrink: 0;
+}
+
 .wenpai-app .wpphoto-picker-more {
   display: flex;
   justify-content: center;

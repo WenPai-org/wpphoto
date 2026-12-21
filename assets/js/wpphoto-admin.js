@@ -247,9 +247,15 @@
       var tx = (512 - vbW * scale) / 2;
       var ty = (512 - vbH * scale) / 2;
       var body = svgEl ? svgEl.innerHTML.replace(/currentColor/gi, fg) : '';
-      var strokeAttr = svgEl && svgEl.getAttribute('stroke') ? ' stroke="' + fg + '"' : '';
-      var fillAttr = svgEl && svgEl.getAttribute('fill') === 'none' ? ' fill="none"' : ' fill="' + fg + '"';
-      inner = '<g transform="translate(' + tx.toFixed(2) + ',' + ty.toFixed(2) + ') scale(' + scale.toFixed(4) + ')"' + fillAttr + strokeAttr + ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>';
+      var rootFill = svgEl ? (svgEl.getAttribute('fill') || '').toLowerCase() : '';
+      var rootStroke = svgEl ? (svgEl.getAttribute('stroke') || '').toLowerCase() : '';
+      var isStrokeIcon =
+        rootFill === 'none' ||
+        (rootStroke !== '' && rootStroke !== 'none') ||
+        (/\bstroke\s*=/i.test(body) && /\bfill\s*=\s*["']none["']/i.test(body));
+      var strokeAttr = isStrokeIcon ? ' stroke="' + fg + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"' : '';
+      var fillAttr = isStrokeIcon ? ' fill="none"' : ' fill="' + fg + '"';
+      inner = '<g transform="translate(' + tx.toFixed(2) + ',' + ty.toFixed(2) + ') scale(' + scale.toFixed(4) + ')"' + fillAttr + strokeAttr + '>' + body + '</g>';
     }
 
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="' + px + '" height="' + px + '">' + defs + bgEl + inner + '</svg>';

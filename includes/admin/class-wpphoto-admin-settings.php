@@ -134,46 +134,19 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 		private static function render_simple_cards( Wenpai_Admin_Settings $settings ) {
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title'             => __( '图库导入与显示', 'wpphoto' ),
-					'tip'               => __( '控制后台图库与编辑器选图时导入媒体库的默认行为，导入后的图片均为本站独立附件。', 'wpphoto' ),
-					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => __( '本地入库', 'wpphoto' ), 'state' => 'ok' ) ),
-				)
-			);
-			$settings->render_field( 'default_variant' );
-			$settings->render_field( 'commercial_safe_only' );
-			$settings->render_field( 'cybercdn_reveal' );
-			$settings->render_field( 'include_attribution' );
-			$settings->render_field( 'reuse_existing' );
-			Wenpai_Admin_UI::card_close();
-
-			Wenpai_Admin_UI::card_open(
-				array(
-					'title' => __( '上传前图片处理', 'wpphoto' ),
-					'tip'   => __( '图片上传到媒体库前在当前浏览器完成尺寸缩放、格式转换与位置信息清理，不占用服务器内存。', 'wpphoto' ),
+					'title' => __( '常用设置', 'wpphoto' ),
 					'tile'  => false,
 				)
 			);
+			$settings->render_field( 'default_variant' );
 			$settings->render_field( 'preupload_webp' );
 			$settings->render_field( 'preupload_max_edge' );
 			$settings->render_field( 'preupload_strip_exif' );
-			$settings->render_field( 'preupload_watermark' );
-			Wenpai_Admin_UI::card_close();
-
-			Wenpai_Admin_UI::card_open(
-				array(
-					'title'             => __( 'SVG 上传安全', 'wpphoto' ),
-					'tip'               => __( '对上传的 SVG 矢量图执行严格节点白名单过滤，自动剔除危险脚本与事件属性。', 'wpphoto' ),
-					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => __( '安全开启', 'wpphoto' ), 'state' => 'ok' ) ),
-				)
-			);
 			$settings->render_field( 'svg_upload_enabled' );
-			$settings->render_field( 'svg_allowed_roles' );
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'   => true,
-					'meta'    => __( '需要配置接口密钥、压缩参数或快捷入口时，可在右上角切换至「高级」。', 'wpphoto' ),
+					'meta'    => __( '水印、角色权限、接口密钥与快捷入口可在右上角切换「高级」配置。', 'wpphoto' ),
 					'actions' => array(
 						array( 'label' => __( '保存设置', 'wpphoto' ), 'type' => 'submit', 'variant' => 'primary' ),
 					),

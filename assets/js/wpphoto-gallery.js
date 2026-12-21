@@ -128,9 +128,29 @@
       })
       .then(function (data) {
         var reused = Boolean(data && data.reused);
-        core.setButtonBusy(btn, false, '', reused ? '已复用' : '已入库');
-        btn.className = 'btn btn-ghost btn-sm';
-        core.notify(reused ? '媒体库已有该图片，已直接复用。' : '图片已保存到本站媒体库。');
+        var attId = data && data.attachment_id ? Number(data.attachment_id) : 0;
+        var editUrl = attId > 0 && cfg.mediaEditBase ? cfg.mediaEditBase + String(attId) : '';
+        if (editUrl && btn.id === 'wpphoto-lightbox-action') {
+          core.setButtonBusy(btn, false, '', reused ? '已在媒体库' : '已导入');
+          btn.hidden = true;
+          var lbEdit = document.getElementById('wpphoto-lightbox-edit');
+          if (lbEdit) {
+            lbEdit.href = editUrl;
+            lbEdit.hidden = false;
+          }
+        } else if (editUrl && btn.parentNode) {
+          var link = document.createElement('a');
+          link.className = 'btn btn-ghost btn-sm';
+          link.href = editUrl;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = '查看媒体';
+          btn.parentNode.replaceChild(link, btn);
+        } else {
+          core.setButtonBusy(btn, false, '', reused ? '查看媒体' : '已导入');
+          btn.className = 'btn btn-ghost btn-sm';
+        }
+        core.notify(reused ? '媒体库已有该图片，可直接点击查看媒体。' : '图片已保存到本站媒体库。');
       })
       .catch(function (err) {
         core.setButtonBusy(btn, false, '', origLabel);
@@ -175,7 +195,7 @@
         (p.aiMeta && p.aiMeta.descriptionZh) ||
         (today && today.curatorNote) ||
         p.description ||
-        '可商用高清实拍配图，支持零外链保存到本站媒体库。';
+        '可商用高清实拍配图，支持一键保存到本站媒体库。';
       var license = core.formatLicense(p.license);
       var dim = p.width && p.height ? p.width + '×' + p.height : '1920px';
       var meta = dim + ' · ' + license;
@@ -247,16 +267,15 @@
         (thumb ? '<img src="' + core.escapeText(thumb) + '" alt="' + core.escapeText(title) + '" loading="lazy">' : '') +
         '</button>' +
         '<div class="wpphoto-picker-grid__body">' +
-        '<span class="wpphoto-picker-grid__title">' +
-        core.escapeText(title) +
-        '</span>' +
         '<div class="wpphoto-picker-grid__foot">' +
-        '<span class="wpphoto-picker-grid__meta">' +
-        core.escapeText(meta) +
+        '<span class="wpphoto-picker-grid__title" title="' +
+        core.escapeText(title) +
+        '">' +
+        core.escapeText(title) +
         '</span>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-wpphoto-import="' +
         core.escapeText(slug) +
-        '">导入图片</button>' +
+        '">导入</button>' +
         '</div></div></article>'
       );
     }
