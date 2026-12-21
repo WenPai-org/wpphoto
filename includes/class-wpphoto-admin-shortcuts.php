@@ -162,11 +162,17 @@ if ( ! class_exists( 'WPPhoto_Admin_Shortcuts', false ) ) {
 			$tab     = static function ( $t ) {
 				return class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::tab_url( $t ) : admin_url( 'upload.php?page=wpphoto&tab=' . $t );
 			};
-			$icon_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">'
-				. '<path d="M5 11.1005L7 9.1005L12.5 14.6005L16 11.1005L19 14.1005V5H5V11.1005ZM4 3H20C20.5523 3 21 3.44772 21 4V20C21 20.5523 20.5523 21 20 21H4C3.44772 21 3 20.5523 3 20V4C3 3.44772 3.44772 3 4 3ZM15.5 10C14.6716 10 14 9.32843 14 8.5C14 7.67157 14.6716 7 15.5 7C16.3284 7 17 7.67157 17 8.5C17 9.32843 16.3284 10 15.5 10Z"/>'
-				. '</svg>';
-			$title    = '<span class="ab-icon svg-icon dashicons-format-gallery" aria-hidden="true">' . $icon_svg . '</span>'
-				. '<span class="ab-label">' . esc_html( $display['brand'] ) . '</span>';
+			$core_icon = '';
+			if ( function_exists( 'wp_get_icon' ) ) {
+				$core_icon = (string) wp_get_icon( 'core-admin/gallery' );
+				if ( '' === $core_icon ) {
+					$core_icon = (string) wp_get_icon( 'core/gallery' );
+				}
+			}
+			$icon_html = '' !== $core_icon
+				? '<span class="ab-icon svg-icon" aria-hidden="true">' . $core_icon . '</span>'
+				: '<span class="ab-icon dashicons dashicons-format-gallery" aria-hidden="true"></span>';
+			$title     = $icon_html . '<span class="ab-label">' . esc_html( $display['brand'] ) . '</span>';
 			$wp_admin_bar->add_node( array( 'id' => 'wpphoto', 'title' => $title, 'href' => $tab( 'overview' ) ) );
 			$wp_admin_bar->add_node( array( 'id' => 'wpphoto-overview', 'parent' => 'wpphoto', 'title' => esc_html__( '概览', 'wpphoto' ), 'href' => $tab( 'overview' ) ) );
 			$wp_admin_bar->add_node( array( 'id' => 'wpphoto-gallery', 'parent' => 'wpphoto', 'title' => esc_html__( '图库选图', 'wpphoto' ), 'href' => $tab( 'gallery' ) ) );
