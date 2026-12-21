@@ -371,7 +371,7 @@ wpphoto_smoke_assert(
 		&& file_exists( dirname( __DIR__ ) . '/assets/js/wpphoto-preupload.js' )
 		&& file_exists( dirname( __DIR__ ) . '/assets/js/wpphoto-editor-picker.js' )
 		&& file_exists( dirname( __DIR__ ) . '/assets/css/wpphoto-editor-picker.css' )
-		&& '0.15.0' === trim( (string) file_get_contents( dirname( __DIR__ ) . '/lib/wenpai-admin-ui/VERSION' ) ),
+		&& version_compare( trim( (string) file_get_contents( dirname( __DIR__ ) . '/lib/wenpai-admin-ui/VERSION' ) ), '0.16.0', '>=' ) && file_exists( dirname( __DIR__ ) . '/lib/wenpai-admin-ui/core/load.php' ),
 	'Admin, pre-upload, and editor picker assets exist and vendored kit is 0.15.0'
 );
 
