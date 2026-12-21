@@ -324,6 +324,7 @@ $banned_tokens = array(
 	'AAA 7.4:1',
 	'站内已激活',
 	'站内启动',
+	'28 万',
 );
 
 foreach ( $render_cases as $rc ) {
@@ -396,6 +397,16 @@ foreach ( $render_cases as $rc ) {
 		"Rendered view '{$label}' passes zero inline style=, zero banned jargon, zero 'A · B' titles, and 2-4 char pills"
 	);
 
+	if ( 'overview' === $rc['tab'] ) {
+		wpphoto_smoke_assert(
+			false !== strpos( $rendered, '今日图库额度' )
+				&& false !== strpos( $rendered, '今日图标额度' )
+				&& false !== strpos( $rendered, '快速开始' )
+				&& false !== strpos( $rendered, '连接与生态' )
+				&& false === strpos( $rendered, 'wenpai-split' ),
+			'Overview tab renders calm 3-band full-width layout with Photo & Icon API quotas'
+		);
+	}
 	if ( 'favicon' === $rc['tab'] && 'favicon' === $rc['view'] ) {
 		wpphoto_smoke_assert(
 			false !== strpos( $rendered, 'wenpai-color-capsule' )
@@ -407,8 +418,10 @@ foreach ( $render_cases as $rc ) {
 	if ( 'favicon' === $rc['tab'] && 'discover' === $rc['view'] ) {
 		wpphoto_smoke_assert(
 			false !== strpos( $rendered, 'data-wpphoto-icons-library' )
-				&& false !== strpos( $rendered, 'wpphoto_icon_set' ),
-			'Icons discover subview renders unified search + set filter and live SVG grid container'
+				&& false !== strpos( $rendered, 'wpphoto_icon_style' )
+				&& false !== strpos( $rendered, 'wpphoto-lib-set-select' )
+				&& false === strpos( $rendered, '仅可商用' ),
+			'Icons discover subview renders live style filter, dynamic set dropdown, and zero redundant 仅可商用 badge'
 		);
 	}
 	if ( 'favicon' === $rc['tab'] && 'installed' === $rc['view'] ) {
@@ -498,25 +511,30 @@ wpphoto_smoke_assert(
 	'WP 7.2 SVG normalizer flattens <g> and converts <line>/<polyline>/<ellipse> to <path>'
 );
 
-// 26. Tiered daily quota (5 standalone / 15 WPCY / 50 API key), WPCY 5/50 package cap, and WPSSS 3-state synergy.
+// 26. Tiered daily Photo (5/15/50) & Icon (10/30/100) API quotas, unrestricted 50-file web ZIP cap, and WPSSS 3-state synergy.
 delete_option( WPPhoto_Motu_Client::OPTION_API_KEY );
 delete_option( WPPhoto_Quota::OPTION_QUOTA_STATE );
+delete_option( WPPhoto_Quota::OPTION_ICON_QUOTA_STATE );
 $q_free      = WPPhoto_Motu_Client::get_quota_snapshot();
+$iq_free     = WPPhoto_Quota::get_icon_snapshot();
 $pkg_cap_off = WPPhoto_Package_Importer::max_files_per_import();
 $wpcy_on_cb  = static function () {
 	return true;
 };
 add_filter( 'wpphoto_is_wpcy_active', $wpcy_on_cb );
 $q_wpcy     = WPPhoto_Motu_Client::get_quota_snapshot();
+$iq_wpcy    = WPPhoto_Quota::get_icon_snapshot();
 $pkg_cap_on = WPPhoto_Package_Importer::max_files_per_import();
 remove_filter( 'wpphoto_is_wpcy_active', $wpcy_on_cb );
 
 update_option( WPPhoto_Motu_Client::OPTION_API_KEY, 'mp_live_1234567890abcdef12345678' );
-$q_key = WPPhoto_Motu_Client::get_quota_snapshot();
+$q_key  = WPPhoto_Motu_Client::get_quota_snapshot();
+$iq_key = WPPhoto_Quota::get_icon_snapshot();
 $v4k_ok = WPPhoto_Admin_Schema::validate_default_variant( 'original' );
 delete_option( WPPhoto_Motu_Client::OPTION_API_KEY );
 $v4k_block = WPPhoto_Admin_Schema::validate_default_variant( 'original' );
 
+$iq_after  = WPPhoto_Quota::record_icon_usage();
 $wpsss_st  = WPPhoto_WPCY_Bridge::wpsss_status();
 $quota_row = WPPhoto_WPCY_Bridge::filter_wpcy_quota_items( array() );
 wpphoto_smoke_assert(
@@ -525,12 +543,17 @@ wpphoto_smoke_assert(
 		&& 15 === (int) $q_wpcy['daily_cap']
 		&& 50 === (int) $q_key['daily_cap']
 		&& true === $q_key['original_allowed']
+		&& 10 === (int) $iq_free['daily_cap']
+		&& 30 === (int) $iq_wpcy['daily_cap']
+		&& 100 === (int) $iq_key['daily_cap']
+		&& 9 === (int) $iq_after['daily_remaining']
 		&& true === $v4k_ok
 		&& is_string( $v4k_block )
-		&& 5 === $pkg_cap_off
+		&& 50 === $pkg_cap_off
 		&& 50 === $pkg_cap_on
+		&& 'Remix' === WPPhoto_Icons_Packs::short_set_label( 'ri', 'Remix Icon' )
 		&& 'uninstalled' === $wpsss_st['state']
 		&& ! empty( $quota_row[0]['slug'] )
 		&& 'wpphoto' === $quota_row[0]['slug'],
-	'Tiered 5/15/50 quota, server-side 4K original validation gate, 5/50 WPCY package cap, WPSSS 3-state status, and wpcy_quota_items all work'
+	'Tiered Photo (5/15/50) & Icon (10/30/100) quotas, 4K key gate, unified 50-file web ZIP cap, short set labels, and WPSSS synergy all work'
 );

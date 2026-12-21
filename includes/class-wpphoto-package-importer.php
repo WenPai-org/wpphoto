@@ -25,20 +25,19 @@ if ( ! class_exists( 'WPPhoto_Package_Importer', false ) ) {
 	 */
 	class WPPhoto_Package_Importer {
 
-		const CAP_STANDALONE = 5;
-		const CAP_WPCY       = 50;
-		const MAX_FILE_BYTES = 8388608;  // 8 MB per entry.
-		const MAX_TOTAL_BYTES = 41943040; // 40 MB total uncompressed.
-		const STAGE_TTL_SEC  = 1200;     // 20 minutes.
+		const MAX_FILES_PER_ZIP = 50;
+		const MAX_FILE_BYTES    = 8388608;  // 8 MB per entry.
+		const MAX_TOTAL_BYTES   = 41943040; // 40 MB total uncompressed.
+		const STAGE_TTL_SEC     = 1200;     // 20 minutes.
 
 		/**
-		 * Return current tier max file count per package import.
+		 * Return max files processed per single ZIP drop (technical PHP memory/timeout guard;
+		 * web-exported ZIP imports are unrestricted across all tiers).
 		 *
 		 * @return int
 		 */
 		public static function max_files_per_import() {
-			$wpcy = function_exists( 'wpphoto_is_wpcy_active' ) && wpphoto_is_wpcy_active();
-			return $wpcy ? self::CAP_WPCY : self::CAP_STANDALONE;
+			return self::MAX_FILES_PER_ZIP;
 		}
 
 		/**

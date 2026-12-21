@@ -1,12 +1,12 @@
 <?php
 /**
- * WordPress 7.2 Core Icons API integration for Motuicons (api.motucloud.com / cdn.motucloud.com).
+ * WordPress 7.2 Core Icons API integration for Motuicons (`api.motucloud.com`).
  *
  * Registers commercial-safe MotuCloud icon collections (`motu-*`) into WordPress Core
  * `WP_Icon_Collections_Registry` and `WP_Icons_Registry` using local `file_path`
- * lazy-loading so `core/icon` blocks and `/wp/v2/icons` REST endpoints work with zero
- * frontend external requests. Normalizes `<line>`, `<polyline>`, `<ellipse>`, and `<g>`
- * elements into WP 7.2 `sanitize_icon_content()` compatible `<path>` primitives.
+ * lazy-loading so `core/icon` blocks render with zero external frontend requests.
+ * Direct remote API installs respect daily tiered quotas, while local SVG & web ZIP
+ * imports are completely unrestricted.
  *
  * @package WPPhoto
  * @since   0.3.0-alpha
@@ -21,17 +21,14 @@ require_once __DIR__ . '/class-wpphoto-icons-packs.php';
 if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 
 	/**
-	 * Manages local SVG icon packs, WP 7.2 Core Icons API registration, and shortcode fallback.
+	 * Manages local SVG icons, WP 7.2 Core Icons API registration, and `[wpphoto_icon]` fallback.
 	 */
 	class WPPhoto_Icons_Registry {
 
 		const OPTION_STATE        = 'wpphoto_icons_library_v1';
 		const COLLECTION_PREFIX   = 'motu-';
 		const CUSTOM_COLLECTION   = 'motu-custom';
-		const MAX_PACKS_FREE      = 2;
-		const MAX_PACKS_UNLOCKED  = 6;
-		const MAX_ICONS_FREE      = 120;
-		const MAX_ICONS_UNLOCKED  = 500;
+		const MAX_ICONS_SITE      = 500;
 		const MOTU_ICONS_WEB_URL  = 'https://icons.motucloud.com/?from=wpphoto';
 		const MOTU_ICONS_API_BASE = 'https://api.motucloud.com/api';
 
@@ -47,20 +44,6 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 				&& function_exists( 'wp_register_icon' )
 				&& class_exists( 'WP_Icons_Registry', false )
 				&& class_exists( 'WP_Icon_Collections_Registry', false );
-		}
-
-		public static function curated_packs() {
-			return WPPhoto_Icons_Packs::curated_packs();
-		}
-
-		public static function get_limits() {
-			$has_key  = class_exists( 'WPPhoto_Motu_Client', false ) && '' !== WPPhoto_Motu_Client::get_api_key();
-			$unlocked = $has_key || ( function_exists( 'wpphoto_is_wpcy_active' ) && wpphoto_is_wpcy_active() );
-			return array(
-				'max_packs' => $unlocked ? self::MAX_PACKS_UNLOCKED : self::MAX_PACKS_FREE,
-				'max_icons' => $unlocked ? self::MAX_ICONS_UNLOCKED : self::MAX_ICONS_FREE,
-				'unlocked'  => $unlocked,
-			);
 		}
 
 		public static function get_state() {
@@ -104,42 +87,66 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			return strlen( $slug ) > 64 ? substr( $slug, 0, 64 ) : $slug;
 		}
 
+		public static function collection_slug_for_set( $set ) {
+			$clean = self::clean_slug( $set );
+			if ( '' === $clean || 'custom' === $clean ) {
+				return self::CUSTOM_COLLECTION;
+			}
+			return self::COLLECTION_PREFIX . $clean;
+		}
+
 		/**
-		 * Fetch one SVG icon from `api.motucloud.com/api/{set}/{name}.svg`, normalize it for WP 7.2,
-		 * save it to `uploads/wpphoto-icons/{set}/{name}.svg`, and record it in plugin state.
+		 * Install one SVG icon locally and register into WP 7.2 Core Icons API.
 		 *
-		 * @param string   $set      Source set slug (e.g. `lucide`, `ri`, `tabler`).
-		 * @param string   $name     Icon name within set.
-		 * @param string   $label    Human-readable Chinese/English label.
+		 * When `$svg_raw` is empty, fetches from `api.motucloud.com` and enforces the daily
+		 * Icons API quota. When `$svg_raw` is supplied (local SVG / ZIP downloaded from web),
+		 * no API quota is consumed.
+		 *
+		 * @param string   $set      Source set slug (`lucide`, `tabler`, `ri`, `custom`, etc.).
+		 * @param string   $name     Icon slug within set.
+		 * @param string   $label    Human-readable label.
 		 * @param string[] $keywords Optional search keywords.
-		 * @param string   $svg_raw  Optional pre-fetched SVG markup (skips remote fetch when provided).
+		 * @param string   $svg_raw  Optional pre-supplied SVG (skips remote fetch & API quota).
+		 * @param string   $set_name Optional display name from `api.motucloud.com`.
 		 * @return array<string, mixed>|WP_Error
 		 */
-		public static function install_icon( $set, $name, $label = '', array $keywords = array(), $svg_raw = '' ) {
+		public static function install_icon( $set, $name, $label = '', array $keywords = array(), $svg_raw = '', $set_name = '' ) {
 			$clean_set  = self::clean_slug( $set );
 			$clean_name = self::clean_slug( $name );
 			if ( '' === $clean_set || '' === $clean_name ) {
 				return new WP_Error( 'wpphoto_invalid_icon', __( '暂时无法识别图标名称，请重新选择图标。', 'wpphoto' ), array( 'status' => 400 ) );
 			}
 
-			$state  = self::get_state();
-			$limits = self::get_limits();
-			$col    = self::collection_slug_for_set( $clean_set );
-			$fqn    = $col . '/' . $clean_name;
+			$state      = self::get_state();
+			$col        = self::collection_slug_for_set( $clean_set );
+			$fqn        = $col . '/' . $clean_name;
+			$is_remote  = '' === trim( (string) $svg_raw );
+			$already_in = isset( $state['icons'][ $fqn ] );
 
-			if ( ! isset( $state['icons'][ $fqn ] ) && count( $state['icons'] ) >= $limits['max_icons'] ) {
+			if ( ! $already_in && count( $state['icons'] ) >= self::MAX_ICONS_SITE ) {
 				return new WP_Error(
-					'wpphoto_icon_limit',
+					'wpphoto_icon_site_cap',
 					sprintf(
-						/* translators: %d: maximum locally registered icons. */
-						__( '站点已启用 %d 枚图标，达到当前精简上限；可移除闲置图标，或安装文派叶子扩展至 500 枚。', 'wpphoto' ),
-						$limits['max_icons']
+						/* translators: %d: max site icons. */
+						__( '本站已启用 %d 枚图标，为保持编辑器响应轻快请先移除闲置图标。', 'wpphoto' ),
+						self::MAX_ICONS_SITE
 					),
 					array( 'status' => 429 )
 				);
 			}
 
-			if ( '' === trim( (string) $svg_raw ) ) {
+			if ( $is_remote && ! $already_in ) {
+				$quota = WPPhoto_Quota::get_icon_snapshot();
+				if ( (int) $quota['daily_remaining'] <= 0 ) {
+					return new WP_Error(
+						'wpphoto_icon_quota_exceeded',
+						__( '今日站内直装图标额度已用完；前往墨图爱可下载 SVG 拖入「本站已启用」导入不受影响，或配置 API 密钥提升站内额度。', 'wpphoto' ),
+						array( 'status' => 429, 'icon_quota' => $quota )
+					);
+				}
+			}
+
+			if ( $is_remote ) {
 				if ( class_exists( 'WPPhoto_Motu_Client', false ) && WPPhoto_Motu_Client::is_offline_mode() ) {
 					return new WP_Error( 'wpphoto_offline_mode', __( '当前站点处于离线模式，暂时无法拉取在线图标。', 'wpphoto' ), array( 'status' => 503 ) );
 				}
@@ -188,10 +195,12 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 
 			$clean_label = '' !== trim( (string) $label ) ? sanitize_text_field( (string) $label ) : $clean_name;
 			$clean_kw    = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', $keywords ) ) ) );
+			$short_set   = WPPhoto_Icons_Packs::short_set_label( $clean_set, $set_name );
 
 			$entry = array(
 				'name'       => $fqn,
 				'set'        => $clean_set,
+				'set_label'  => $short_set,
 				'icon'       => $clean_name,
 				'collection' => $col,
 				'label'      => $clean_label,
@@ -203,101 +212,17 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			$state['icons'][ $fqn ] = $entry;
 			self::save_state( $state );
 
-			// Register immediately in the current request when WP 7.2 API is loaded.
+			$icon_quota = ( $is_remote && ! $already_in ) ? WPPhoto_Quota::record_icon_usage() : WPPhoto_Quota::get_icon_snapshot();
+
 			self::register_single_icon_now( $entry );
 
 			if ( function_exists( 'do_action' ) ) {
 				do_action( 'wpphoto_icon_registered', $fqn, $entry );
 			}
 
-			return array_merge( $entry, array( 'svg' => $normalized ) );
+			return array_merge( $entry, array( 'svg' => $normalized, 'icon_quota' => $icon_quota ) );
 		}
 
-		/**
-		 * Enable or disable a curated pack (installing all icons in the pack locally on enable).
-		 *
-		 * @param string $pack_slug Pack slug (`lucide`|`ri`|`tabler`|`ph`).
-		 * @param bool   $enable    True to install & register, false to remove.
-		 * @return array<string, mixed>|WP_Error
-		 */
-		public static function toggle_pack( $pack_slug, $enable ) {
-			$slug  = self::clean_slug( $pack_slug );
-			$packs = self::curated_packs();
-			if ( ! isset( $packs[ $slug ] ) ) {
-				return new WP_Error( 'wpphoto_unknown_pack', __( '未找到对应的精选图标集。', 'wpphoto' ), array( 'status' => 404 ) );
-			}
-
-			$state  = self::get_state();
-			$limits = self::get_limits();
-			$pack   = $packs[ $slug ];
-
-			if ( ! $enable ) {
-				$state['packs'] = array_values( array_diff( $state['packs'], array( $slug ) ) );
-				$prefix         = $pack['collection'] . '/';
-				foreach ( array_keys( $state['icons'] ) as $fqn ) {
-					if ( 0 === strpos( $fqn, $prefix ) ) {
-						self::delete_cached_file( $state['icons'][ $fqn ] );
-						unset( $state['icons'][ $fqn ] );
-					}
-				}
-				self::save_state( $state );
-				return array(
-					'pack'      => $slug,
-					'enabled'   => false,
-					'installed' => 0,
-					'total'     => count( $state['icons'] ),
-				);
-			}
-
-			if ( ! in_array( $slug, $state['packs'], true ) && count( $state['packs'] ) >= $limits['max_packs'] ) {
-				return new WP_Error(
-					'wpphoto_pack_limit',
-					sprintf(
-						/* translators: %d: max enabled icon packs. */
-						__( '当前最多同时启用 %d 套精选图标集，以保持编辑器图标列表轻快；可先停用闲置图标集，或安装文派叶子解锁更多名额。', 'wpphoto' ),
-						$limits['max_packs']
-					),
-					array( 'status' => 429 )
-				);
-			}
-
-			$installed = 0;
-			foreach ( $pack['icons'] as $icon_slug => $meta ) {
-				$res = self::install_icon(
-					$slug,
-					$icon_slug,
-					isset( $meta['label'] ) ? (string) $meta['label'] : $icon_slug,
-					isset( $meta['keywords'] ) && is_array( $meta['keywords'] ) ? $meta['keywords'] : array()
-				);
-				if ( ! is_wp_error( $res ) ) {
-					$installed++;
-				}
-			}
-
-			if ( 0 === $installed ) {
-				return new WP_Error( 'wpphoto_pack_install_failed', __( '暂时无法下载该图标集，请检查站点网络或稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
-			}
-
-			$state = self::get_state();
-			if ( ! in_array( $slug, $state['packs'], true ) ) {
-				$state['packs'][] = $slug;
-				self::save_state( $state );
-			}
-
-			return array(
-				'pack'      => $slug,
-				'enabled'   => true,
-				'installed' => $installed,
-				'total'     => count( $state['icons'] ),
-			);
-		}
-
-		/**
-		 * Remove a single registered icon from local cache and state.
-		 *
-		 * @param string $fqn Namespaced icon name (e.g. `motu-lucide/rocket`).
-		 * @return bool
-		 */
 		public static function remove_icon( $fqn ) {
 			$state = self::get_state();
 			$key   = strtolower( trim( (string) $fqn ) );
@@ -310,11 +235,6 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			return true;
 		}
 
-		/**
-		 * Register all installed collections and icons with WordPress 7.2 Core Icons API on `init`.
-		 *
-		 * @return int Number of registered icons.
-		 */
 		public static function register_with_wp_core() {
 			if ( ! self::core_api_available() ) {
 				return 0;
@@ -332,14 +252,6 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			return $count;
 		}
 
-		/**
-		 * Retrieve SVG markup for any registered Motu icon (uses WP 7.2 `wp_get_icon` when available,
-		 * falling back cleanly to local cached SVG on WP 6.x).
-		 *
-		 * @param string               $fqn  Namespaced icon name (`motu-lucide/rocket`).
-		 * @param array<string, mixed> $args Optional rendering arguments (`size`, `class`, `label`).
-		 * @return string
-		 */
 		public static function get_icon_svg( $fqn, array $args = array() ) {
 			$key = strtolower( trim( (string) $fqn ) );
 			if ( '' === $key ) {
@@ -366,12 +278,6 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			return (string) preg_replace( '/<svg\b/i', '<svg width="' . $size . '" height="' . $size . '"', $svg, 1 );
 		}
 
-		/**
-		 * Render `[wpphoto_icon name="motu-lucide/rocket" size="24"]` shortcode for WP 6.x & classic themes.
-		 *
-		 * @param array<string, mixed> $atts Shortcode attributes.
-		 * @return string
-		 */
 		public static function render_shortcode( $atts ) {
 			$a = function_exists( 'shortcode_atts' )
 				? shortcode_atts( array( 'name' => '', 'size' => 24, 'class' => '', 'label' => '' ), $atts, 'wpphoto_icon' )
@@ -379,26 +285,6 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			return self::get_icon_svg( (string) $a['name'], $a );
 		}
 
-		/**
-		 * Map source icon set slug to a namespaced WordPress 7.2 collection slug.
-		 *
-		 * @param string $set Clean set slug.
-		 * @return string
-		 */
-		public static function collection_slug_for_set( $set ) {
-			$packs = self::curated_packs();
-			if ( isset( $packs[ $set ]['collection'] ) ) {
-				return (string) $packs[ $set ]['collection'];
-			}
-			return '' !== $set ? self::COLLECTION_PREFIX . $set : self::CUSTOM_COLLECTION;
-		}
-
-		/**
-		 * Ensure collection exists and register one cached icon entry via `file_path`.
-		 *
-		 * @param array<string, mixed> $entry Persisted icon entry.
-		 * @return bool
-		 */
 		private static function register_single_icon_now( array $entry ) {
 			if ( ! self::core_api_available() ) {
 				return false;
@@ -412,12 +298,14 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 
 			$col_registry = WP_Icon_Collections_Registry::get_instance();
 			if ( ! $col_registry->is_registered( $col ) ) {
-				$meta = self::collection_display_meta( $col, isset( $entry['set'] ) ? (string) $entry['set'] : '' );
+				$short = ! empty( $entry['set_label'] )
+					? (string) $entry['set_label']
+					: WPPhoto_Icons_Packs::short_set_label( (string) ( $entry['set'] ?? '' ) );
 				wp_register_icon_collection(
 					$col,
 					array(
-						'label'       => $meta['label'],
-						'description' => $meta['description'],
+						'label'       => $short,
+						'description' => __( '开源可商用矢量图标集。', 'wpphoto' ),
 						'public'      => true,
 					)
 				);
@@ -438,41 +326,6 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			return (bool) wp_register_icon( $fqn, $args );
 		}
 
-		/**
-		 * Resolve label and description for a `motu-*` icon collection.
-		 *
-		 * @param string $col Collection slug.
-		 * @param string $set Source set slug.
-		 * @return array{label:string,description:string}
-		 */
-		private static function collection_display_meta( $col, $set ) {
-			$short_labels = array(
-				'motu-lucide'    => 'Lucide',
-				'motu-remix'     => 'Remix',
-				'motu-tabler'    => 'Tabler',
-				'motu-phosphor'  => 'Phosphor',
-				'motu-heroicons' => 'Heroicons',
-				'motu-custom'    => __( '墨图图标', 'wpphoto' ),
-			);
-			if ( isset( $short_labels[ $col ] ) ) {
-				return array(
-					'label'       => $short_labels[ $col ],
-					'description' => __( '开源可商用矢量图标集。', 'wpphoto' ),
-				);
-			}
-			$clean_set = '' !== $set ? ucfirst( $set ) : __( '墨图图标', 'wpphoto' );
-			return array(
-				'label'       => $clean_set,
-				'description' => __( '按需加入的开源可商用矢量图标。', 'wpphoto' ),
-			);
-		}
-
-		/**
-		 * Resolve safe absolute path for a cached SVG icon entry.
-		 *
-		 * @param array<string, mixed> $entry Persisted icon entry.
-		 * @return string
-		 */
 		private static function resolve_entry_path( array $entry ) {
 			$dir = self::cache_dir();
 			$rel = isset( $entry['rel_path'] ) ? ltrim( str_replace( '\\', '/', (string) $entry['rel_path'] ), '/' ) : '';
@@ -482,12 +335,6 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			return $dir . '/' . $rel;
 		}
 
-		/**
-		 * Remove a cached SVG file safely if it exists.
-		 *
-		 * @param array<string, mixed> $entry Persisted icon entry.
-		 * @return void
-		 */
 		private static function delete_cached_file( array $entry ) {
 			$path = self::resolve_entry_path( $entry );
 			if ( '' !== $path && is_file( $path ) ) {

@@ -19,6 +19,7 @@ $wpphoto_option_keys = array(
 	'wpphoto_motu_api_key',
 	'wpphoto_site_icon_meta',
 	'wpphoto_daily_quota_v1',
+	'wpphoto_icon_daily_quota_v1',
 	'wpphoto_icons_library_v1',
 );
 
@@ -34,14 +35,18 @@ delete_transient( 'wpphoto_mp_daily' );
 
 global $wpdb;
 if ( isset( $wpdb ) && is_object( $wpdb ) && isset( $wpdb->options ) && method_exists( $wpdb, 'query' ) && method_exists( $wpdb, 'prepare' ) ) {
-	$wpphoto_like_transient = $wpdb->esc_like( '_transient_wpphoto_mp_' ) . '%';
-	$wpphoto_like_timeout   = $wpdb->esc_like( '_transient_timeout_wpphoto_mp_' ) . '%';
+	$wpphoto_like_mp       = $wpdb->esc_like( '_transient_wpphoto_mp_' ) . '%';
+	$wpphoto_like_mp_to    = $wpdb->esc_like( '_transient_timeout_wpphoto_mp_' ) . '%';
+	$wpphoto_like_motu     = $wpdb->esc_like( '_transient_wpphoto_motu_' ) . '%';
+	$wpphoto_like_motu_to  = $wpdb->esc_like( '_transient_timeout_wpphoto_motu_' ) . '%';
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Bounded uninstall cleanup of plugin-owned transients.
 	$wpdb->query(
 		$wpdb->prepare(
-			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-			$wpphoto_like_transient,
-			$wpphoto_like_timeout
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+			$wpphoto_like_mp,
+			$wpphoto_like_mp_to,
+			$wpphoto_like_motu,
+			$wpphoto_like_motu_to
 		)
 	);
 }

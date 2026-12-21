@@ -349,7 +349,10 @@
                     : '已清除密钥并切回免费模式。';
                 }
                 keyBox.hidden = true;
-                notify(val ? 'API 密钥已生效，每日高清额度已提升。' : '已清除 API 密钥。');
+                notify(val ? 'API 密钥已生效，站内图库与图标额度已提升。' : '已清除 API 密钥。');
+                if (document.querySelector('[data-wpphoto-overview]')) {
+                  window.setTimeout(function () { window.location.reload(); }, 500);
+                }
               }
             })
             .catch(function (err) {

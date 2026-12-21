@@ -75,10 +75,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				return;
 			}
 
-			$wpcy_active = wpphoto_is_wpcy_active();
-			$max_files   = WPPhoto_Package_Importer::max_files_per_import();
+			$max_files = WPPhoto_Package_Importer::max_files_per_import();
 
-			self::render_package_recognizer( $max_files, $wpcy_active, $display );
+			self::render_package_recognizer( $max_files );
 			self::render_online_tool_cards( $display, $offline );
 
 			echo '</div>';
@@ -87,25 +86,17 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 		/**
 		 * Render the MotuCloud ZIP & batch package auto-recognizer dropzone card.
 		 *
-		 * @param int                  $max_files   Max files per batch import.
-		 * @param bool                 $wpcy_active Whether WP-China-Yes is active.
-		 * @param array<string, mixed> $display     White-label display metadata.
+		 * @param int $max_files Max files per single ZIP import.
 		 * @return void
 		 */
-		private static function render_package_recognizer( $max_files, $wpcy_active, array $display ) {
-			$head_html = '';
-			if ( ! $wpcy_active && empty( $display['hide_links'] ) ) {
-				$wpcy_url  = function_exists( 'admin_url' ) ? admin_url( 'plugin-install.php?s=wp-china-yes&tab=search&type=term' ) : 'https://wpcy.com';
-				$head_html = '<a class="btn btn-ghost btn-sm" href="' . esc_url( $wpcy_url ) . '">' . esc_html__( '安装文派叶子解锁 50 文件', 'wpphoto' ) . '</a>';
-			}
-
+		private static function render_package_recognizer( $max_files ) {
 			Wenpai_Admin_UI::card_open(
 				array(
 					'title'             => __( '导入墨图工具包', 'wpphoto' ),
-					'tip'               => __( '在墨图网页工具完成图片压缩、转 WebP、加水印、SVG 净化或站点图标制作并下载 ZIP 后，拖入此处自动识别并导入站点。', 'wpphoto' ),
+					'tip'               => __( '在墨图网页工具完成图片压缩、转 WebP、加水印、SVG 净化或站点图标制作并下载 ZIP 后，拖入此处自动识别并导入站点；不占站内 API 额度。', 'wpphoto' ),
 					'tile'              => false,
 					'attrs'             => array( 'id' => 'wpphoto-package-card' ),
-					'head_actions_html' => $head_html,
+					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => __( '不限次数', 'wpphoto' ), 'state' => 'ok' ) ),
 				)
 			);
 
@@ -117,7 +108,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			echo '<span class="wpphoto-batch-dropzone__sub">' . esc_html(
 				sprintf(
 					/* translators: %d: max files per import. */
-					__( '自动识别站点图标包（motu_favicon_kit.zip）、SVG 图标包与批处理图片包，单次最多 %d 个文件。', 'wpphoto' ),
+					__( '支持站点图标包（motu_favicon_kit.zip）、SVG 图标包与批处理图片包；网页下载导入不占 API 额度（单包最多 %d 个文件）。', 'wpphoto' ),
 					$max_files
 				)
 			) . '</span>';
@@ -309,7 +300,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 							'steps' => array(
 								array(
 									'title' => __( '免密钥与填写 API 密钥有什么区别？', 'wpphoto' ),
-									'body'  => __( '未填密钥时每日可免费在站内导入精选配图，启用文派叶子可获得更高免费额度；填写免费 API 密钥可进一步提升站内导入额度并支持直接导入 4K 原图。直接前往墨图图库网页下载原图不受插件额度影响。', 'wpphoto' ),
+									'body'  => __( '站内直接通过接口导入图库配图与在线图标设有每日分级额度，启用文派叶子可获得更高免费额度，填写免费 API 密钥可进一步提升额度并支持直接导入 4K 原图。直接前往墨图图库、墨图爱可或墨图工具网页下载文件再拖入站点导入，完全不受插件接口额度影响。', 'wpphoto' ),
 								),
 								array(
 									'title' => __( '大图渐进加载会影响小图标或列表缩略图吗？', 'wpphoto' ),
@@ -344,7 +335,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 					'title'        => __( '文派生态协同插件', 'wpphoto' ),
 					'only'         => array( 'wp-china-yes', 'bisheng', 'wpsss', 'wpfonts' ),
 					'synergies'    => array(
-						'wp-china-yes' => __( '提升站内图库免费导入额度、解锁 50 文件大包一键入库与全站环境诊断', 'wpphoto' ),
+						'wp-china-yes' => __( '提升站内图库与开源图标每日免费额度，并接入全站环境诊断', 'wpphoto' ),
 						'bisheng'      => __( '在可视化页面编辑与模板排版中直接协同调用本站图库配图与品牌图标', 'wpphoto' ),
 						'wpsss'        => __( '自动将图库导入与工具包入库的媒体附件同步至对象存储', 'wpphoto' ),
 						'wpfonts'      => __( '与文派字库搭配使用，统一站点中文排版字体与页面配图质感', 'wpphoto' ),

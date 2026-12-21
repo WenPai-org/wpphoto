@@ -1,11 +1,11 @@
 <?php
 /**
- * Tab 2 (`图标`) renderer for WPPhoto (文派图库).
+ * Tab 3 (`图标`) renderer for WPPhoto (文派图库).
  *
- * Symmetric 3-view subnav aligned with Tab 1 (`图库`):
- * - `发现图标` (default): unified search bar + set filter (`精选` / `Lucide` / `Remix` / `Tabler` / `Phosphor`)
- *   + live SVG grid with 1-click toggle into WordPress 7.2 Core Icons API (`core/icon`)
- * - `本站已启用`: manage/remove active icons + drag-and-drop SVG / Motuicons ZIP import into WP 7.2
+ * Symmetric 3-view subnav backed by live Motuicons v1 API (`api.motucloud.com/api/v1/{sets,search}`):
+ * - `发现图标` (default): live search + style filter (`全部`/`线框`/`面性`/`双色`) + dynamic set selector
+ *   populated from `/api/v1/sets` + inline SVG grid with 1-click toggle into WordPress 7.2 Core Icons API
+ * - `本站已启用`: manage/remove active icons + unrestricted local SVG / web ZIP drag-and-drop import
  * - `站点图标`: simplified MotuCloud Favicon ZIP importer & browser-tab preview (`WPPhoto_Admin_Favicon`)
  *
  * @package WPPhoto
@@ -19,12 +19,12 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WPPHOTO_TESTING' ) ) {
 if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 
 	/**
-	 * Renders Tab 2 (`图标`) and its `发现图标` / `本站已启用` / `站点图标` subviews.
+	 * Renders Tab 3 (`图标`) and its `发现图标` / `本站已启用` / `站点图标` subviews.
 	 */
 	class WPPhoto_Admin_Icons {
 
 		/**
-		 * Render Tab 2 (`图标`).
+		 * Render Tab 3 (`图标`).
 		 *
 		 * @return void
 		 */
@@ -76,19 +76,19 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 				return;
 			}
 
-			self::render_discover_view( $state );
+			self::render_discover_view();
 		}
 
 		/**
-		 * Render `发现图标` subview: search + set filter + immediate live SVG icon grid.
+		 * Render `发现图标` subview: live Motuicons API search + style filter + dynamic set dropdown.
 		 *
-		 * @param array{packs:string[],icons:array<string,array<string,mixed>>} $state Current library state.
 		 * @return void
 		 */
-		private static function render_discover_view( array $state ) {
-			$core_ok = WPPhoto_Icons_Registry::core_api_available();
-			$display = WPPhoto_WPCY_Bridge::display_meta();
-			$offline = WPPhoto_Motu_Client::is_offline_mode();
+		private static function render_discover_view() {
+			$core_ok    = WPPhoto_Icons_Registry::core_api_available();
+			$display    = WPPhoto_WPCY_Bridge::display_meta();
+			$offline    = WPPhoto_Motu_Client::is_offline_mode();
+			$icon_quota = WPPhoto_Quota::get_icon_snapshot();
 
 			echo '<div class="wenpai-stack" data-wpphoto-icons-library>';
 
@@ -121,74 +121,73 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 				return;
 			}
 
-			$pack_btn_html = '<span class="wenpai-row">';
+			$quota_text = sprintf(
+				/* translators: 1: remaining count, 2: daily cap. */
+				__( '今日直装剩余 %1$d / %2$d 枚', 'wpphoto' ),
+				(int) $icon_quota['daily_remaining'],
+				(int) $icon_quota['daily_cap']
+			);
+
+			$head_html  = '<span class="wenpai-row">';
+			$head_html .= '<span class="description" id="wpphoto-icon-quota-inline">' . esc_html( $quota_text ) . '</span>';
 			if ( empty( $display['hide_links'] ) ) {
-				$pack_btn_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( WPPhoto_Icons_Registry::MOTU_ICONS_WEB_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '浏览 28 万枚图标 ↗', 'wpphoto' ) . '</a>';
+				$head_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( WPPhoto_Icons_Registry::MOTU_ICONS_WEB_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '墨图爱可 ↗', 'wpphoto' ) . '</a>';
 			}
-			$pack_btn_html .= Wenpai_Admin_UI::pill_html( array( 'text' => __( '仅可商用', 'wpphoto' ), 'state' => 'ok' ) )
-				. Wenpai_Admin_UI::button_html(
-					array(
-						'label'   => __( '整套加入', 'wpphoto' ),
-						'variant' => 'ghost',
-						'type'    => 'button',
-						'size'    => 'sm',
-						'attrs'   => array( 'id' => 'wpphoto-lib-pack-btn', 'hidden' => 'hidden' ),
-					)
-				)
-				. '</span>';
+			$head_html .= '</span>';
 
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title'             => __( '搜索开源商用图标', 'wpphoto' ),
+					'title'             => __( '搜索开源图标', 'wpphoto' ),
 					'tile'              => false,
-					'head_actions_html' => $pack_btn_html,
+					'head_actions_html' => $head_html,
 				)
 			);
 			echo '<div class="wenpai-stack wenpai-stack--sm">';
 			echo '<div class="wenpai-row">';
-			echo '<input type="search" class="regular-text" id="wpphoto-lib-search-q" placeholder="' . esc_attr__( '输入中英文关键词，如 首页 / 相机 / rocket / shield', 'wpphoto' ) . '" aria-label="' . esc_attr__( '搜索在线矢量图标', 'wpphoto' ) . '">';
+			echo '<input type="search" class="regular-text" id="wpphoto-lib-search-q" placeholder="' . esc_attr__( '搜索中英文图标，如 首页 / 相机 / cloud / arrow', 'wpphoto' ) . '" aria-label="' . esc_attr__( '搜索在线矢量图标', 'wpphoto' ) . '">';
 			Wenpai_Admin_UI::seg_radio(
 				array(
-					'name'  => 'wpphoto_icon_set',
+					'name'  => 'wpphoto_icon_style',
 					'value' => 'all',
 					'items' => array(
-						'all'    => __( '精选', 'wpphoto' ),
-						'lucide' => 'Lucide',
-						'ri'     => 'Remix',
-						'tabler' => 'Tabler',
-						'ph'     => 'Phosphor',
+						'all'     => __( '全部', 'wpphoto' ),
+						'outline' => __( '线框', 'wpphoto' ),
+						'solid'   => __( '面性', 'wpphoto' ),
+						'duotone' => __( '双色', 'wpphoto' ),
 					),
 				)
 			);
+			echo '<select id="wpphoto-lib-set-select" class="wpphoto-picker-select" aria-label="' . esc_attr__( '筛选开源图标集', 'wpphoto' ) . '">';
+			echo '<option value="">' . esc_html__( '全部图标集', 'wpphoto' ) . '</option>';
+			echo '</select>';
 			echo Wenpai_Admin_UI::button_html(
 				array(
-					'label'   => __( '搜索图标', 'wpphoto' ),
+					'label'   => __( '搜索', 'wpphoto' ),
 					'variant' => 'primary',
 					'type'    => 'button',
 					'attrs'   => array( 'id' => 'wpphoto-lib-search-btn' ),
 				)
 			);
 			echo '</div>';
-			echo '<p class="description" id="wpphoto-lib-search-status" aria-live="polite">' . esc_html__( '支持按需检索并单枚加入编辑器图标库，选中单个图标集可一键整套加入。', 'wpphoto' ) . '</p>';
+			echo '<p class="description" id="wpphoto-lib-search-status" aria-live="polite">' . esc_html__( '直连墨图爱可开源矢量库，支持按关键词、风格与图标集检索；网页下载 SVG 拖入「本站已启用」不占站内额度。', 'wpphoto' ) . '</p>';
 			echo '</div>';
 			Wenpai_Admin_UI::card_close();
 
 			echo '<div class="wpphoto-picker-grid" id="wpphoto-lib-search-results" aria-live="polite">';
-			echo '<div class="wpphoto-picker-grid__item"><span>' . esc_html__( '正在加载精选图标', 'wpphoto' ) . '</span></div>';
+			echo '<div class="wpphoto-picker-grid__item"><span>' . esc_html__( '正在加载图标', 'wpphoto' ) . '</span></div>';
 			echo '</div>';
 
 			echo '</div>';
 		}
 
 		/**
-		 * Render `本站已启用` subview: manage active WP 7.2 icons + local SVG/ZIP uploader.
+		 * Render `本站已启用` subview: manage active WP 7.2 icons + unrestricted local SVG/ZIP uploader.
 		 *
 		 * @param array{packs:string[],icons:array<string,array<string,mixed>>} $state Current library state.
 		 * @return void
 		 */
 		private static function render_installed_view( array $state ) {
 			$count   = count( $state['icons'] );
-			$limits  = WPPhoto_Icons_Registry::get_limits();
 			$max_pkg = WPPhoto_Package_Importer::max_files_per_import();
 
 			echo '<div class="wenpai-stack" data-wpphoto-icons-library data-wpphoto-icons-view="installed">';
@@ -198,7 +197,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 					'title'             => __( '导入本地 SVG 或墨图图标包', 'wpphoto' ),
 					'tip'               => __( '拖入从墨图爱可或 SVG 工具导出的 ZIP 压缩包，或多个本地 SVG 文件，系统将自动净化并注册到编辑器「墨图图标」分类中。', 'wpphoto' ),
 					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => __( '自动识别', 'wpphoto' ), 'state' => 'ok' ) ),
+					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => __( '不限次数', 'wpphoto' ), 'state' => 'ok' ) ),
 				)
 			);
 			echo '<div class="wenpai-stack wenpai-stack--sm">';
@@ -208,7 +207,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 			echo '<span class="wpphoto-batch-dropzone__sub">' . esc_html(
 				sprintf(
 					/* translators: %d: max files per upload. */
-					__( '自动执行矢量安全净化并转为编辑器标准路径，单次最多导入 %d 枚图标。', 'wpphoto' ),
+					__( '从网页下载导入不占站内 API 额度，自动安全净化并加入编辑器图标库（单包最多 %d 个文件）。', 'wpphoto' ),
 					$max_pkg
 				)
 			) . '</span>';
@@ -230,7 +229,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 								$count
 							),
 							'state' => $count > 0 ? 'ok' : 'mute',
-							'attrs' => array( 'id' => 'wpphoto-lib-count-pill', 'data-max' => (string) $limits['max_icons'] ),
+							'attrs' => array( 'id' => 'wpphoto-lib-count-pill', 'data-max' => (string) WPPhoto_Icons_Registry::MAX_ICONS_SITE ),
 						)
 					),
 				)
@@ -253,9 +252,11 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 				foreach ( $state['icons'] as $fqn => $entry ) {
 					$svg   = WPPhoto_Icons_Registry::get_icon_svg( (string) $fqn, array( 'size' => 24 ) );
 					$label = ! empty( $entry['label'] ) ? (string) $entry['label'] : (string) $fqn;
-					$set   = ! empty( $entry['set'] ) ? ucfirst( (string) $entry['set'] ) : __( '墨图图标', 'wpphoto' );
+					$set   = ! empty( $entry['set_label'] )
+						? (string) $entry['set_label']
+						: WPPhoto_Icons_Packs::short_set_label( (string) ( $entry['set'] ?? '' ) );
 					echo '<div class="wpphoto-picker-grid__item" data-wpphoto-installed-item="' . esc_attr( (string) $fqn ) . '">';
-					echo $svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized local SVG.
+					echo '<span class="wpphoto-picker-grid__svg">' . $svg . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized local SVG.
 					echo '<span>' . esc_html( $label ) . '</span>';
 					echo '<span class="wpphoto-picker-grid__lic">' . esc_html( $set ) . '</span>';
 					echo '<button type="button" class="btn btn-ghost btn-sm" data-wpphoto-remove-icon="' . esc_attr( (string) $fqn ) . '">' . esc_html__( '移除', 'wpphoto' ) . '</button>';
