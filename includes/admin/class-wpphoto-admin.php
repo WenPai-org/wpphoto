@@ -47,7 +47,9 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 		 * @return void
 		 */
 		public static function register_hooks() {
-			add_action( 'init', array( __CLASS__, 'register_settings' ), 10 );
+			if ( ! function_exists( 'is_admin' ) || is_admin() ) {
+				add_action( 'init', array( __CLASS__, 'register_settings' ), 10 );
+			}
 			add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 20 );
 			add_action( 'admin_init', array( __CLASS__, 'maybe_redirect_canonical' ), 1 );
 			add_action( 'admin_page_access_denied', array( __CLASS__, 'maybe_redirect_canonical' ), 1 );
