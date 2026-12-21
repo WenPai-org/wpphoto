@@ -388,7 +388,8 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			}
 
 			if ( class_exists( 'Wenpai_Admin_Menu', false ) ) {
-				if ( Wenpai_Admin_Menu::is_top_level( self::MENU_SLUG ) || isset( $GLOBALS['_parent_pages'][ self::MENU_SLUG ] ) ) {
+				$registered_parent = isset( $GLOBALS['_parent_pages'][ self::MENU_SLUG ] ) ? (string) $GLOBALS['_parent_pages'][ self::MENU_SLUG ] : '';
+				if ( 'upload.php' !== $registered_parent && ( Wenpai_Admin_Menu::is_top_level( self::MENU_SLUG ) || '' !== $registered_parent ) ) {
 					return Wenpai_Admin_Menu::plugin_url( self::MENU_SLUG, $args );
 				}
 			}
