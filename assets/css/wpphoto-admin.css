@@ -177,6 +177,12 @@
   object-fit: cover;
 }
 
+.wenpai-app .wpphoto-picker-grid__thumb.is-contain img {
+  object-fit: contain;
+  padding: var(--wenpai-space-3);
+  box-sizing: border-box;
+}
+
 .wenpai-app .wpphoto-picker-grid__body {
   display: flex;
   flex-direction: column;

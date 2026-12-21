@@ -316,6 +316,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 
 			Wenpai_Admin_UI::status_list(
 				array(
+					'attrs' => array( 'id' => 'wpphoto-favicon-meta-list' ),
 					'items' => array(
 						array( 'label' => '许可来源', 'value' => 'lucide:rocket · ISC 可商用', 'state' => 'ok', 'state_label' => '合规' ),
 						array( 'label' => '写入接口', 'value' => 'POST /wp-json/wpphoto/v1/site-icon' ),

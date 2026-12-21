@@ -197,6 +197,9 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 						array(
 							'id'      => 'test_motu',
 							'label'   => '测试连接',
+							'ajax'    => self::AJAX_TEST_CONN,
+							'nonce'   => self::AJAX_TEST_CONN,
+							'busy'    => '检测中…',
 							'variant' => 'secondary',
 						),
 					),
@@ -479,21 +482,27 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			if ( ! current_user_can( 'manage_options' ) ) {
 				wp_send_json_error( array( 'message' => '权限不足。' ), 403 );
 			}
-			check_ajax_referer( self::AJAX_TEST_CONN, 'nonce' );
+			check_ajax_referer( self::AJAX_TEST_CONN, '_wpnonce' );
 
 			if ( WPPhoto_Motu_Client::is_offline_mode() ) {
 				wp_send_json_error( array( 'message' => '站点已启用 WENPAI_OFFLINE_MODE 离线模式，已跳过外网探测。' ), 503 );
 			}
 
-			$res = WPPhoto_Motu_Client::daily();
+			$res = WPPhoto_Motu_Client::get_daily_pick();
 			if ( is_wp_error( $res ) ) {
 				wp_send_json_error( array( 'message' => $res->get_error_message() ), 502 );
 			}
 
-			$title = isset( $res['photo']['title'] ) ? (string) $res['photo']['title'] : '墨图图库';
+			$title = '';
+			if ( isset( $res['today']['asset']['titleZh'] ) && is_string( $res['today']['asset']['titleZh'] ) ) {
+				$title = $res['today']['asset']['titleZh'];
+			} elseif ( isset( $res['photo']['title'] ) && is_string( $res['photo']['title'] ) ) {
+				$title = $res['photo']['title'];
+			}
+			$suffix = '' !== $title ? '（今日一图：' . $title . '）' : '';
 			wp_send_json_success(
 				array(
-					'message' => '连接正常，已成功读取今日一图（' . $title . '）。',
+					'message' => '连接正常，墨图图库接口响应通畅' . $suffix . '。',
 				)
 			);
 		}
@@ -556,6 +565,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'siteUrl'        => esc_url_raw( home_url( '/' ) ),
 					'mediaEditBase'  => esc_url_raw( admin_url( 'post.php?action=edit&post=' ) ),
 					'motuIconsApi'   => 'https://api.motucloud.com/v1/icons',
+					'motuBaseUrl'    => WPPhoto_Motu_Client::base_url(),
 					'pillDailyHtml'  => class_exists( 'Wenpai_Admin_UI', false )
 						? Wenpai_Admin_UI::pill_html( array( 'text' => '今日一图', 'state' => 'ok' ) )
 						: '',

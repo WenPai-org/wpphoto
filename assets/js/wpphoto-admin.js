@@ -39,6 +39,28 @@
     return d.innerHTML;
   }
 
+  function resolveAssetUrl(url) {
+    if (!url || typeof url !== 'string') {
+      return '';
+    }
+    if (/^https?:\/\//i.test(url)) {
+      return url;
+    }
+    var base = (cfg.motuBaseUrl || 'https://photos.motucloud.com').replace(/\/$/, '');
+    return url.charAt(0) === '/' ? base + url : base + '/' + url;
+  }
+
+  function formatLicense(lic) {
+    if (!lic) {
+      return 'CC BY 4.0 · 可商用';
+    }
+    if (typeof lic === 'string') {
+      return lic;
+    }
+    var shortName = lic.shortLabel || lic.spdxId || lic.label || 'CC BY 4.0';
+    return shortName.indexOf('可商用') === -1 ? shortName + ' · 可商用' : shortName;
+  }
+
   function notify(msg) {
     if (typeof window.wenpaiToast === 'function') {
       window.wenpaiToast(msg);
@@ -97,16 +119,22 @@
     }
 
     function renderDaily(data) {
-      if (!dailyEl || !data || !data.photo || !data.photo.slug) {
+      var today = data && data.today ? data.today : null;
+      var p = (today && today.asset) || (data && data.photo) || null;
+      if (!dailyEl || !p || !p.slug) {
         return;
       }
-      var p = data.photo;
-      var thumb = p.previewUrl || p.thumbUrl || '';
+      var thumb = resolveAssetUrl(p.previewUrl || p.thumbUrl || '');
       var slug = p.slug || '';
-      var title = p.title || '今日一图';
-      var desc = p.description || '高清可商用实拍，支持零外链一键转存至本站媒体库。';
-      var license = p.license || 'CC BY 4.0';
+      var title = p.titleZh || p.title || p.titleEn || '今日一图';
+      var desc =
+        (p.aiMeta && p.aiMeta.descriptionZh) ||
+        (today && today.curatorNote) ||
+        p.description ||
+        '高清可商用实拍，支持零外链一键转存至本站媒体库。';
+      var license = formatLicense(p.license);
       var indexText = p.motuIndex ? '墨图指数 ' + p.motuIndex + ' · ' : '';
+      var dim = p.width && p.height ? ' · ' + p.width + '×' + p.height : '';
 
       dailyEl.innerHTML =
         '<div class="wpphoto-picker-grid__daily-media">' +
@@ -120,7 +148,7 @@
         '<p class="wpphoto-picker-grid__daily-desc">' + escapeText(desc) + '</p>' +
         '</div>' +
         '<div class="wpphoto-picker-grid__foot">' +
-        '<span class="wpphoto-picker-grid__meta">motu-' + escapeText(slug) + '.webp</span>' +
+        '<span class="wpphoto-picker-grid__meta">motu-' + escapeText(slug) + '.webp' + escapeText(dim) + '</span>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-wpphoto-import="' + escapeText(slug) + '">导入今日一图</button>' +
         '</div>' +
         '</div>';
@@ -147,15 +175,16 @@
       grid.innerHTML = items
         .map(function (item) {
           var slug = item.slug || '';
-          var title = item.title || slug;
-          var thumb = item.thumbUrl || item.previewUrl || '';
+          var title = item.titleZh || item.title || item.titleEn || slug;
+          var thumb = resolveAssetUrl(item.thumbUrl || item.previewUrl || '');
           var dim = item.width && item.height ? item.width + '×' + item.height : '1920px WebP';
           var idx = item.motuIndex ? ' · 墨图指数 ' + item.motuIndex : '';
-          var lic = item.license || 'CC BY 4.0';
+          var lic = formatLicense(item.license);
+          var thumbCls = item.transparentRgba ? 'wpphoto-picker-grid__thumb is-contain' : 'wpphoto-picker-grid__thumb';
 
           return (
             '<article class="wpphoto-picker-grid__card">' +
-            '<div class="wpphoto-picker-grid__thumb">' +
+            '<div class="' + thumbCls + '">' +
             (thumb ? '<img src="' + escapeText(thumb) + '" alt="' + escapeText(title) + '" loading="lazy">' : '') +
             '</div>' +
             '<div class="wpphoto-picker-grid__body">' +
@@ -183,8 +212,12 @@
     function runSearch() {
       var params = new URLSearchParams();
       params.set('limit', '12');
-      if (qInput && qInput.value.trim()) {
-        params.set('q', qInput.value.trim());
+      var q = qInput ? qInput.value.trim() : '';
+      if (q) {
+        params.set('q', q);
+      } else {
+        params.set('category', 'photo');
+        params.set('sort', 'quality');
       }
       var use = selectedUse();
       if (use) {
@@ -287,6 +320,17 @@
       }
     }
 
+    function updateLicenseMeta(text) {
+      var metaList = document.getElementById('wpphoto-favicon-meta-list');
+      if (!metaList) {
+        return;
+      }
+      var firstDd = metaList.querySelector('dd');
+      if (firstDd && firstDd.firstChild) {
+        firstDd.firstChild.textContent = text + ' ';
+      }
+    }
+
     studio.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         studio.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (b) {
@@ -295,10 +339,13 @@
         });
         btn.classList.add('is-selected');
         btn.setAttribute('aria-selected', 'true');
+        var iconId = btn.getAttribute('data-wpphoto-icon-id') || 'rocket';
+        var iconLic = btn.getAttribute('data-wpphoto-icon-lic') || 'ISC';
         var svg = btn.querySelector('svg');
         if (svg) {
           state.mode = 'icon';
           state.svgMarkup = svg.outerHTML.replace(/width="\d+"/, 'width="48"').replace(/height="\d+"/, 'height="48"');
+          updateLicenseMeta('lucide:' + iconId + ' · ' + iconLic + ' 可商用');
           refreshPreview();
         }
       });
@@ -308,6 +355,7 @@
       textInput.addEventListener('input', function () {
         state.mode = 'text';
         state.textChar = textInput.value || '文';
+        updateLicenseMeta('本地系统字体生成 · 原创无外链');
         refreshPreview();
       });
     }
@@ -433,57 +481,13 @@
     }
   }
 
-  /* =====================================================================
-   * Tab 3: 设置页（测试墨图图库连接按钮）
-   * ===================================================================== */
-  function initSettingsActions() {
-    var testBtn = document.querySelector('[data-wenpai-action="test_motu"], button[data-action="test_motu"]');
-    if (!testBtn || !cfg.ajaxUrl) {
-      return;
-    }
-
-    testBtn.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      var orig = testBtn.textContent;
-      testBtn.disabled = true;
-      testBtn.textContent = '检测中…';
-
-      var body = new URLSearchParams();
-      body.set('action', cfg.testConnAction || 'wpphoto_test_motu_connection');
-      body.set('nonce', cfg.testConnNonce || '');
-
-      window
-        .fetch(cfg.ajaxUrl, {
-          method: 'POST',
-          credentials: 'same-origin',
-          body: body,
-        })
-        .then(function (r) {
-          return r.json();
-        })
-        .then(function (res) {
-          testBtn.disabled = false;
-          testBtn.textContent = orig;
-          var msg = res && res.data && res.data.message ? res.data.message : '检测完成。';
-          notify(msg);
-        })
-        .catch(function () {
-          testBtn.disabled = false;
-          testBtn.textContent = orig;
-          notify('连接测试请求失败，请检查网络。');
-        });
-    });
-  }
-
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       initGallery();
       initFaviconStudio();
-      initSettingsActions();
     });
   } else {
     initGallery();
     initFaviconStudio();
-    initSettingsActions();
   }
 })();

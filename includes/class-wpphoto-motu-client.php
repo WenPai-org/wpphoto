@@ -480,7 +480,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 * @return array<string, mixed>|WP_Error
 		 */
 		public static function get_daily_pick() {
-			$cache_key = 'wpphoto_mp_daily_v1';
+			$cache_key = 'wpphoto_mp_daily_v2';
 			if ( function_exists( 'get_transient' ) ) {
 				$cached = get_transient( $cache_key );
 				if ( is_array( $cached ) ) {
@@ -494,6 +494,9 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			}
 			if ( isset( $data['asset'] ) && is_array( $data['asset'] ) ) {
 				$data['asset'] = self::absolutize_asset( $data['asset'] );
+			}
+			if ( isset( $data['today']['asset'] ) && is_array( $data['today']['asset'] ) ) {
+				$data['today']['asset'] = self::absolutize_asset( $data['today']['asset'] );
 			}
 			if ( function_exists( 'set_transient' ) ) {
 				set_transient( $cache_key, $data, 900 );
