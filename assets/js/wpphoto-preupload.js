@@ -104,15 +104,70 @@
     });
   }
 
-  function drawWatermark(ctx, width, height, text, mode) {
+  var wmLogoCache = null;
+
+  function loadLogoImage(url) {
+    if (!url) {
+      return Promise.resolve(null);
+    }
+    if (wmLogoCache && wmLogoCache.url === url) {
+      return wmLogoCache.promise;
+    }
+    var p = new Promise(function (resolve) {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        resolve((img.naturalWidth || img.width) > 0 ? img : null);
+      };
+      img.onerror = function () {
+        resolve(null);
+      };
+      img.src = url;
+    });
+    wmLogoCache = { url: url, promise: p };
+    return p;
+  }
+
+  function drawLogoWatermark(ctx, width, height, logoImg, mode, opacity) {
+    var nw = logoImg.naturalWidth || logoImg.width || 1;
+    var nh = logoImg.naturalHeight || logoImg.height || 1;
+    var maxSide = Math.max(36, Math.min(220, Math.round(Math.min(width, height) * (mode === 'center' ? 0.24 : 0.16))));
+    var ratio = Math.min(maxSide / nw, maxSide / nh);
+    var drawW = Math.max(20, Math.round(nw * ratio));
+    var drawH = Math.max(20, Math.round(nh * ratio));
+
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    if (mode === 'center') {
+      ctx.drawImage(logoImg, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+    } else if (mode === 'tile') {
+      ctx.globalAlpha = Math.max(0.12, opacity * 0.72);
+      var stepX = Math.max(160, Math.round(drawW * 2.4));
+      var stepY = Math.max(130, Math.round(drawH * 2.4));
+      ctx.translate(width / 2, height / 2);
+      ctx.rotate(-Math.PI / 6);
+      var span = Math.ceil(Math.sqrt(width * width + height * height));
+      for (var y = -span; y <= span; y += stepY) {
+        for (var x = -span; x <= span; x += stepX) {
+          ctx.drawImage(logoImg, x - drawW / 2, y - drawH / 2, drawW, drawH);
+        }
+      }
+    } else {
+      var pad = Math.max(16, Math.round(Math.min(width, height) * 0.032));
+      ctx.drawImage(logoImg, width - drawW - pad, height - drawH - pad, drawW, drawH);
+    }
+    ctx.restore();
+  }
+
+  function drawTextWatermark(ctx, width, height, text, mode, opacity) {
     if (!text) {
       return;
     }
     var baseSize = Math.max(14, Math.min(48, Math.round(Math.min(width, height) * 0.032)));
     ctx.save();
     ctx.font = '500 ' + baseSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fillStyle = 'rgba(255, 255, 255, ' + opacity.toFixed(2) + ')';
+    ctx.strokeStyle = 'rgba(0, 0, 0, ' + Math.min(0.45, opacity * 0.55).toFixed(2) + ')';
     ctx.lineWidth = Math.max(1, Math.round(baseSize / 16));
 
     if (mode === 'center') {
@@ -123,8 +178,9 @@
     } else if (mode === 'tile') {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+      var tileOp = Math.max(0.12, opacity * 0.72);
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + tileOp.toFixed(2) + ')';
+      ctx.strokeStyle = 'rgba(0, 0, 0, ' + (tileOp * 0.5).toFixed(2) + ')';
       var stepX = Math.max(220, Math.round(ctx.measureText(text).width + baseSize * 3));
       var stepY = Math.max(140, Math.round(baseSize * 5));
       ctx.translate(width / 2, height / 2);
@@ -205,7 +261,9 @@
         var targetMime = CAN_WEBP
           ? 'image/webp'
           : (srcMime === 'image/png' ? 'image/png' : 'image/jpeg');
-        var wantWatermark = Boolean(cfg.watermark && cfg.watermarkText);
+        var wmType = String(cfg.watermarkType || 'text');
+        var wmOpacity = Math.min(0.85, Math.max(0.1, Number(cfg.watermarkOpacity) || 0.38));
+        var wantWatermark = Boolean(cfg.watermark && ((wmType === 'logo' && cfg.watermarkLogoUrl) || cfg.watermarkText));
         var wantWebp = targetMime === 'image/webp' && srcMime !== 'image/webp';
         var wantStrip = Boolean(cfg.stripExif);
 
@@ -222,11 +280,25 @@
         }
         ctx.drawImage(img, 0, 0, targetW, targetH);
 
+        var wmStep = Promise.resolve();
         if (wantWatermark) {
-          drawWatermark(ctx, targetW, targetH, String(cfg.watermarkText), String(cfg.watermarkMode || 'corner'));
+          var wmMode = String(cfg.watermarkMode || 'corner');
+          if (wmType === 'logo' && cfg.watermarkLogoUrl) {
+            wmStep = loadLogoImage(String(cfg.watermarkLogoUrl)).then(function (logoImg) {
+              if (logoImg) {
+                drawLogoWatermark(ctx, targetW, targetH, logoImg, wmMode, wmOpacity);
+              } else if (cfg.watermarkText) {
+                drawTextWatermark(ctx, targetW, targetH, String(cfg.watermarkText), wmMode, wmOpacity);
+              }
+            });
+          } else {
+            drawTextWatermark(ctx, targetW, targetH, String(cfg.watermarkText), wmMode, wmOpacity);
+          }
         }
 
-        return canvasToBlob(canvas, targetMime, QUALITY).then(function (blob) {
+        return wmStep.then(function () {
+          return canvasToBlob(canvas, targetMime, QUALITY);
+        }).then(function (blob) {
           if (!blob || !blob.size) {
             return { file: nativeFile, changed: false };
           }

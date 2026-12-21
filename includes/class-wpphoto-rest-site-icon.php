@@ -169,13 +169,22 @@ if ( ! class_exists( 'WPPhoto_REST_Site_Icon', false ) ) {
 			);
 			update_option( self::META_OPTION, $meta, false );
 
+			if ( function_exists( 'do_action' ) ) {
+				do_action( 'wpphoto_favicon_saved', $meta );
+			}
+
+			$wpsss_state = class_exists( 'WPPhoto_WPCY_Bridge', false ) ? WPPhoto_WPCY_Bridge::attachment_wpsss_state( (int) $attachment_id ) : array( 'offloaded' => false );
+			$wpsss_info  = class_exists( 'WPPhoto_WPCY_Bridge', false ) ? WPPhoto_WPCY_Bridge::wpsss_status() : array( 'driver_label' => '' );
+
 			return rest_ensure_response(
 				array(
-					'ok'            => true,
-					'attachment_id' => (int) $attachment_id,
-					'site_icon_url' => esc_url_raw( (string) $upload['url'] ),
-					'has_svg'       => '' !== $clean_svg,
-					'theme_color'   => $theme_color,
+					'ok'              => true,
+					'attachment_id'   => (int) $attachment_id,
+					'site_icon_url'   => esc_url_raw( (string) $upload['url'] ),
+					'has_svg'         => '' !== $clean_svg,
+					'theme_color'     => $theme_color,
+					'wpsss_offloaded' => ! empty( $wpsss_state['offloaded'] ),
+					'wpsss_driver'    => (string) $wpsss_info['driver_label'],
 				)
 			);
 		}

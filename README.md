@@ -1,40 +1,50 @@
 # 文派图库（WPPhoto）
 
-文派（WenPai）WordPress 视觉与媒体插件，接入墨图图库可商用高清实拍、CyberCDN 方案 A 渐进式模糊加载、站点图标工坊、上传前浏览器本地预处理与 SVG 双闸安全净化。
+文派（WenPai）WordPress 视觉与媒体插件，提供可商用高清实拍零外链导入、文章大图渐进显影、站点图标工坊、浏览器本地图片批处理与上传前预处理、以及 SVG 白名单安全净化。
 
 - **产品主页**：https://wpcy.com/photo
+- **使用文档**：https://wpcy.com/document
 - **更新通道**：`https://updates.wenpai.net`
 - **当前版本**：`0.3.0-alpha`
-- **后台 UI 档位**：Tier A（`wenpai-admin-ui` `v0.15.0`，方案 A 图库即首页：4 主标签 `图库 · 图标 · 设置 · 工具` + 右侧 `帮助 · 反馈`，已签批 `prototypes/wpphoto/APPROVAL.md`）
+- **后台界面架构**：Tier A（`wenpai-admin-ui` `v0.15.0`，4 主标签 `图库 / 图标 / 设置 / 工具` + 顶栏 `帮助 / 反馈`）
 
 ## 目录结构
 
 ```text
 wpphoto/
 ├── wpphoto.php                             # 插件入口与加载引导
+├── uninstall.php                           # 独立卸载清理脚本（删除配置与缓存，保留媒体附件）
 ├── includes/
-│   ├── api.php                             # 公共 PHP 互操作 API（PLUGIN-INTEROP.md）
-│   ├── class-wpphoto-svg-sanitizer.php     # 严格 DOMDocument SVG 白名单净化器
-│   ├── class-wpphoto-motu-client.php       # 墨图图库只读检索、今日一图、选图器配置与 offline 保护
-│   ├── class-wpphoto-media-importer.php    # 零外链本地媒体入库（1920px WebP、motu- 命名、去重）
-│   ├── class-wpphoto-cybercdn-reveal.php   # CyberCDN 方案 A 大图渐进式模糊显影（>=420px）
-│   ├── class-wpphoto-rest-site-icon.php    # POST /wp-json/wpphoto/v1/site-icon + wp_head 矢量输出
-│   ├── class-wpphoto-rest-gallery.php      # wpphoto/v1/{search,collections,daily,picker-config,import,settings}
-│   ├── class-wpphoto-wpcy-bridge.php       # WPCY 4.0 / 白标 / WPSSS / 常规设置快捷入口桥接
-│   └── admin/                              # Tier A 完整后台模板（方案 A，4 主标签 + 帮助）
+│   ├── api.php                             # 公共 PHP 互操作 API
+│   ├── class-wpphoto-svg-sanitizer.php     # 严格 SVG 标签与属性白名单净化器
+│   ├── class-wpphoto-svg-upload.php        # SVG 角色授权与上传预过滤双闸
+│   ├── class-wpphoto-motu-mapper.php       # 图库资产 18D 附件元数据与预览地址映射
+│   ├── class-wpphoto-motu-client.php       # 图库检索、今日一图、选图器配置与离线保护
+│   ├── class-wpphoto-media-importer.php    # 零外链本地媒体入库（1920px WebP、去重复用）
+│   ├── class-wpphoto-cybercdn-reveal.php   # 文章大图（>=420px）渐进模糊显影
+│   ├── class-wpphoto-preupload.php         # 媒体库上传前浏览器本地预处理配置
+│   ├── class-wpphoto-editor-picker.php     # 区块与经典编辑器图库选图弹窗接入
+│   ├── class-wpphoto-rest-site-icon.php    # 站点图标保存与矢量图标头部输出
+│   ├── class-wpphoto-rest-gallery.php      # 图库检索、导入与本地批处理上传接口
+│   ├── class-wpphoto-wpcy-bridge.php       # 文派套件协同（白标、统一站点诊断、服务状态）
+│   └── admin/                              # Tier A 后台界面控制器与标签视图
+│       ├── class-wpphoto-admin-schema.php
 │       ├── class-wpphoto-admin.php
 │       ├── class-wpphoto-admin-gallery.php
 │       ├── class-wpphoto-admin-favicon.php
 │       ├── class-wpphoto-admin-settings.php
 │       └── class-wpphoto-admin-toolbox.php
 ├── assets/
-│   ├── brand/                              # 自托管 CyberCDN 官方 SVG 字标（深/浅底双版）
-│   ├── css/                                # 后台补充样式与前台 CyberCDN 渐进显影样式
-│   ├── js/                                 # 后台交互脚本与前台渐进显影脚本
+│   ├── brand/                              # 自托管深浅底矢量字标
+│   ├── css/                                # 后台补充样式与编辑器选图样式
+│   ├── frontend/                           # 前台大图渐进显影样式与脚本
+│   ├── js/                                 # 模块化后台脚本（admin / gallery / favicon / toolbox）
 │   └── vendor/motu-tools-core/             # 共享前端渲染内核
-├── lib/wenpai-admin-ui/                    # 由 vendor-into-plugin.sh 同步的官方 UI Kit v0.15.0（勿手改）
-├── docs/README.md                          # 公开文档指引
-└── tests/smoke.php                         # 独立 PHP CLI 冒烟测试（无需 WordPress 环境）
+├── lib/wenpai-admin-ui/                    # 官方 UI Kit v0.15.0（只读同步目录）
+├── docs/README.md                          # 公开文档说明
+└── tests/
+    ├── smoke.php                           # 核心功能与安全冒烟测试（无需 WordPress 环境）
+    └── smoke-admin-v015.php                # Tier A v0.15.0 后台、白标与跨插件总线回归测试
 ```
 
 ## 快速验证

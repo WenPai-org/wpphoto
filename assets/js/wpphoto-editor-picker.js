@@ -1,11 +1,10 @@
 /**
  * WPPhoto Block Editor & Media Library direct MotuPhotos Picker.
  *
- * Injects a clean `从文派图库选图` trigger into Gutenberg & WordPress Media
- * Library / Media Modal, opens a modal supporting both the live MotuPhotos
- * embed iframe (`postMessage`) and inline WP REST search (`/wpphoto/v1/search`),
- * imports selected assets via `POST /wp-json/wpphoto/v1/import`, and inserts
- * a `core/image` block or selects the imported attachment in Media Library.
+ * - Injects a native monochrome icon-only button into Gutenberg's top toolbar
+ *   matching WP core `+`/Undo/Redo buttons cleanly.
+ * - Opens a refined picker modal with quick-use filters, daily HD quota summary,
+ *   direct `查看原图` links to `photos.motucloud.com`, and 1-click Media Library import.
  */
 (function () {
   'use strict';
@@ -18,6 +17,7 @@
   var modalEl = null;
   var activeMode = 'inline';
   var activeContext = 'media'; // 'editor' | 'media'
+  var activeUse = '';
   var lastSearchLoaded = false;
 
   function restFetch(path, options) {
@@ -35,7 +35,7 @@
     return window.fetch(base + path, opts).then(function (res) {
       return res.json().then(function (data) {
         if (!res.ok) {
-          throw new Error((data && data.message) || '请求失败（HTTP ' + res.status + '）');
+          throw new Error((data && data.message) || '暂时无法完成请求，请稍后重试。');
         }
         return data;
       });
@@ -56,6 +56,23 @@
     }
   }
 
+  function formatQuotaBadge(q) {
+    if (!q || typeof q.daily_cap === 'undefined') {
+      return '';
+    }
+    return '今日高清剩余 ' + Number(q.daily_remaining || 0) + ' / ' + Number(q.daily_cap || 5) + ' 张';
+  }
+
+  function updateQuotaPill(q) {
+    if (!modalEl || !q) {
+      return;
+    }
+    var el = modalEl.querySelector('#wpphoto-picker-quota');
+    if (el) {
+      el.textContent = formatQuotaBadge(q);
+    }
+  }
+
   function setStatus(text) {
     if (!modalEl) return;
     var el = modalEl.querySelector('#wpphoto-picker-status');
@@ -68,8 +85,10 @@
     if (!imported || !imported.attachment_id) {
       return;
     }
+    if (imported.quota) {
+      updateQuotaPill(imported.quota);
+    }
 
-    // 1. Gutenberg Block Editor: insert a core/image block directly.
     if (
       activeContext === 'editor' &&
       window.wp &&
@@ -88,16 +107,16 @@
         editorDispatch.insertBlocks(block);
         var noticeDispatch = window.wp.data.dispatch('core/notices');
         if (noticeDispatch && typeof noticeDispatch.createSuccessNotice === 'function') {
-          noticeDispatch.createSuccessNotice('已导入并插入图片：' + (imported.title || '文派图库素材'), {
-            type: 'snackbar',
-          });
+          var noticeMsg = imported.quota_degraded
+            ? '今日高清额度已用完，已插入 480px 预览图：' + (imported.title || '配图')
+            : '已导入并插入图片：' + (imported.title || '文派图库素材');
+          noticeDispatch.createSuccessNotice(noticeMsg, { type: 'snackbar' });
         }
         closeModal();
         return;
       }
     }
 
-    // 2. WordPress Media Modal: refresh collection & select new attachment.
     if (window.wp && window.wp.media && window.wp.media.frame) {
       try {
         var frame = window.wp.media.frame;
@@ -114,13 +133,12 @@
           });
         }
       } catch (e) {
-        // Fallback silently; attachment is already imported in Media Library.
+        // Attachment already saved in Media Library.
       }
       closeModal();
       return;
     }
 
-    // 3. Media Library standalone screen (`upload.php`): reload to show newly imported item.
     closeModal();
     if (window.location && /upload\.php/.test(window.location.pathname || '')) {
       window.location.reload();
@@ -134,27 +152,29 @@
     var origLabel = btn ? btn.textContent : '';
     if (btn) {
       btn.disabled = true;
-      btn.textContent = '导入中…';
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = '导入中';
     }
-    setStatus('正在零外链导入本站媒体库…');
+    setStatus('正在保存图片到本站媒体库');
 
     restFetch('/import', {
       method: 'POST',
       body: JSON.stringify({
         slug: slug,
-        variant: cfg.defaultVariant || 'preview_1920',
+        variant: cfg.defaultVariant || 'preview_1280',
       }),
     })
       .then(function (data) {
-        setStatus(data && data.reused ? '已复用媒体库已有附件，正在插入…' : '已零外链入库，正在插入…');
+        setStatus(data && data.reused ? '已复用媒体库已有附件，正在插入图片' : '已保存到本站媒体库，正在插入图片');
         applyImportedAttachment(data);
       })
       .catch(function (err) {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = origLabel || '导入并选用';
+          btn.removeAttribute('aria-busy');
+          btn.textContent = origLabel || '导入选用';
         }
-        setStatus((err && err.message) || '导入失败，请稍后重试。');
+        setStatus((err && err.message) || '暂时无法导入图片，请稍后重试。');
       });
   }
 
@@ -173,33 +193,49 @@
       params.set('category', 'photo');
       params.set('sort', 'quality');
     }
+    if (activeUse) {
+      params.set('use', activeUse);
+    }
     if (cfg.commercialSafe) {
       params.set('commercialSafe', '1');
     }
 
-    setStatus('正在检索可商用高清实拍…');
+    setStatus('正在检索可商用高清配图');
     restFetch('/search?' + params.toString(), { method: 'GET' })
       .then(function (data) {
         lastSearchLoaded = true;
         var items = (data && data.items) || [];
         if (items.length === 0) {
           grid.innerHTML = '';
-          setStatus('未找到匹配素材，请尝试更换关键词。');
+          setStatus('未找到匹配图片，请尝试更换关键词或筛选条件。');
           return;
         }
-        setStatus('已加载 ' + items.length + ' 项可商用高清素材，点击即可零外链入库并选用。');
+        setStatus('已加载 ' + items.length + ' 张可商用高清配图，点击「导入选用」将图片保存到本站媒体库并插入。');
+        var baseUrl = (cfg.motuBaseUrl || 'https://photos.motucloud.com').replace(/\/$/, '');
         grid.innerHTML = items
           .map(function (it) {
             var slug = it.slug || '';
             var title = it.titleZh || it.title || it.titleEn || slug;
             var thumb = it.thumbUrl || it.previewUrl || '';
+            var dim = it.width && it.height ? it.width + '×' + it.height : '1920px';
+            var lic = (it.license && (it.license.spdxId || it.license.tier)) || 'CC0';
+            var webUrl = slug ? baseUrl + '/photo/' + encodeURIComponent(slug) + '?from=wpphoto' : '';
+            var origLink = !cfg.hideLinks && webUrl
+              ? '<a class="wpphoto-picker-tile__orig" href="' + escapeHtml(webUrl) + '" target="_blank" rel="noopener noreferrer">查看原图</a>'
+              : '';
             return (
               '<article class="wpphoto-picker-tile">' +
+              '<div class="wpphoto-picker-tile__media">' +
               (thumb ? '<img class="wpphoto-picker-tile__img" src="' + escapeHtml(thumb) + '" alt="' + escapeHtml(title) + '" loading="lazy">' : '') +
+              '</div>' +
+              '<div class="wpphoto-picker-tile__body">' +
+              '<div class="wpphoto-picker-tile__title" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</div>' +
               '<div class="wpphoto-picker-tile__foot">' +
-              '<span class="wpphoto-picker-tile__name" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</span>' +
+              '<span class="wpphoto-picker-tile__meta">' + escapeHtml(dim + ' · ' + lic) + '</span>' +
+              '<div class="wpphoto-picker-tile__btns">' +
+              origLink +
               '<button type="button" class="button button-primary button-small" data-wpphoto-pick="' + escapeHtml(slug) + '">导入选用</button>' +
-              '</div></article>'
+              '</div></div></div></article>'
             );
           })
           .join('');
@@ -211,7 +247,7 @@
         });
       })
       .catch(function (err) {
-        setStatus((err && err.message) || '暂时无法连接图库接口。');
+        setStatus((err && err.message) || '暂时无法连接在线图库服务，请稍后重试。');
       });
   }
 
@@ -238,8 +274,8 @@
         runInlineSearch();
       }
     }
-    if (btnInline) btnInline.classList.toggle('button-primary', activeMode === 'inline');
-    if (btnIframe) btnIframe.classList.toggle('button-primary', activeMode === 'iframe');
+    if (btnInline) btnInline.classList.toggle('is-active', activeMode === 'inline');
+    if (btnIframe) btnIframe.classList.toggle('is-active', activeMode === 'iframe');
   }
 
   function ensureModal() {
@@ -253,20 +289,32 @@
     modalEl.setAttribute('aria-modal', 'true');
     modalEl.setAttribute('aria-label', cfg.buttonLabel || '从文派图库选图');
 
+    var quotaBadge = formatQuotaBadge(cfg.quota);
     modalEl.innerHTML =
       '<div class="wpphoto-picker-dialog">' +
       '<div class="wpphoto-picker-bar">' +
+      '<div class="wpphoto-picker-bar__lead">' +
       '<h2 class="wpphoto-picker-bar__title">' + escapeHtml(cfg.buttonLabel || '从文派图库选图') + '</h2>' +
+      (quotaBadge ? '<span class="wpphoto-picker-bar__quota" id="wpphoto-picker-quota">' + escapeHtml(quotaBadge) + '</span>' : '') +
+      '</div>' +
       '<div class="wpphoto-picker-bar__actions">' +
-      '<button type="button" class="button button-small button-primary" id="wpphoto-mode-inline">站内检索</button>' +
-      '<button type="button" class="button button-small" id="wpphoto-mode-iframe">完整选图器</button>' +
-      '<button type="button" class="button button-small" id="wpphoto-picker-close">关闭</button>' +
+      '<div class="wpphoto-picker-seg" role="tablist">' +
+      '<button type="button" class="wpphoto-picker-seg__btn is-active" id="wpphoto-mode-inline">站内检索</button>' +
+      '<button type="button" class="wpphoto-picker-seg__btn" id="wpphoto-mode-iframe">完整选图器</button>' +
+      '</div>' +
+      '<button type="button" class="wpphoto-picker-close" id="wpphoto-picker-close" aria-label="关闭">关闭</button>' +
       '</div></div>' +
       '<div class="wpphoto-picker-body">' +
       '<div class="wpphoto-picker-inline" id="wpphoto-picker-inline">' +
       '<div class="wpphoto-picker-search">' +
-      '<input type="search" class="regular-text" id="wpphoto-picker-q" placeholder="搜索可商用高清实拍，如 极简 / 建筑 / 桌面 / 山脉">' +
-      '<button type="button" class="button button-primary" id="wpphoto-picker-go">检索素材</button>' +
+      '<input type="search" class="wpphoto-picker-search__input" id="wpphoto-picker-q" placeholder="搜索可商用高清实拍，如 极简 / 建筑 / 办公桌面 / 山脉">' +
+      '<div class="wpphoto-picker-chips" id="wpphoto-picker-chips">' +
+      '<button type="button" class="wpphoto-picker-chip is-active" data-use="">精选</button>' +
+      '<button type="button" class="wpphoto-picker-chip" data-use="hero">首屏</button>' +
+      '<button type="button" class="wpphoto-picker-chip" data-use="article">配图</button>' +
+      '<button type="button" class="wpphoto-picker-chip" data-use="dark">深色</button>' +
+      '</div>' +
+      '<button type="button" class="button button-primary" id="wpphoto-picker-go">搜索</button>' +
       '</div>' +
       '<p class="wpphoto-picker-status" id="wpphoto-picker-status">准备就绪。</p>' +
       '<div class="wpphoto-picker-results" id="wpphoto-picker-results"></div>' +
@@ -291,6 +339,15 @@
         runInlineSearch();
       }
     });
+    modalEl.querySelectorAll('#wpphoto-picker-chips [data-use]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        activeUse = chip.getAttribute('data-use') || '';
+        modalEl.querySelectorAll('#wpphoto-picker-chips [data-use]').forEach(function (c) {
+          c.classList.toggle('is-active', c === chip);
+        });
+        runInlineSearch();
+      });
+    });
 
     return modalEl;
   }
@@ -308,7 +365,6 @@
     }
   }
 
-  // Listen for `postMessage` selection events from MotuPhotos embed picker iframe.
   window.addEventListener('message', function (ev) {
     if (!modalEl || modalEl.hidden) {
       return;
@@ -344,13 +400,20 @@
   function injectButtons() {
     var label = cfg.buttonLabel || '从文派图库选图';
 
-    // A. Gutenberg Block Editor top toolbar.
+    // A. Gutenberg Block Editor top toolbar: native monochrome icon-only button matching Undo/Redo/Outline.
     var editorToolbar = document.querySelector('.editor-header__toolbar, .edit-post-header-toolbar');
     if (editorToolbar && !editorToolbar.querySelector('.wpphoto-picker-trigger')) {
       var edBtn = document.createElement('button');
       edBtn.type = 'button';
-      edBtn.className = 'components-button is-secondary wpphoto-picker-trigger';
-      edBtn.textContent = label;
+      edBtn.className = 'components-button has-icon wpphoto-picker-trigger';
+      edBtn.setAttribute('aria-label', label);
+      edBtn.setAttribute('title', label);
+      edBtn.innerHTML =
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<rect x="3" y="4" width="18" height="16" rx="3"/>' +
+        '<circle cx="8.5" cy="9.5" r="1.5"/>' +
+        '<path d="M21 15.5l-4.5-4.5-5.5 5.5-2.5-2.5L3 19"/>' +
+        '</svg>';
       edBtn.addEventListener('click', function () { openModal('editor'); });
       editorToolbar.appendChild(edBtn);
     }

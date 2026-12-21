@@ -2,9 +2,14 @@
 /**
  * Tab 4 (`工具`) & Right-Header Help (`帮助`) renderer for WPPhoto (文派图库).
  *
- * - Tools subnav: `离线工具箱` (WPCY 4.0 dual-activation 6-in-1 tools vs standalone clean links)
- *   and `备份与重置` (kit Wenpai_Admin_Tools export / import / reset).
- * - Help screen: v0.15.0 `Wenpai_Admin_UI::help_page()` + `affiliated_plugins()`.
+ * Thin-plugin + thick-web-tool architecture:
+ * - `工具包入库` (default): recognizes ZIP packages & batch files downloaded from
+ *   `motucloud.com/{tuya,webp,mark,resize,svg,favicon}/` (`favicon_kit` -> apply as site icon,
+ *   `svg_pack` -> register into WP 7.2 Core Icons API or Media Library,
+ *   `media_pack` -> batch import into Media Library + WPSSS cloud sync) + 6 online tool portal cards
+ *   (up to 5 files standalone vs 50 files with WP-China-Yes).
+ * - `备份与重置`: kit `Wenpai_Admin_Tools` export / import / reset.
+ * - `帮助`: v0.15.0 `Wenpai_Admin_UI::help_page()` + `affiliated_plugins()`.
  *
  * @package WPPhoto
  * @since   0.3.0-alpha
@@ -17,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WPPHOTO_TESTING' ) ) {
 if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 
 	/**
-	 * Renders the Tools (`工具`) and Help (`帮助`) screens.
+	 * Renders Tab 4 (`工具`) and the Help (`帮助`) screen.
 	 */
 	class WPPhoto_Admin_Toolbox {
 
@@ -29,26 +34,27 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 		 */
 		public static function render( $settings ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only subnav switch.
-			$view        = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'offline';
-			$is_backup   = 'backup' === $view;
-			$wpcy_active = wpphoto_is_toolbox_active();
+			$view      = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'packages';
+			$is_backup = 'backup' === $view;
+			$display   = WPPhoto_WPCY_Bridge::display_meta();
+			$offline   = WPPhoto_Motu_Client::is_offline_mode();
 
-			$display     = WPPhoto_WPCY_Bridge::display_meta();
-			Wenpai_Admin_Shell::page_head(
-				'工具',
-				$is_backup
-					? '迁移站点前可导出不含密钥的设置文件，或从备份恢复；恢复默认设置需二次勾选确认。'
-					: ( $wpcy_active
-						? '已与文派叶子联动激活 6 合 1 站内离线工具箱，支持批处理后一键导入媒体库。'
-						: '6 款纯浏览器离线图像工具永久免费开放；启用文派叶子后可在站内批处理并直入媒体库。' )
-			);
+			Wenpai_Admin_Shell::page_head( __( '工具', 'wpphoto' ) );
 
 			Wenpai_Admin_UI::subnav(
 				array(
-					'current' => $is_backup ? 'backup' : 'offline',
+					'current' => $is_backup ? 'backup' : 'packages',
 					'items'   => array(
-						array( 'id' => 'offline', 'label' => '离线工具箱', 'url' => WPPhoto_Admin::tab_url( 'toolbox' ) ),
-						array( 'id' => 'backup', 'label' => '备份与重置', 'url' => WPPhoto_Admin::tab_url( 'toolbox', array( 'view' => 'backup' ) ) ),
+						array(
+							'id'    => 'packages',
+							'label' => __( '工具包入库', 'wpphoto' ),
+							'url'   => WPPhoto_Admin::tab_url( 'toolbox' ),
+						),
+						array(
+							'id'    => 'backup',
+							'label' => __( '备份与重置', 'wpphoto' ),
+							'url'   => WPPhoto_Admin::tab_url( 'toolbox', array( 'view' => 'backup' ) ),
+						),
 					),
 				)
 			);
@@ -69,81 +75,134 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				return;
 			}
 
-			if ( $wpcy_active ) {
-				Wenpai_Admin_UI::notice(
-					array(
-						'level' => 'ok',
-						'text'  => '文派叶子与文派图库已联动：下方 6 款离线工具均在本地浏览器运行，图片不上传外部服务器，单次支持最多 20 张直入媒体库。',
-					)
-				);
-			} else {
-				Wenpai_Admin_UI::next(
-					array(
-						'icon'    => 'plug',
-						'title'   => '启用文派叶子解锁站内 6 合 1 离线工具箱',
-						'desc'    => '当前处于独立模式，下方 6 款工具已直连免费网页版（不携带本站信息）。启用文派叶子即可在站内直接批处理并导入媒体库。',
-						'actions' => array(
-							array( 'label' => '了解文派叶子', 'href' => $display['docs_url'], 'variant' => 'primary', 'target' => '_blank' ),
-						),
-					)
-				);
-			}
+			$max_files = WPPhoto_Package_Importer::max_files_per_import();
 
-			$tools = array(
-				array( 'slug' => 'tuya', 'icon' => 'flash', 'tone' => 'accent', 'title' => '图压 · 无损压缩', 'desc' => '浏览器本地批量压缩 JPEG / PNG / WebP，保留清晰细节，图片不离本机。' ),
-				array( 'slug' => 'webp', 'icon' => 'image', 'tone' => 'ok', 'title' => 'WebP 格式转换', 'desc' => '批量转换并校验 WebP 编码，不支持的旧版浏览器自动回退 JPEG。' ),
-				array( 'slug' => 'mark', 'icon' => 'shield-check', 'tone' => 'accent', 'title' => '批量防盗水印', 'desc' => '为产品图、资质照或文章配图批量添加角标或斜向平铺水印。' ),
-				array( 'slug' => 'resize', 'icon' => 'equalizer', 'tone' => 'accent', 'title' => '批量裁剪与去 EXIF', 'desc' => '统一导出尺寸比例，彻底清除照片中的拍摄 GPS 坐标与相机信息。' ),
-				array( 'slug' => 'svg', 'icon' => 'sparkle', 'tone' => 'ok', 'title' => 'SVG 净化与改色', 'desc' => '剔除脚本属性、压缩多余路径并实时替换品牌单色。' ),
-				array( 'slug' => 'favicon', 'icon' => 'home', 'tone' => 'accent', 'title' => '站点图标全套生成', 'desc' => '生成多帧 favicon.ico、矢量 favicon.svg 与 PWA 清单。' ),
-			);
-
-			$grid_items = array();
-			foreach ( $tools as $t ) {
-				if ( $wpcy_active ) {
-					$is_fav       = 'favicon' === $t['slug'];
-					$grid_items[] = array(
-						'title'          => $t['title'],
-						'desc'           => $t['desc'],
-						'icon'           => $t['icon'],
-						'tone'           => $t['tone'],
-						'pill'           => array( 'label' => '站内已激活', 'tone' => 'ok' ),
-						'status'         => '本地 Canvas 离线处理',
-						'status_tone'    => 'ok',
-						'action_label'   => $is_fav ? '前往工坊' : '站内启动',
-						'action_url'     => $is_fav ? WPPhoto_Admin::tab_url( 'favicon' ) : WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['slug'] ),
-						'action_target'  => $is_fav ? '' : '_blank',
-						'action_variant' => 'secondary',
-					);
-				} else {
-					$grid_items[] = array(
-						'title'          => $t['title'],
-						'desc'           => $t['desc'],
-						'icon'           => $t['icon'],
-						'tone'           => $t['tone'],
-						'pill'           => array( 'label' => '免费网页版', 'tone' => 'mute' ),
-						'status'         => '独立网页版 · 不携带本站域名',
-						'status_tone'    => 'mute',
-						'action_label'   => '打开网页工具',
-						'action_url'     => WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['slug'] ),
-						'action_target'  => '_blank',
-						'action_variant' => 'ghost',
-					);
-				}
-			}
-
-			Wenpai_Admin_UI::module_grid(
-				array(
-					'cols'  => 3,
-					'items' => $grid_items,
-				)
-			);
+			self::render_package_recognizer( $max_files );
+			self::render_online_tool_cards( $display, $offline );
 
 			echo '</div>';
 		}
 
 		/**
-		 * Render universal Help (`帮助`) screen via `Wenpai_Admin_UI::help_page()`.
+		 * Render the MotuCloud ZIP & batch package auto-recognizer dropzone card.
+		 *
+		 * @param int $max_files Max files per single ZIP import.
+		 * @return void
+		 */
+		private static function render_package_recognizer( $max_files ) {
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title' => __( '导入墨图工具包', 'wpphoto' ),
+					'tip'   => __( '在墨图网页工具完成图片压缩、转 WebP、加水印、SVG 净化或站点图标制作并下载 ZIP 后，拖入此处自动识别并导入站点；不占站内 API 额度。', 'wpphoto' ),
+					'tile'  => false,
+					'attrs' => array( 'id' => 'wpphoto-package-card' ),
+				)
+			);
+
+			echo '<div class="wenpai-stack wenpai-stack--sm" data-wpphoto-package-importer>';
+
+			echo '<label class="wpphoto-batch-dropzone" id="wpphoto-pkg-dropzone" for="wpphoto-pkg-files">';
+			echo '<span class="wpphoto-batch-dropzone__icon">' . Wenpai_Admin_Icons::svg( 'upload' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<span class="wpphoto-batch-dropzone__title">' . esc_html__( '拖入 ZIP 压缩包，或点击选择文件', 'wpphoto' ) . '</span>';
+			echo '<span class="wpphoto-batch-dropzone__sub">' . esc_html(
+				sprintf(
+					/* translators: %d: max files per import. */
+					__( '支持站点图标包（motu_favicon_kit.zip）、SVG 图标包与批处理图片包；网页下载导入不占 API 额度（单包最多 %d 个文件）。', 'wpphoto' ),
+					$max_files
+				)
+			) . '</span>';
+			echo '<input type="file" id="wpphoto-pkg-files" hidden multiple accept=".zip,application/zip,image/webp,image/jpeg,image/png,image/svg+xml">';
+			echo '</label>';
+
+			echo '<p class="description" id="wpphoto-pkg-status" aria-live="polite"></p>';
+
+			// Recognized package preview container (populated by wpphoto-toolbox.js).
+			echo '<div class="wpphoto-batch-list" id="wpphoto-pkg-summary" hidden></div>';
+
+			echo '<div class="wenpai-row" id="wpphoto-pkg-actions" hidden>';
+			echo Wenpai_Admin_UI::button_html(
+				array(
+					'label'   => __( '一键导入站点', 'wpphoto' ),
+					'variant' => 'primary',
+					'type'    => 'button',
+					'attrs'   => array( 'id' => 'wpphoto-pkg-apply-primary' ),
+				)
+			);
+			echo Wenpai_Admin_UI::button_html(
+				array(
+					'label'   => __( '存入媒体库', 'wpphoto' ),
+					'variant' => 'secondary',
+					'type'    => 'button',
+					'attrs'   => array( 'id' => 'wpphoto-pkg-apply-secondary', 'hidden' => 'hidden' ),
+				)
+			);
+			echo Wenpai_Admin_UI::button_html(
+				array(
+					'label'   => __( '清空重选', 'wpphoto' ),
+					'variant' => 'ghost',
+					'type'    => 'button',
+					'attrs'   => array( 'id' => 'wpphoto-pkg-clear' ),
+				)
+			);
+			echo '</div>';
+
+			echo '</div>';
+			Wenpai_Admin_UI::card_close();
+		}
+
+		/**
+		 * Render 6 online MotuCloud tool portal cards driving traffic to `motucloud.com`
+		 * with clear "design online -> download ZIP -> drop above to import" workflow.
+		 *
+		 * @param array<string, mixed> $display White-label display metadata.
+		 * @param bool                 $offline Whether offline mode is active.
+		 * @return void
+		 */
+		private static function render_online_tool_cards( array $display, $offline ) {
+			$hide_links = ! empty( $display['hide_links'] ) || $offline;
+			if ( $hide_links ) {
+				return;
+			}
+
+			$tools = array(
+				array( 'web' => 'favicon', 'icon' => 'sparkle', 'title' => __( '站点图标', 'wpphoto' ), 'desc' => __( '制作多尺寸网站图标与矢量徽标', 'wpphoto' ) ),
+				array( 'web' => 'tuya', 'icon' => 'flash', 'title' => __( '图片压缩', 'wpphoto' ), 'desc' => __( '批量压缩 JPG / PNG / WebP 减小体积', 'wpphoto' ) ),
+				array( 'web' => 'webp', 'icon' => 'image', 'title' => __( 'WebP 转换', 'wpphoto' ), 'desc' => __( '批量转为网页 WebP 格式加快加载', 'wpphoto' ) ),
+				array( 'web' => 'mark', 'icon' => 'feather', 'title' => __( '图片水印', 'wpphoto' ), 'desc' => __( '批量添加文字角标、居中或平铺水印', 'wpphoto' ) ),
+				array( 'web' => 'resize', 'icon' => 'equalizer', 'title' => __( '尺寸裁剪', 'wpphoto' ), 'desc' => __( '按统一比例缩放并清除拍摄位置信息', 'wpphoto' ) ),
+				array( 'web' => 'svg', 'icon' => 'shield-check', 'title' => __( 'SVG 净化', 'wpphoto' ), 'desc' => __( '清理冗余代码并一键替换单色图标', 'wpphoto' ) ),
+			);
+
+			$cell_items = array();
+			foreach ( $tools as $t ) {
+				$cell_items[] = array(
+					'icon'   => $t['icon'],
+					'title'  => $t['title'],
+					'desc'   => $t['desc'],
+					'meta'   => '↗',
+					'href'   => WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['web'] ),
+					'target' => '_blank',
+				);
+			}
+
+			echo '<div class="wenpai-stack wenpai-stack--sm">';
+			Wenpai_Admin_UI::section_title(
+				array(
+					'title' => __( '墨图在线处理工具', 'wpphoto' ),
+					'tip'   => __( '在网页端免费处理并打包下载 ZIP，完成后拖入上方区域即可自动识别入库。', 'wpphoto' ),
+				)
+			);
+			Wenpai_Admin_UI::cell_grid(
+				array(
+					'aria_label' => __( '墨图在线处理工具', 'wpphoto' ),
+					'items'      => $cell_items,
+				)
+			);
+			echo '</div>';
+		}
+
+		/**
+		 * Render universal Help (`帮助`) screen via `Wenpai_Admin_UI::help_page()` (D-54).
 		 *
 		 * @return void
 		 */
@@ -157,111 +216,128 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			$wpcy_ok     = wpphoto_is_wpcy_active();
 			$wpsss_ok    = wpphoto_is_wpsss_active();
 
+			$variant_map   = array(
+				'preview_1280' => __( '1280px 标清', 'wpphoto' ),
+				'preview_1920' => __( '1920px 高清', 'wpphoto' ),
+				'original'     => __( '4K 原图', 'wpphoto' ),
+			);
+			$variant_label = isset( $variant_map[ $gallery_cfg['default_variant'] ] )
+				? $variant_map[ $gallery_cfg['default_variant'] ]
+				: __( '1280px 标清', 'wpphoto' );
+
+			$wpsss    = WPPhoto_WPCY_Bridge::wpsss_status();
+			$wpsss_lb = 'connected' === $wpsss['state']
+				? __( '已接通', 'wpphoto' )
+				: ( 'unconfigured' === $wpsss['state'] ? __( '待配置', 'wpphoto' ) : __( '未安装', 'wpphoto' ) );
+
 			$eco_text = sprintf(
-				'文派叶子（%s）· 文派智储（%s）',
-				$wpcy_ok ? '已联动' : '未启用',
-				$wpsss_ok ? '已协同' : '未安装'
+				/* translators: 1: WPCY status, 2: WPSSS status. */
+				__( '文派叶子：%1$s · 文派智储：%2$s', 'wpphoto' ),
+				$wpcy_ok ? __( '已启用', 'wpphoto' ) : __( '未启用', 'wpphoto' ),
+				$wpsss_lb
 			);
 
 			$copy_text = sprintf(
-				"%s %s\nWordPress：%s\nPHP：%s\n主机 WebP：%s\n默认导入规格：%s\nCyberCDN 渐进显影：%s",
+				"%s %s\nWordPress：%s\nPHP：%s\n主机 WebP：%s\n默认导入尺寸：%s\n大图渐进加载：%s",
 				$display['plugin_name'],
 				$plugin_ver,
 				$wp_ver,
 				$php_ver,
-				$webp_ok ? '支持' : '不支持',
-				(string) $gallery_cfg['default_variant'],
-				! empty( $gallery_cfg['cybercdn_reveal'] ) ? '已开启' : '已关闭'
+				$webp_ok ? __( '支持', 'wpphoto' ) : __( '不支持', 'wpphoto' ),
+				$variant_label,
+				! empty( $gallery_cfg['cybercdn_reveal'] ) ? __( '已开启', 'wpphoto' ) : __( '未开启', 'wpphoto' )
 			);
 
-			Wenpai_Admin_Shell::page_head( '帮助' );
+			Wenpai_Admin_Shell::page_head( __( '帮助', 'wpphoto' ) );
 
 			echo '<div class="wenpai-stack">';
 
+			$quick_links = array(
+				array(
+					'icon'  => 'image',
+					'title' => __( '图库选图', 'wpphoto' ),
+					'desc'  => __( '搜索可商用高清配图，一键保存到本站媒体库', 'wpphoto' ),
+					'href'  => WPPhoto_Admin::tab_url( 'gallery' ),
+				),
+				array(
+					'icon'  => 'sparkle',
+					'title' => __( '图标与站点图标', 'wpphoto' ),
+					'desc'  => __( '按需启用编辑器矢量图标，或导入站点图标包', 'wpphoto' ),
+					'href'  => WPPhoto_Admin::tab_url( 'favicon' ),
+				),
+			);
+			if ( '' !== $display['docs_url'] ) {
+				$quick_links[] = array(
+					'icon'     => 'external',
+					'title'    => __( '使用文档', 'wpphoto' ),
+					'desc'     => __( '查看完整教程、常见问题与更新日志', 'wpphoto' ),
+					'href'     => $display['docs_url'],
+					'target'   => '_blank',
+					'official' => ! $display['whitelabel'],
+				);
+			}
+
 			Wenpai_Admin_UI::help_page(
 				array(
-					'quick_links' => array(
-						array(
-							'icon'  => 'image',
-							'title' => '图库选图',
-							'desc'  => '按用途与可商用条件检索高清实拍并一键入库',
-							'href'  => WPPhoto_Admin::tab_url( 'gallery' ),
-						),
-						array(
-							'icon'  => 'settings',
-							'title' => '导入与加载设置',
-							'desc'  => '配置 1920px WebP、CyberCDN 渐进显影与 SVG 白名单',
-							'href'  => WPPhoto_Admin::tab_url( 'settings' ),
-						),
-						array(
-							'icon'     => 'external',
-							'title'    => '在线文档',
-							'desc'     => '查阅文派图库完整手册、REST 接口与更新日志',
-							'href'     => $display['docs_url'],
-							'target'   => '_blank',
-							'official' => true,
-						),
-					),
+					'slug'        => 'wpphoto',
+					'whitelabel'  => $display['whitelabel'],
+					'quick_links' => $quick_links,
 					'groups'      => array(
 						array(
-							'title'    => '快速开始',
-							'desc'     => '完成首次选图、图标配置与本地预处理检查',
+							'title'    => __( '快速上手', 'wpphoto' ),
+							'desc'     => __( '从选图入库、图标启用、上传处理到工具包导入', 'wpphoto' ),
 							'icon'     => 'flash',
 							'numbered' => true,
 							'open'     => true,
 							'steps'    => array(
 								array(
-									'title' => '在图库检索并导入首张配图',
-									'body'  => '在「图库」保持默认「1920px（推荐）」与「仅可商用」筛选，点击导入媒体库即可生成零外链的 motu- 规范本地附件。',
+									'title' => __( '搜索并导入文章配图', 'wpphoto' ),
+									'body'  => __( '在「图库」页或文章编辑器中搜索高清可商用图片，点击缩略图可放大预览，一键保存到本站媒体库；同时自动写入替代文本与墨图署名链接，无需外链图床。', 'wpphoto' ),
 								),
 								array(
-									'title' => '设计并写入本站图标',
-									'body'  => '前往「图标」挑选商用矢量图标或上传站点 Logo，点击「设为本站图标」即可同步生成 512px PNG 与矢量 favicon.svg。',
+									'title' => __( '启用编辑器图标与站点图标', 'wpphoto' ),
+									'body'  => __( '在「图标」页可按风格搜索开源矢量图标，点击即可加入「图标」区块；如需制作多尺寸网站图标，可在墨图在线工具导出 motu_favicon_kit.zip 后拖入一键生效。', 'wpphoto' ),
 								),
 								array(
-									'title' => '核对上传前预处理与 CyberCDN 显影',
-									'body'  => '默认已开启大图渐进式模糊加载（宽度 >= 420px）与本地智能压缩；需要自定义开发者密钥或水印时可在设置右上角切到「高级」。',
+									'title' => __( '开启上传预处理与防盗水印', 'wpphoto' ),
+									'body'  => __( '在「设置」中可开启上传前自动转 WebP、限制大图边长与清除拍摄位置信息；切换「高级 → 上传处理」还可单独开启文字或图片 Logo 防盗水印并实时预览。大批量离线处理可通过「工具」页导入墨图导出压缩包。', 'wpphoto' ),
 								),
 							),
 						),
 						array(
-							'title' => '常见问题',
-							'desc'  => '导入规格选择、渐进加载范围、SVG 安全与离线模式',
+							'title' => __( '常见问题', 'wpphoto' ),
+							'desc'  => __( '额度与密钥说明、SVG 安全上传、大图渐进加载与离线使用', 'wpphoto' ),
 							'icon'  => 'help',
 							'steps' => array(
 								array(
-									'title' => '为什么默认推荐使用 1920px 超清 WebP 而不是 4K 原图？',
-									'body'  => '1920px WebP 已满足绝大多数桌面宽屏与文章横幅清晰度需求，体积比 4K 原图减少约 85%，并直走 CyberCDN 边缘缓存，加载更快且不浪费主机存储。',
+									'title' => __( '免密钥与填写 API 密钥有什么区别？', 'wpphoto' ),
+									'body'  => __( '未填密钥即可在站内直接使用图库与图标功能，并享有每日免费额度；启用文派叶子可获得更高免费额度；填写免费 API 密钥可进一步提升每日上限，并支持站内直接导入 4K 原图。直接从墨图网页下载图片、图标或工具压缩包后导入本站，不计入站内接口额度。', 'wpphoto' ),
 								),
 								array(
-									'title' => 'CyberCDN 渐进式模糊加载会影响小图标或缩略图吗？',
-									'body'  => '不会。文派图库仅对文章内宽度不小于 420px 的导入大图启用方案 A 模糊显影，小缩略图、头像与图标均自动跳过，且加载完毕后 180ms 快速清晰退场。',
+									'title' => __( '允许上传 SVG 矢量图是否安全？', 'wpphoto' ),
+									'body'  => __( '安全。SVG 上传默认仅对管理员开放（可在「设置 → 高级 → 安全与入口」调整授权角色），访客与投稿者始终禁止上传；文件写入前会自动清除脚本、事件属性与风险标签。', 'wpphoto' ),
 								),
 								array(
-									'title' => '内网或离线环境如何彻底禁止外网请求？',
-									'body'  => '在 wp-config.php 中定义 define( \'WENPAI_OFFLINE_MODE\', true ); 后，所有指向在线图库服务的检索与导入将自动暂停，本地预处理、SVG 双闸与图标工坊本地导出不受影响。',
+									'title' => __( '大图渐进加载会影响小图标或缩略图吗？', 'wpphoto' ),
+									'body'  => __( '不会。渐进模糊过渡仅对文章正文中宽度不小于 420 像素的导入大图生效，列表缩略图、头像与小图标均自动跳过。', 'wpphoto' ),
+								),
+								array(
+									'title' => __( '内网或纯离线站点能使用吗？', 'wpphoto' ),
+									'body'  => __( '可以。在站点根目录 wp-config.php 中添加 define( \'WENPAI_OFFLINE_MODE\', true ); 即可暂停全部在线图库与图标检索请求；本地上传压缩、防盗水印、SVG 安全过滤与压缩包入库均可正常使用。', 'wpphoto' ),
 								),
 							),
 						),
 					),
-					'links'       => array(
-						array(
-							'label'    => '前往赛博论坛交流',
-							'href'     => $display['feedback_url'],
-							'new_tab'  => true,
-							'official' => true,
-						),
-					),
 					'diagnostics' => array(
-						'title'     => '环境与支持信息',
-						'desc'      => '提交问题排查时可一键复制以下脱敏摘要',
+						'title'     => __( '环境与支持信息', 'wpphoto' ),
+						'desc'      => __( '反馈问题时可复制以下运行摘要（不含密钥与敏感信息）', 'wpphoto' ),
 						'meta'      => 'WP ' . $wp_ver . ' · PHP ' . $php_ver . ' · ' . $display['plugin_name'] . ' ' . $plugin_ver,
 						'icon'      => 'info',
 						'items'     => array(
-							array( 'label' => '当前版本', 'value' => $plugin_ver ),
-							array( 'label' => '运行环境', 'value' => 'WordPress ' . $wp_ver . ' · PHP ' . $php_ver . ' · WebP ' . ( $webp_ok ? '可用' : '受限' ) ),
-							array( 'label' => '默认规格', 'value' => $gallery_cfg['default_variant'] . ' · CyberCDN 显影' . ( ! empty( $gallery_cfg['cybercdn_reveal'] ) ? '已开启' : '已关闭' ), 'tone' => 'ok' ),
-							array( 'label' => '生态协同', 'value' => $eco_text, 'tone' => ( $wpcy_ok || $wpsss_ok ) ? 'ok' : '' ),
+							array( 'label' => __( '当前版本', 'wpphoto' ), 'value' => $plugin_ver ),
+							array( 'label' => __( '运行环境', 'wpphoto' ), 'value' => 'WordPress ' . $wp_ver . ' · PHP ' . $php_ver . ' · WebP ' . ( $webp_ok ? __( '支持', 'wpphoto' ) : __( '受限', 'wpphoto' ) ) ),
+							array( 'label' => __( '默认规格', 'wpphoto' ), 'value' => $variant_label . ' · ' . ( ! empty( $gallery_cfg['cybercdn_reveal'] ) ? __( '大图渐进加载已开启', 'wpphoto' ) : __( '大图渐进加载未开启', 'wpphoto' ) ), 'tone' => 'ok' ),
+							array( 'label' => __( '生态协同', 'wpphoto' ), 'value' => $eco_text, 'tone' => ( $wpcy_ok || $wpsss_ok ) ? 'ok' : '' ),
 						),
 						'copy_text' => $copy_text,
 					),
@@ -271,12 +347,14 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			Wenpai_Admin_UI::affiliated_plugins(
 				array(
 					'current_slug' => 'wpphoto',
-					'title'        => '文派生态协同插件',
-					'only'         => array( 'wp-china-yes', 'wpsss', 'wpfonts' ),
+					'title'        => __( '文派生态协同插件', 'wpphoto' ),
+					'only'         => array( 'wp-china-yes', 'bisheng', 'wpsss' ),
 					'synergies'    => array(
-						'wp-china-yes' => '双开激活站内 6 合 1 离线工具箱，并提供统一白标与加速底座',
-						'wpsss'        => '自动承接图库导入与本地转 WebP 后的媒体文件直传对象存储',
-						'wpfonts'      => '与文派字库配套使用，统一站点中文排版字体与视觉配图风格',
+						'wp-china-yes' => $wpcy_ok
+							? __( '已提升站内高清图库免费额度，并接入全站诊断', 'wpphoto' )
+							: __( '提升站内高清图库免费额度，并接入全站诊断', 'wpphoto' ),
+						'bisheng'      => __( '在页面编辑与模板中直接调用图库配图', 'wpphoto' ),
+						'wpsss'        => __( '自动将导入的媒体附件同步至对象存储', 'wpphoto' ),
 					),
 				)
 			);

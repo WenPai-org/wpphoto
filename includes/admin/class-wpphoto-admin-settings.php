@@ -2,10 +2,10 @@
 /**
  * Tab 3: Settings (`设置`) renderer for WPPhoto (文派图库).
  *
- * Implements the approved v0.15.0 single-column card stream with `简单 / 高级`
- * mode_switch, `layout => 'row'` two-column fields, D-51 `?` tip popovers,
- * real `depends_on` visibility, advanced `?section=` grouping with per-section
- * save protection, and sticky `savebar`.
+ * Implements the v0.15.0 single-column card stream with `简单 / 高级` mode_switch,
+ * `layout => 'row'` two-column fields, D-51 same-card row homogeneity,
+ * `Wenpai_Admin_UI::passport_row()` (`wenpai_site_binding`), `?section=` grouping
+ * with per-section save protection, and sticky `savebar`.
  *
  * @package WPPhoto
  * @since   0.3.0-alpha
@@ -29,9 +29,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 		 */
 		public static function advanced_sections() {
 			return array(
-				'gallery'   => '图库与接口',
-				'preupload' => '上传预处理',
-				'security'  => '安全与入口',
+				'gallery'   => __( '图库与接口', 'wpphoto' ),
+				'preupload' => __( '上传处理', 'wpphoto' ),
+				'security'  => __( '安全与入口', 'wpphoto' ),
 			);
 		}
 
@@ -46,7 +46,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 				Wenpai_Admin_UI::notice(
 					array(
 						'level' => 'bad',
-						'text'  => '设置引擎尚未初始化，请刷新页面重试。',
+						'text'  => __( '暂时无法读取设置模块，请刷新页面后重试。', 'wpphoto' ),
 					)
 				);
 				return;
@@ -67,21 +67,16 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 
 			$mode_switch_html = Wenpai_Admin_UI::mode_switch_html(
 				array(
-					'label' => '设置视图',
+					'label' => __( '设置视图', 'wpphoto' ),
 					'items' => array(
-						array( 'label' => '简单', 'href' => $simple_url, 'current' => ! $is_advanced ),
-						array( 'label' => '高级', 'href' => $adv_url, 'current' => $is_advanced ),
+						array( 'label' => __( '简单', 'wpphoto' ), 'href' => $simple_url, 'current' => ! $is_advanced ),
+						array( 'label' => __( '高级', 'wpphoto' ), 'href' => $adv_url, 'current' => $is_advanced ),
 					),
 				)
 			);
 
-			Wenpai_Admin_Shell::page_head(
-				'设置',
-				$is_advanced
-					? '高级模式按分组管理开发者密钥、本地压缩与水印参数、外部接口开关及后台快捷入口，保存当前分组不会重置其他分组。'
-					: '管理图库默认导入规格、CyberCDN 渐进显影、上传前本地预处理与 SVG 安全白名单。',
-				$mode_switch_html
-			);
+			// Omit redundant page_head lede per copy.md §3.1 & D-51.
+			Wenpai_Admin_Shell::page_head( __( '设置', 'wpphoto' ), '', $mode_switch_html );
 
 			if ( $is_advanced ) {
 				$subnav_items = array();
@@ -101,7 +96,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 				Wenpai_Admin_UI::subnav(
 					array(
 						'current' => $section,
-						'label'   => '高级设置分组',
+						'label'   => __( '高级设置分组', 'wpphoto' ),
 						'items'   => $subnav_items,
 					)
 				);
@@ -109,10 +104,12 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 
 			$active_tab_marker = $is_advanced ? $section : 'simple';
 
-			echo '<form method="post" action="' . esc_url( $settings->form_action() ) . '" class="wenpai-stack">';
+			echo '<div class="wenpai-stack">';
+			echo $settings->notices_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by kit helper.
+
+			echo '<form method="post" action="' . esc_url( $settings->form_action() ) . '" class="wenpai-stack" data-wpphoto-settings-form>';
 			$settings->form_fields();
 			echo $settings->tab_input_html( $active_tab_marker ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by kit helper.
-			echo $settings->notices_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by kit helper.
 
 			if ( ! $is_advanced ) {
 				self::render_simple_cards( $settings );
@@ -120,18 +117,12 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 				self::render_advanced_sections( $settings, $section );
 			}
 
-			Wenpai_Admin_UI::savebar(
-				array(
-					'message'      => '有未保存的设置更改',
-					'submit_label' => '保存设置',
-				)
-			);
-
 			echo '</form>';
+			echo '</div>';
 		}
 
 		/**
-		 * Render the streamlined Simple mode cards.
+		 * Render Simple mode cards (D-51 same-card row homogeneity: zero mixed `?`-only and 2-line `desc` rows).
 		 *
 		 * @param Wenpai_Admin_Settings $settings Registered settings instance.
 		 * @return void
@@ -139,48 +130,21 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 		private static function render_simple_cards( Wenpai_Admin_Settings $settings ) {
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title'             => '图库导入与渐进加载',
-					'tip'               => '控制编辑器与后台选图器从墨图图库导入媒体库时的默认行为，所有导入素材均为零外链本地附件。',
-					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => '零外链本地入库', 'state' => 'ok' ) ),
-				)
-			);
-			$settings->render_field( 'default_variant' );
-			$settings->render_field( 'commercial_safe_only' );
-			$settings->render_field( 'cybercdn_reveal' );
-			$settings->render_field( 'include_attribution' );
-			$settings->render_field( 'reuse_existing' );
-			Wenpai_Admin_UI::card_close();
-
-			Wenpai_Admin_UI::card_open(
-				array(
-					'title' => '上传前浏览器端预处理',
-					'tip'   => '图片提交到 WordPress 媒体库前于本地浏览器完成缩放、去 EXIF 与格式转换，不消耗主机 PHP 内存。',
+					'title' => __( '常用设置', 'wpphoto' ),
 					'tile'  => false,
 				)
 			);
+			$settings->render_field( 'default_variant' );
 			$settings->render_field( 'preupload_webp' );
 			$settings->render_field( 'preupload_max_edge' );
 			$settings->render_field( 'preupload_strip_exif' );
-			$settings->render_field( 'preupload_watermark' );
-			Wenpai_Admin_UI::card_close();
-
-			Wenpai_Admin_UI::card_open(
-				array(
-					'title'             => 'SVG 安全上传双闸',
-					'tip'               => '前端预清洗叠加后端 PHP DOMDocument 严格白名单，防止恶意 SVG 带来脚本注入风险。',
-					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => 'DOMDocument 已就绪', 'state' => 'ok' ) ),
-				)
-			);
 			$settings->render_field( 'svg_upload_enabled' );
-			$settings->render_field( 'svg_allowed_roles' );
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'   => true,
-					'meta'    => '需调整开发者密钥、压缩画质或后台快捷入口，可在右上角切换至「高级」视图。',
+					'meta'    => __( '水印、角色权限、接口密钥与快捷入口可在右上角切换「高级」配置。', 'wpphoto' ),
 					'actions' => array(
-						array( 'label' => '保存设置', 'type' => 'submit', 'variant' => 'primary' ),
+						array( 'label' => __( '保存设置', 'wpphoto' ), 'type' => 'submit', 'variant' => 'primary' ),
 					),
 				)
 			);
@@ -190,24 +154,25 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 		/**
 		 * Render Advanced mode with 3 `?section=` panels inside `[data-wenpai-groups]`.
 		 *
-		 * Unselected panels stay hidden (not disabled) and the active section's
-		 * `__wenpai_tab` nonce marker ensures unselected sections are never reset on save.
-		 *
 		 * @param Wenpai_Admin_Settings $settings Registered settings instance.
-		 * @param string                $section  Active section id (`gallery` | `preupload` | `security`).
+		 * @param string                $section  Active section id (`gallery`|`preupload`|`security`).
 		 * @return void
 		 */
 		private static function render_advanced_sections( Wenpai_Admin_Settings $settings, $section ) {
-			echo '<div data-wenpai-groups data-wenpai-groups-default="gallery">';
+			$display = WPPhoto_WPCY_Bridge::display_meta();
+
+			echo '<div data-wenpai-groups data-wenpai-groups-default="' . esc_attr( $section ) . '">';
 
 			// Section 1: 图库与接口
 			echo '<div' . Wenpai_Admin_UI::group_attrs( 'gallery', $section ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by kit helper.
+			echo '<div class="wenpai-stack">';
+
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title'             => '图库与外部接口',
-					'tip'               => '配置默认入库规格、开发者并发密钥以及按需外部图标与检测接口；定义 WENPAI_OFFLINE_MODE 可一键完全离线。',
+					'title'             => __( '图库导入与在线服务', 'wpphoto' ),
+					'tip'               => __( '设置默认导入规格、前台大图渐进加载以及站点图标页的按需在线检索开关。', 'wpphoto' ),
 					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => '零外链本地入库', 'state' => 'ok' ) ),
+					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => __( '本地入库', 'wpphoto' ), 'state' => 'ok' ) ),
 				)
 			);
 			$settings->render_field( 'default_variant' );
@@ -215,27 +180,47 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 			$settings->render_field( 'cybercdn_reveal' );
 			$settings->render_field( 'include_attribution' );
 			$settings->render_field( 'reuse_existing' );
-			$settings->render_field( 'motu_api_key' );
 			$settings->render_field( 'api_motuicons' );
 			$settings->render_field( 'api_cravatar_probe' );
+			Wenpai_Admin_UI::card_close();
+
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title' => __( '通行证与接口密钥', 'wpphoto' ),
+					'tip'   => __( '支持复用文派通行证身份；未绑定或未填密钥时，默认图库检索、站点图标制作与本地批处理均可正常使用。', 'wpphoto' ),
+					'tile'  => false,
+				)
+			);
+			if ( method_exists( 'Wenpai_Admin_UI', 'passport_row' ) ) {
+				Wenpai_Admin_UI::passport_row(
+					array(
+						'whitelabel'   => $display['whitelabel'],
+						'offline_note' => __( '未绑定时图库检索、本地图片处理与站点图标制作均可正常使用。', 'wpphoto' ),
+					)
+				);
+			}
+			$settings->render_field( 'motu_api_key' );
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'   => true,
-					'meta'    => '保存仅更新「图库与接口」分组，其余分组已保存设置保持不变。',
+					'meta'    => __( '保存仅更新「图库与接口」分组，其他分组配置保持不变。', 'wpphoto' ),
 					'actions' => array(
-						array( 'label' => '保存设置', 'type' => 'submit', 'variant' => 'primary' ),
+						array( 'label' => __( '保存设置', 'wpphoto' ), 'type' => 'submit', 'variant' => 'primary' ),
 					),
 				)
 			);
 			Wenpai_Admin_UI::card_close();
-			echo '</div>';
 
-			// Section 2: 上传预处理
+			echo '</div></div>';
+
+			// Section 2: 上传处理
 			echo '<div' . Wenpai_Admin_UI::group_attrs( 'preupload', $section ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by kit helper.
+			echo '<div class="wenpai-stack">';
+
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title' => '上传前浏览器端预处理',
-					'tip'   => '图片上传至媒体库前于本地浏览器完成缩放、去 EXIF、水印与 WebP 转码；关闭主开关时从属参数自动隐藏并保留原值。',
+					'title' => __( '压缩与隐私清理', 'wpphoto' ),
+					'tip'   => __( '图片上传前在当前浏览器本地执行缩放、转码与拍摄位置信息清理，不占用服务器算力。', 'wpphoto' ),
 					'tile'  => false,
 				)
 			);
@@ -244,52 +229,113 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 			$settings->render_field( 'max_edge_px' );
 			$settings->render_field( 'quality_pct' );
 			$settings->render_field( 'preupload_strip_exif' );
+			Wenpai_Admin_UI::card_close();
+
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title' => __( '防盗水印', 'wpphoto' ),
+					'tip'   => __( '开启后在浏览器本地为新上传图片叠加文字或图片 Logo 版权水印，并可实时预览效果。', 'wpphoto' ),
+					'tile'  => false,
+				)
+			);
 			$settings->render_field( 'preupload_watermark' );
+			$settings->render_field( 'watermark_type' );
 			$settings->render_field( 'watermark_text' );
+			$settings->render_field( 'watermark_logo_url' );
 			$settings->render_field( 'watermark_mode' );
+			$settings->render_field( 'watermark_opacity' );
+			self::render_watermark_preview_row( $settings );
+			Wenpai_Admin_UI::card_close();
+
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title' => __( '格式跳过规则', 'wpphoto' ),
+					'tile'  => false,
+				)
+			);
 			$settings->render_field( 'skip_formats' );
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'   => true,
-					'meta'    => '保存仅更新「上传预处理」分组，其余分组已保存设置保持不变。',
+					'meta'    => __( '保存仅更新「上传处理」分组，其他分组配置保持不变。', 'wpphoto' ),
 					'actions' => array(
-						array( 'label' => '保存设置', 'type' => 'submit', 'variant' => 'primary' ),
+						array( 'label' => __( '保存设置', 'wpphoto' ), 'type' => 'submit', 'variant' => 'primary' ),
 					),
 				)
 			);
 			Wenpai_Admin_UI::card_close();
-			echo '</div>';
+
+			echo '</div></div>';
 
 			// Section 3: 安全与入口
 			echo '<div' . Wenpai_Admin_UI::group_attrs( 'security', $section ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by kit helper.
+			echo '<div class="wenpai-stack">';
+
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title'             => 'SVG 安全双闸与后台快捷入口',
-					'tip'               => '管理受控 SVG 上传角色白名单，以及常规设置、媒体库、工具菜单与顶部工具栏的快捷入口。',
+					'title'             => __( 'SVG 上传安全', 'wpphoto' ),
+					'tip'               => __( '控制允许上传 SVG 矢量图的后台角色范围，所有上传文件均经服务端安全白名单过滤。', 'wpphoto' ),
 					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => 'DOMDocument 已就绪', 'state' => 'ok' ) ),
+					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => __( '安全开启', 'wpphoto' ), 'state' => 'ok' ) ),
 				)
 			);
 			$settings->render_field( 'svg_upload_enabled' );
 			$settings->render_field( 'svg_allowed_roles' );
+			Wenpai_Admin_UI::card_close();
+
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title' => __( '后台快捷入口', 'wpphoto' ),
+					'tip'   => __( '按需开启常规设置、媒体上传页、媒体库列表与顶部管理栏中的轻量快捷入口。', 'wpphoto' ),
+					'tile'  => false,
+				)
+			);
 			$settings->render_field( 'shortcut_general' );
 			$settings->render_field( 'shortcut_media_bar' );
 			$settings->render_field( 'shortcut_media_row' );
-			$settings->render_field( 'shortcut_tools_menu' );
 			$settings->render_field( 'shortcut_admin_bar' );
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'   => true,
-					'meta'    => '保存仅更新「安全与入口」分组；多站点模式下网络管理员可统一锁定 SVG 上传角色。',
+					'meta'    => __( '保存仅更新「安全与入口」分组，其他分组配置保持不变。', 'wpphoto' ),
 					'actions' => array(
-						array( 'label' => '保存设置', 'type' => 'submit', 'variant' => 'primary' ),
+						array( 'label' => __( '保存设置', 'wpphoto' ), 'type' => 'submit', 'variant' => 'primary' ),
 					),
 				)
 			);
 			Wenpai_Admin_UI::card_close();
-			echo '</div>';
+
+			echo '</div></div>';
 
 			echo '</div>';
+		}
+
+		/**
+		 * Render live browser Canvas watermark preview & Media Library Logo picker row.
+		 *
+		 * @param Wenpai_Admin_Settings $settings Registered settings instance.
+		 * @return void
+		 */
+		private static function render_watermark_preview_row( Wenpai_Admin_Settings $settings ) {
+			$wm_on     = ! empty( $settings->get( 'preupload_watermark' ) );
+			$site_icon = function_exists( 'get_site_icon_url' ) ? (string) get_site_icon_url( 256 ) : '';
+			$hid       = $wm_on ? '' : ' hidden';
+			$ico       = class_exists( 'Wenpai_Admin_Icons', false ) && Wenpai_Admin_Icons::has( 'eye' )
+				? Wenpai_Admin_Icons::svg( 'eye', 'wenpai-ico wenpai-field-ico' )
+				: '';
+			echo '<div class="field wenpai-field wpphoto-preview-wm"' . $hid . ' id="wpphoto-watermark-preview-wrap">';
+			echo '<div class="field-label"><span class="field-title">' . $ico . '<span>' . esc_html__( '实时水印预览', 'wpphoto' ) . '</span></span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Kit SVG helper.
+			echo '<div class="field-ctl">';
+			echo '<div class="wpphoto-preview-wm__stage">';
+			echo '<canvas id="wpphoto-watermark-preview-canvas" class="wpphoto-preview-wm__canvas" width="480" height="270" aria-label="' . esc_attr__( '水印效果实时预览画布', 'wpphoto' ) . '"></canvas>';
+			echo '<div class="wpphoto-preview-wm__bar">';
+			echo '<span class="description" id="wpphoto-watermark-preview-meta">' . esc_html__( '更改上方文字、Logo、位置或不透明度后即时刷新预览', 'wpphoto' ) . '</span>';
+			echo '<span class="wenpai-row">';
+			echo '<button type="button" class="btn btn-ghost btn-sm" id="wpphoto-wm-pick-logo">' . esc_html__( '从媒体库选 Logo', 'wpphoto' ) . '</button>';
+			if ( '' !== $site_icon ) {
+				echo '<button type="button" class="btn btn-ghost btn-sm" id="wpphoto-wm-use-site-icon" data-site-icon="' . esc_url( $site_icon ) . '">' . esc_html__( '用站点图标', 'wpphoto' ) . '</button>';
+			}
+			echo '</span></div></div></div></div>';
 		}
 	}
 }

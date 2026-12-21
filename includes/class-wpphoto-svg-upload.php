@@ -208,31 +208,31 @@ if ( ! class_exists( 'WPPhoto_SVG_Upload', false ) ) {
 			}
 
 			if ( ! self::user_can_upload_svg( $user, $options ) ) {
-				$file['error'] = '当前用户角色不允许上传 SVG 矢量图，请联系管理员在文派图库设置中授权。';
+				$file['error'] = __( '暂时无法上传 SVG 矢量图，请联系管理员开启角色权限。', 'wpphoto' );
 				return $file;
 			}
 
 			$tmp = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
 			if ( '' === $tmp || ! is_readable( $tmp ) ) {
-				$file['error'] = '无法读取上传的 SVG 临时文件。';
+				$file['error'] = __( '暂时无法读取上传临时文件，请重新选择文件上传。', 'wpphoto' );
 				return $file;
 			}
 
 			$raw = file_get_contents( $tmp ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			if ( ! is_string( $raw ) || '' === trim( $raw ) ) {
-				$file['error'] = '上传的 SVG 文件为空，已拒绝入库。';
+				$file['error'] = __( '暂时无法保存空白 SVG 文件，请检查文件内容后重试。', 'wpphoto' );
 				return $file;
 			}
 
 			$sanitized = WPPhoto_SVG_Sanitizer::sanitize_or_error( $raw );
 			if ( ( function_exists( 'is_wp_error' ) && is_wp_error( $sanitized ) ) || ! is_string( $sanitized ) || '' === trim( $sanitized ) ) {
-				$file['error'] = 'SVG 文件格式无效或包含禁止的脚本与外部结构，已拦截上传。';
+				$file['error'] = __( '暂时无法通过 SVG 安全检查，已拦截含风险脚本的文件。', 'wpphoto' );
 				return $file;
 			}
 
 			$written = file_put_contents( $tmp, $sanitized ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 			if ( false === $written ) {
-				$file['error'] = '写入净化后的 SVG 文件失败，请检查服务器临时目录权限。';
+				$file['error'] = __( '暂时无法写入净化后的文件，请检查服务器临时目录权限。', 'wpphoto' );
 				return $file;
 			}
 

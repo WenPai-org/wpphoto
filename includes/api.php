@@ -12,6 +12,48 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WPPHOTO_TESTING' ) ) {
 	exit;
 }
 
+if ( defined( 'WPPHOTO_TESTING' ) ) {
+	if ( ! function_exists( '__' ) ) {
+		/**
+		 * Standalone CLI translation fallback shim for smoke tests.
+		 *
+		 * @param string $text   Source string.
+		 * @param string $domain Text domain.
+		 * @return string
+		 */
+		function __( $text, $domain = 'default' ) {
+			unset( $domain );
+			return (string) $text;
+		}
+	}
+	if ( ! function_exists( 'esc_html__' ) ) {
+		/**
+		 * Standalone CLI escaped HTML translation shim for smoke tests.
+		 *
+		 * @param string $text   Source string.
+		 * @param string $domain Text domain.
+		 * @return string
+		 */
+		function esc_html__( $text, $domain = 'default' ) {
+			unset( $domain );
+			return function_exists( 'esc_html' ) ? esc_html( (string) $text ) : htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' );
+		}
+	}
+	if ( ! function_exists( 'esc_attr__' ) ) {
+		/**
+		 * Standalone CLI escaped attribute translation shim for smoke tests.
+		 *
+		 * @param string $text   Source string.
+		 * @param string $domain Text domain.
+		 * @return string
+		 */
+		function esc_attr__( $text, $domain = 'default' ) {
+			unset( $domain );
+			return function_exists( 'esc_attr' ) ? esc_attr( (string) $text ) : htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' );
+		}
+	}
+}
+
 if ( ! function_exists( 'wpphoto_is_available' ) ) {
 	/**
 	 * Report whether WPPhoto core plugin is loaded and available.
@@ -34,7 +76,9 @@ if ( ! function_exists( 'wpphoto_is_wpcy_active' ) ) {
 	 * @return bool
 	 */
 	function wpphoto_is_wpcy_active() {
-		$active = defined( 'CHINA_YES_VERSION' )
+		$active = defined( 'WPCY_VERSION' )
+			|| defined( 'CHINA_YES_VERSION' )
+			|| class_exists( '\\WenPai\\ChinaYes\\Plugin', false )
 			|| class_exists( '\\WenPai\\ChinaYes\\Core\\Plugin', false );
 
 		if ( function_exists( 'apply_filters' ) ) {
@@ -46,11 +90,7 @@ if ( ! function_exists( 'wpphoto_is_wpcy_active' ) ) {
 
 if ( ! function_exists( 'wpphoto_is_toolbox_active' ) ) {
 	/**
-	 * Detect whether the embedded 6-in-1 offline toolbox is unlocked.
-	 *
-	 * Dual-activation contract (PLUGIN-INTEROP.md §7):
-	 * - Standalone WPPhoto: links cleanly to free motucloud.com web tools (?from=wpphoto).
-	 * - WPCY + WPPhoto active together: unlocks the embedded in-admin 6-in-1 offline toolbox.
+	 * Detect whether WPCY companion synergy is active for toolbox reporting.
 	 *
 	 * @return bool
 	 */
@@ -66,9 +106,6 @@ if ( ! function_exists( 'wpphoto_is_toolbox_active' ) ) {
 if ( ! function_exists( 'wpphoto_host_supports_webp' ) ) {
 	/**
 	 * Detect whether the current PHP host supports generating WebP thumbnails.
-	 *
-	 * Uses `wp_image_editor_supports()` in WordPress runtime and falls back to
-	 * checking PHP GD / Imagick WebP capabilities in CLI/standalone contexts.
 	 *
 	 * @return bool
 	 */
@@ -101,17 +138,52 @@ if ( ! function_exists( 'wpphoto_host_supports_webp' ) ) {
 
 if ( ! function_exists( 'wpphoto_is_wpsss_active' ) ) {
 	/**
-	 * Detect whether WPSSS (文派智储) is active for storage synergy.
+	 * Detect whether WPSSS (文派智储) is installed and active for storage synergy.
 	 *
 	 * @return bool
 	 */
 	function wpphoto_is_wpsss_active() {
 		$active = defined( 'WPSSS_VERSION' )
 			|| function_exists( 'wpsss_is_available' )
-			|| class_exists( 'WPSSS_Ops', false );
+			|| class_exists( 'Wpsss_Plugin', false )
+			|| class_exists( 'WPSSS_Ops', false )
+			|| class_exists( '\\WPSSS\\Plugin', false );
 
 		if ( function_exists( 'apply_filters' ) ) {
 			$active = (bool) apply_filters( 'wpphoto_is_wpsss_active', $active );
+		}
+		return $active;
+	}
+}
+
+if ( ! function_exists( 'wpphoto_is_wpsss_ready' ) ) {
+	/**
+	 * Detect whether WPSSS (文派智储) is both active and fully configured with a bucket.
+	 *
+	 * @return bool
+	 */
+	function wpphoto_is_wpsss_ready() {
+		$ready = function_exists( 'wpsss_is_available' ) && (bool) wpsss_is_available();
+		if ( function_exists( 'apply_filters' ) ) {
+			$ready = (bool) apply_filters( 'wpphoto_is_wpsss_ready', $ready );
+		}
+		return $ready;
+	}
+}
+
+if ( ! function_exists( 'wpphoto_is_bisheng_active' ) ) {
+	/**
+	 * Detect whether Bisheng Editor (笔笙编辑器) is active on this site.
+	 *
+	 * @return bool
+	 */
+	function wpphoto_is_bisheng_active() {
+		$active = defined( 'BISHENG_VERSION' )
+			|| defined( 'BISHENG_HTML_VERSION' )
+			|| class_exists( 'Bisheng_Plugin', false )
+			|| class_exists( 'Bisheng_Settings', false );
+		if ( function_exists( 'apply_filters' ) ) {
+			$active = (bool) apply_filters( 'wpphoto_is_bisheng_active', $active );
 		}
 		return $active;
 	}
@@ -157,7 +229,13 @@ if ( ! function_exists( 'wpphoto_supports' ) ) {
 			case 'cybercdn_reveal':
 			case 'wpcy_bridge':
 			case 'wpsss_synergy':
+			case 'local_batch_workbench':
+			case 'bisheng_urn_localize':
 				$supported = true;
+				break;
+
+			case 'wp_core_icons_api':
+				$supported = class_exists( 'WPPhoto_Icons_Registry', false ) && WPPhoto_Icons_Registry::core_api_available();
 				break;
 
 			case 'offline_toolbox':
@@ -184,15 +262,17 @@ if ( ! function_exists( 'wpphoto_import_from_motu' ) ) {
 	/**
 	 * Public interop helper to sideload one MotuCloud Photo into the local Media Library.
 	 *
-	 * Automatically writes alt text, title, description, CC BY caption, and triggers WPSSS OSS offload.
-	 *
 	 * @param string               $slug Photo slug on photos.motucloud.com.
 	 * @param array<string, mixed> $args Optional import parameters.
 	 * @return array<string, mixed>|WP_Error
 	 */
 	function wpphoto_import_from_motu( $slug, $args = array() ) {
 		if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
-			return new WP_Error( 'wpphoto_importer_unavailable', 'WPPhoto 媒体入库组件尚未加载。', array( 'status' => 500 ) );
+			return new WP_Error(
+				'wpphoto_importer_unavailable',
+				__( '暂时无法加载媒体入库模块，请刷新页面后重试。', 'wpphoto' ),
+				array( 'status' => 500 )
+			);
 		}
 		return WPPhoto_Media_Importer::import_by_slug( $slug, $args );
 	}
@@ -200,7 +280,7 @@ if ( ! function_exists( 'wpphoto_import_from_motu' ) ) {
 
 if ( ! function_exists( 'wpphoto_wrap_cybercdn_reveal' ) ) {
 	/**
-	 * Public theme/block helper to wrap a large `<img>` in CyberCDN Scheme A progressive reveal markup.
+	 * Public theme/block helper to wrap a large `<img>` in progressive reveal markup.
 	 *
 	 * @since 0.3.0-alpha
 	 * @param string               $img_html Raw HTML `<img>` element.
@@ -213,5 +293,47 @@ if ( ! function_exists( 'wpphoto_wrap_cybercdn_reveal' ) ) {
 		}
 		WPPhoto_CyberCDN_Reveal::enqueue_assets();
 		return WPPhoto_CyberCDN_Reveal::wrap_image_html( $img_html, $args );
+	}
+}
+
+if ( ! function_exists( 'wpphoto_get_icon' ) ) {
+	/**
+	 * Public helper to retrieve SVG markup for a Motu icon registered in WordPress 7.2 Icons API
+	 * (or local cache fallback on WP 6.x).
+	 *
+	 * @param string               $name Namespaced icon name (e.g. `motu-lucide/rocket`).
+	 * @param array<string, mixed> $args Optional rendering arguments (`size`, `class`, `label`).
+	 * @return string
+	 */
+	function wpphoto_get_icon( $name, $args = array() ) {
+		if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
+			return '';
+		}
+		return WPPhoto_Icons_Registry::get_icon_svg( (string) $name, is_array( $args ) ? $args : array() );
+	}
+}
+
+if ( ! function_exists( 'wpphoto_resolve_motu_urn' ) ) {
+	/**
+	 * Public interop helper for Bisheng Editor and companion themes to localize
+	 * `urn:wenpai:motu:<slug>` or `urn:wenpai:motuicons:<set>/<icon>` into local
+	 * Media Library attachments / WP 7.2 registered icons.
+	 *
+	 * @param string               $urn  Ecosystem URN string.
+	 * @param array<string, mixed> $args Optional import parameters.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	function wpphoto_resolve_motu_urn( $urn, $args = array() ) {
+		$raw = trim( (string) $urn );
+		if ( preg_match( '/^urn:wenpai:motuicons:([a-z0-9_-]+)\/([a-z0-9_-]+)$/i', $raw, $m ) ) {
+			if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
+				return new WP_Error( 'wpphoto_icons_unavailable', __( '图标库模块未就绪。', 'wpphoto' ), array( 'status' => 500 ) );
+			}
+			return WPPhoto_Icons_Registry::install_icon( $m[1], $m[2] );
+		}
+		if ( preg_match( '/^urn:wenpai:motu:(?:photo\/)?([a-z0-9-]+)(?:\.[a-z0-9]+)?$/i', $raw, $m ) ) {
+			return wpphoto_import_from_motu( $m[1], is_array( $args ) ? $args : array() );
+		}
+		return new WP_Error( 'wpphoto_invalid_urn', __( '暂不支持该生态资源标识格式。', 'wpphoto' ), array( 'status' => 400 ) );
 	}
 }

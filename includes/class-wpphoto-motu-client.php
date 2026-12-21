@@ -11,18 +11,24 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WPPHOTO_TESTING' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/class-wpphoto-motu-mapper.php';
+require_once __DIR__ . '/class-wpphoto-quota.php';
+
 if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 
 	/**
-	 * Read-only search & metadata client for MotuCloud Photos (5,000+ 18D assets).
+	 * Read-only search & metadata client for MotuCloud Photos.
 	 */
 	class WPPhoto_Motu_Client {
 
-		const DEFAULT_BASE_URL   = 'https://photos.motucloud.com';
-		const OPTION_API_KEY     = 'wpphoto_motu_api_key';
-		const OPTION_SETTINGS    = 'wpphoto_gallery_settings';
-		const CACHE_TTL_SECONDS  = 300;
-		const REQUEST_TIMEOUT_S  = 12;
+		const DEFAULT_BASE_URL  = 'https://photos.motucloud.com';
+		const OPTION_API_KEY    = 'wpphoto_motu_api_key';
+		const OPTION_SETTINGS   = 'wpphoto_gallery_settings';
+		const DAILY_CACHE_KEY   = 'wpphoto_mp_daily_v2';
+		const DAILY_CACHE_TTL   = 43200;
+		const DAILY_CRON_HOOK   = 'wpphoto_daily_pick_refresh';
+		const CACHE_TTL_SECONDS = 300;
+		const REQUEST_TIMEOUT_S = 12;
 
 		/**
 		 * Allowed host suffixes for SSRF-safe image downloads.
@@ -71,7 +77,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 */
 		public static function get_settings() {
 			$defaults = array(
-				'default_variant'      => 'preview_1920',
+				'default_variant'      => 'preview_1280',
 				'commercial_safe_only' => true,
 				'cybercdn_reveal'      => true,
 				'include_attribution'  => true,
@@ -84,10 +90,10 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			if ( ! is_array( $saved ) ) {
 				return $defaults;
 			}
-			$allowed_variants = array( 'preview_1920', 'preview_1280', 'original' );
+			$allowed_variants = array( 'preview_1280', 'preview_1920', 'original' );
 			$variant          = isset( $saved['default_variant'] ) && in_array( $saved['default_variant'], $allowed_variants, true )
 				? $saved['default_variant']
-				: 'preview_1920';
+				: 'preview_1280';
 			return array(
 				'default_variant'      => $variant,
 				'commercial_safe_only' => array_key_exists( 'commercial_safe_only', $saved ) ? (bool) $saved['commercial_safe_only'] : true,
@@ -151,7 +157,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 * @return bool
 		 */
 		public static function is_allowed_download_host( $url ) {
-			$parts = parse_url( trim( (string) $url ) );
+			$parts = parse_url( trim( (string) $url ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- CLI test compatible.
 			if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
 				return false;
 			}
@@ -172,191 +178,20 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			return false;
 		}
 
-		/**
-		 * Build standardized `motu-` prefixed download filename for imported media.
-		 *
-		 * @since 0.3.0-alpha
-		 * @param string $slug   Clean asset slug.
-		 * @param string $ext    File extension (e.g. `webp`, `jpg`, `png`).
-		 * @param string $suffix Optional size suffix (e.g. `1920`, `1280`).
-		 * @return string
-		 */
 		public static function build_download_filename( $slug, $ext = 'webp', $suffix = '' ) {
-			$clean = self::sanitize_slug( $slug );
-			if ( '' === $clean ) {
-				$clean = 'asset';
-			}
-			$stem      = 0 === strpos( $clean, 'motu-' ) ? $clean : 'motu-' . $clean;
-			$safe_ext  = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $ext ) );
-			$safe_ext  = '' !== $safe_ext ? $safe_ext : 'webp';
-			$safe_suf  = preg_replace( '/[^a-z0-9_-]/', '', strtolower( (string) $suffix ) );
-			$full_stem = '' !== $safe_suf ? $stem . '-' . $safe_suf : $stem;
-			return $full_stem . '.' . $safe_ext;
+			return WPPhoto_Motu_Mapper::build_download_filename( $slug, $ext, $suffix );
 		}
-
-		/**
-		 * Resolve preview URL with optional `?v=1920` high-resolution query parameter.
-		 *
-		 * @since 0.3.0-alpha
-		 * @param string $preview_url Base preview URL.
-		 * @param string $variant     `preview_1920` or `preview_1280`.
-		 * @return string
-		 */
 		public static function resolve_preview_url( $preview_url, $variant = 'preview_1920' ) {
-			$url = trim( (string) $preview_url );
-			if ( '' === $url ) {
-				return '';
-			}
-			if ( 'preview_1920' === $variant && false !== strpos( $url, '/api/v1/media/preview/preview/' ) && false === strpos( $url, '?' ) ) {
-				return $url . '?v=1920';
-			}
-			return $url;
+			return WPPhoto_Motu_Mapper::resolve_preview_url( $preview_url, $variant );
 		}
-
-		/**
-		 * Build live embed picker configuration for Gutenberg and Media Library integrations.
-		 *
-		 * @since 0.3.0-alpha
-		 * @param array<string, mixed> $args Optional overrides (`use`, `commercial_safe`, `theme`).
-		 * @param string               $base Optional base URL override.
-		 * @return array<string, mixed>
-		 */
 		public static function build_picker_config( $args = array(), $base = '' ) {
-			$root     = '' !== $base ? rtrim( $base, '/' ) : self::base_url();
-			$settings = self::get_settings();
-			$params   = array(
-				'source'         => 'wpphoto',
-				'commercialSafe' => array_key_exists( 'commercial_safe', $args )
-					? ( $args['commercial_safe'] ? '1' : '0' )
-					: ( ! empty( $settings['commercial_safe_only'] ) ? '1' : '0' ),
-			);
-			if ( ! empty( $args['use'] ) ) {
-				$params['use'] = trim( (string) $args['use'] );
-			}
-			if ( ! empty( $args['theme'] ) && in_array( $args['theme'], array( 'light', 'dark' ), true ) ) {
-				$params['theme'] = (string) $args['theme'];
-			}
-
-			return array(
-				'offline'           => self::is_offline_mode(),
-				'picker_url'        => $root . '/embed/picker?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 ),
-				'sdk_url'           => $root . '/embed/motu-picker.js',
-				'catalog_index_url' => $root . '/api/v1/catalog-index',
-				'default_variant'   => $settings['default_variant'],
-				'cybercdn_reveal'   => (bool) $settings['cybercdn_reveal'],
-			);
+			return WPPhoto_Motu_Mapper::build_picker_config( $args, $base );
 		}
-
-		/**
-		 * Build canonical MotuPhotos search URL from query args (supporting v0.45+ commercialSafe, use, sort, minIndex).
-		 *
-		 * @since 0.2.0-alpha
-		 * @param array<string, mixed> $args Search filters.
-		 * @param string               $base Optional base URL override.
-		 * @return string
-		 */
 		public static function build_search_url( $args = array(), $base = '' ) {
-			$root   = '' !== $base ? rtrim( $base, '/' ) : self::base_url();
-			$params = array();
-
-			$allowed_keys = array( 'q', 'category', 'aspect', 'tone', 'color', 'collection', 'season', 'timeOfDay', 'use', 'sort' );
-			foreach ( $allowed_keys as $key ) {
-				if ( isset( $args[ $key ] ) && '' !== trim( (string) $args[ $key ] ) ) {
-					$params[ $key ] = trim( (string) $args[ $key ] );
-				}
-			}
-			if ( isset( $args['commercialSafe'] ) ) {
-				$cs = $args['commercialSafe'];
-				if ( true === $cs || '1' === (string) $cs || 'true' === strtolower( (string) $cs ) ) {
-					$params['commercialSafe'] = '1';
-				}
-			}
-			if ( isset( $args['minIndex'] ) && is_numeric( $args['minIndex'] ) ) {
-				$mi = max( 0.0, min( 10.0, (float) $args['minIndex'] ) );
-				if ( $mi > 0 ) {
-					$params['minIndex'] = (string) round( $mi, 1 );
-				}
-			}
-			$limit = isset( $args['limit'] ) ? (int) $args['limit'] : 18;
-			$limit = max( 1, min( 30, $limit ) );
-			$page  = isset( $args['page'] ) ? max( 1, (int) $args['page'] ) : 1;
-
-			$params['limit'] = $limit;
-			$params['page']  = $page;
-
-			$endpoint = ! empty( $params['q'] ) ? '/api/v1/photos/semantic-search' : '/api/v1/photos';
-			return $root . $endpoint . '?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );
+			return WPPhoto_Motu_Mapper::build_search_url( $args, $base );
 		}
-
-		/**
-		 * Convert a MotuPhotos asset payload into structured WordPress attachment metadata.
-		 *
-		 * @param array<string, mixed> $asset   Asset object from `/api/v1/photos/{slug}`.
-		 * @param array<string, mixed> $options Import options (`include_attribution`).
-		 * @return array<string, mixed>
-		 */
 		public static function extract_attachment_metadata( $asset, $options = array() ) {
-			$slug      = isset( $asset['slug'] ) ? self::sanitize_slug( (string) $asset['slug'] ) : '';
-			$title_zh  = isset( $asset['titleZh'] ) ? trim( (string) $asset['titleZh'] ) : '';
-			$title_en  = isset( $asset['titleEn'] ) ? trim( (string) $asset['titleEn'] ) : '';
-			$title     = '' !== $title_zh ? $title_zh : ( '' !== $title_en ? $title_en : $slug );
-			$ai_meta   = isset( $asset['aiMeta'] ) && is_array( $asset['aiMeta'] ) ? $asset['aiMeta'] : array();
-			$license   = isset( $asset['license'] ) && is_array( $asset['license'] ) ? $asset['license'] : array();
-			$spdx_id   = isset( $license['spdxId'] ) ? trim( (string) $license['spdxId'] ) : 'CC-BY-4.0';
-			$short_url = isset( $asset['shortUrl'] ) && '' !== trim( (string) $asset['shortUrl'] )
-				? trim( (string) $asset['shortUrl'] )
-				: self::base_url() . '/photo/' . rawurlencode( $slug );
-
-			$alt_text = '';
-			if ( ! empty( $ai_meta['altTextZh'] ) ) {
-				$alt_text = trim( (string) $ai_meta['altTextZh'] );
-			} elseif ( ! empty( $ai_meta['captionZh'] ) ) {
-				$alt_text = trim( (string) $ai_meta['captionZh'] );
-			} else {
-				$alt_text = $title;
-			}
-
-			$description = '';
-			if ( ! empty( $ai_meta['descriptionZh'] ) ) {
-				$description = trim( (string) $ai_meta['descriptionZh'] );
-			} elseif ( ! empty( $ai_meta['captionZh'] ) ) {
-				$description = trim( (string) $ai_meta['captionZh'] );
-			}
-
-			$raw_attr = ! empty( $license['attributionText'] )
-				? trim( (string) $license['attributionText'] )
-				: '图源：墨图 / 墨图云集 · ' . $spdx_id;
-
-			$include_attr = array_key_exists( 'include_attribution', $options ) ? (bool) $options['include_attribution'] : true;
-			$caption      = $include_attr ? $raw_attr : '';
-			if ( '' !== $caption && function_exists( 'apply_filters' ) ) {
-				$caption = (string) apply_filters( 'wpphoto_import_attribution_text', $caption, $asset );
-			}
-
-			$palette = array();
-			if ( isset( $asset['palette'] ) && is_array( $asset['palette'] ) ) {
-				foreach ( $asset['palette'] as $hex ) {
-					$h = trim( (string) $hex );
-					if ( preg_match( '/^#[0-9a-fA-F]{6}$/', $h ) ) {
-						$palette[] = strtoupper( $h );
-					}
-				}
-			}
-
-			return array(
-				'slug'            => $slug,
-				'title'           => $title,
-				'alt'             => $alt_text,
-				'caption'         => $caption,
-				'description'     => $description,
-				'spdx_id'         => $spdx_id,
-				'attribution'     => $raw_attr,
-				'short_url'       => $short_url,
-				'object_position' => ! empty( $ai_meta['objectPosition'] ) ? trim( (string) $ai_meta['objectPosition'] ) : '50% 50%',
-				'motu_index'      => isset( $asset['motuIndex'] ) ? (float) $asset['motuIndex'] : 9.0,
-				'thumb_hash'      => ! empty( $ai_meta['thumbHash'] ) ? trim( (string) $ai_meta['thumbHash'] ) : '',
-				'palette'         => $palette,
-			);
+			return WPPhoto_Motu_Mapper::extract_attachment_metadata( $asset, $options );
 		}
 
 		/**
@@ -379,7 +214,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			if ( is_wp_error( $data ) ) {
 				return $data;
 			}
-			$data = self::absolutize_items( $data );
+			$data = WPPhoto_Motu_Mapper::absolutize_items( $data );
 
 			if ( function_exists( 'set_transient' ) ) {
 				set_transient( $cache_key, $data, self::CACHE_TTL_SECONDS );
@@ -396,7 +231,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		public static function get_photo( $slug ) {
 			$clean = self::sanitize_slug( $slug );
 			if ( '' === $clean ) {
-				return new WP_Error( 'wpphoto_invalid_slug', '无效的墨图素材标识。', array( 'status' => 400 ) );
+				return new WP_Error( 'wpphoto_invalid_slug', __( '暂时无法识别该图片标识，请重新选择图片。', 'wpphoto' ), array( 'status' => 400 ) );
 			}
 			$url  = self::base_url() . '/api/v1/photos/' . rawurlencode( $clean );
 			$data = self::request_json( 'GET', $url );
@@ -404,7 +239,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 				return $data;
 			}
 			if ( isset( $data['asset'] ) && is_array( $data['asset'] ) ) {
-				$data['asset'] = self::absolutize_asset( $data['asset'] );
+				$data['asset'] = WPPhoto_Motu_Mapper::absolutize_asset( $data['asset'] );
 			}
 			return $data;
 		}
@@ -450,18 +285,65 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		}
 
 		/**
-		 * Request a short-lived signed download ticket (`POST /api/v1/downloads`) for original file import.
+		 * Delegate client tier header resolution to `WPPhoto_Quota`.
 		 *
-		 * @param string $slug    Photo slug.
-		 * @param string $variant Download variant (`original` | `preview_1280`).
+		 * @return string
+		 */
+		public static function client_tier_header() {
+			return WPPhoto_Quota::client_tier_header();
+		}
+
+		/**
+		 * Delegate quota snapshot retrieval to `WPPhoto_Quota`.
+		 *
+		 * @return array<string, mixed>
+		 */
+		public static function get_quota_snapshot() {
+			return WPPhoto_Quota::get_snapshot();
+		}
+
+		/**
+		 * Delegate HD usage recording to `WPPhoto_Quota`.
+		 *
+		 * @param int|null $server_cap       Optional authoritative daily limit.
+		 * @param int|null $server_remaining Optional authoritative remaining count.
+		 * @return array<string, mixed>
+		 */
+		public static function record_hd_usage( $server_cap = null, $server_remaining = null ) {
+			return WPPhoto_Quota::record_usage( $server_cap, $server_remaining );
+		}
+
+		/**
+		 * Query live quota & API key validity from `GET /api/v1/quota`.
+		 *
 		 * @return array<string, mixed>|WP_Error
 		 */
-		public static function request_download_ticket( $slug, $variant = 'original' ) {
+		public static function fetch_remote_quota() {
+			$url  = self::base_url() . '/api/v1/quota?_t=' . time();
+			$data = self::request_json( 'GET', $url );
+			if ( is_wp_error( $data ) ) {
+				return $data;
+			}
+			if ( isset( $data['dailyCap'], $data['dailyRemaining'] ) ) {
+				self::record_hd_usage( (int) $data['dailyCap'], (int) $data['dailyRemaining'] );
+			}
+			return $data;
+		}
+
+		/**
+		 * Request a short-lived signed download ticket (`POST /api/v1/downloads`).
+		 *
+		 * @param string $slug    Photo slug.
+		 * @param string $variant Download variant (`original` | `preview_1920` | `preview_1280` | `thumb_480`).
+		 * @return array<string, mixed>|WP_Error
+		 */
+		public static function request_download_ticket( $slug, $variant = 'preview_1920' ) {
 			$clean = self::sanitize_slug( $slug );
 			if ( '' === $clean ) {
-				return new WP_Error( 'wpphoto_invalid_slug', '无效的墨图素材标识。', array( 'status' => 400 ) );
+				return new WP_Error( 'wpphoto_invalid_slug', __( '暂时无法识别该图片标识，请重新选择图片。', 'wpphoto' ), array( 'status' => 400 ) );
 			}
-			$safe_variant = in_array( $variant, array( 'preview_1280', 'original' ), true ) ? $variant : 'preview_1280';
+			$allowed      = array( 'thumb_480', 'preview_1280', 'preview_1920', 'original' );
+			$safe_variant = in_array( $variant, $allowed, true ) ? $variant : 'preview_1920';
 			$url          = self::base_url() . '/api/v1/downloads';
 			return self::request_json(
 				'POST',
@@ -473,33 +355,46 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			);
 		}
 
-		/**
-		 * Fetch today's curated daily photo pick (`GET /api/v1/daily`) with 15-minute transient cache.
-		 *
-		 * @since 0.3.0-alpha
-		 * @return array<string, mixed>|WP_Error
-		 */
-		public static function get_daily_pick() {
-			$cache_key = 'wpphoto_mp_daily_v2';
-			if ( function_exists( 'get_transient' ) ) {
-				$cached = get_transient( $cache_key );
+		public static function register_daily_cron() {
+			if ( ! function_exists( 'add_action' ) ) {
+				return;
+			}
+			add_action( self::DAILY_CRON_HOOK, array( __CLASS__, 'cron_refresh_daily_pick' ) );
+			if ( ! self::is_offline_mode() && function_exists( 'wp_next_scheduled' ) && function_exists( 'wp_schedule_event' ) && ! wp_next_scheduled( self::DAILY_CRON_HOOK ) ) {
+				wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::DAILY_CRON_HOOK );
+			}
+		}
+
+		public static function cron_refresh_daily_pick() {
+			if ( ! self::is_offline_mode() ) {
+				self::get_daily_pick( true );
+			}
+		}
+
+		public static function get_cached_daily_pick() {
+			$cached = function_exists( 'get_transient' ) ? get_transient( self::DAILY_CACHE_KEY ) : false;
+			return is_array( $cached ) ? $cached : null;
+		}
+
+		public static function get_daily_pick( $force_refresh = false ) {
+			if ( ! $force_refresh && function_exists( 'get_transient' ) ) {
+				$cached = get_transient( self::DAILY_CACHE_KEY );
 				if ( is_array( $cached ) ) {
 					return $cached;
 				}
 			}
-			$url  = self::base_url() . '/api/v1/daily';
-			$data = self::request_json( 'GET', $url );
+			$data = self::request_json( 'GET', self::base_url() . '/api/v1/daily' );
 			if ( is_wp_error( $data ) ) {
 				return $data;
 			}
 			if ( isset( $data['asset'] ) && is_array( $data['asset'] ) ) {
-				$data['asset'] = self::absolutize_asset( $data['asset'] );
+				$data['asset'] = WPPhoto_Motu_Mapper::absolutize_asset( $data['asset'] );
 			}
 			if ( isset( $data['today']['asset'] ) && is_array( $data['today']['asset'] ) ) {
-				$data['today']['asset'] = self::absolutize_asset( $data['today']['asset'] );
+				$data['today']['asset'] = WPPhoto_Motu_Mapper::absolutize_asset( $data['today']['asset'] );
 			}
 			if ( function_exists( 'set_transient' ) ) {
-				set_transient( $cache_key, $data, 900 );
+				set_transient( self::DAILY_CACHE_KEY, $data, self::DAILY_CACHE_TTL );
 			}
 			return $data;
 		}
@@ -514,18 +409,41 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 */
 		private static function request_json( $method, $url, $body = null ) {
 			if ( self::is_offline_mode() ) {
-				return new WP_Error( 'wpphoto_offline_mode', '当前站点已开启离线模式（WENPAI_OFFLINE_MODE），已暂停远端墨图图库联网查询。', array( 'status' => 503 ) );
+				return new WP_Error(
+					'wpphoto_offline_mode',
+					__( '暂时无法连接在线图库，请先关闭站点离线模式后再试。', 'wpphoto' ),
+					array( 'status' => 503 )
+				);
 			}
 			if ( ! function_exists( 'wp_remote_request' ) ) {
-				return new WP_Error( 'wpphoto_no_http', 'WordPress HTTP API 不可用。', array( 'status' => 500 ) );
+				return new WP_Error(
+					'wpphoto_no_http',
+					__( '暂时无法发起网络请求，请检查服务器网络配置。', 'wpphoto' ),
+					array( 'status' => 500 )
+				);
 			}
 			$headers = array(
-				'Accept'     => 'application/json',
-				'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.2.0' ) . ' (WordPress; +https://wpcy.com/photo)',
+				'Accept'           => 'application/json',
+				'User-Agent'       => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ) . ' (WordPress; +https://wpcy.com/photo)',
+				'X-WPPhoto-Client' => self::client_tier_header(),
 			);
 			$api_key = self::get_api_key();
 			if ( '' !== $api_key ) {
 				$headers['X-Motu-Api-Key'] = $api_key;
+			} elseif ( function_exists( 'apply_filters' ) ) {
+				// Reserved WenPai Passport derived short-lived signer (`wenpai_sign_cloud_request`).
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai suite cloud signing contract.
+				$cloud_token = apply_filters(
+					'wenpai_sign_cloud_request',
+					'',
+					array(
+						'scope'  => 'motu:photos',
+						'target' => self::base_url(),
+					)
+				);
+				if ( is_string( $cloud_token ) && '' !== trim( $cloud_token ) ) {
+					$headers['X-Wenpai-Cloud-Token'] = trim( $cloud_token );
+				}
 			}
 
 			$req_args = array(
@@ -545,48 +463,35 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			$code = (int) wp_remote_retrieve_response_code( $response );
 			$raw  = (string) wp_remote_retrieve_body( $response );
 			$json = json_decode( $raw, true );
+
+			$hdr_limit = wp_remote_retrieve_header( $response, 'x-motu-quota-daily-limit' );
+			$hdr_rem   = wp_remote_retrieve_header( $response, 'x-motu-quota-daily-remaining' );
+			if ( '' !== (string) $hdr_limit && '' !== (string) $hdr_rem ) {
+				self::record_hd_usage( (int) $hdr_limit, (int) $hdr_rem );
+			}
+
 			if ( $code < 200 || $code >= 300 ) {
-				$msg = is_array( $json ) && ! empty( $json['error'] ) ? (string) $json['error'] : '墨图图库接口返回异常状态码 ' . $code;
-				return new WP_Error( 'wpphoto_upstream_error', $msg, array( 'status' => $code > 0 ? $code : 502 ) );
+				$msg  = is_array( $json ) && ! empty( $json['error'] )
+					? sanitize_text_field( (string) $json['error'] )
+					: __( '暂时无法连接在线图库服务，请稍后重试。', 'wpphoto' );
+				$data = array( 'status' => $code > 0 ? $code : 502 );
+				if ( is_array( $json ) && ! empty( $json['quotaExceeded'] ) ) {
+					$data['quotaExceeded']    = true;
+					$data['fallbackThumbUrl'] = isset( $json['fallbackThumbUrl'] ) ? (string) $json['fallbackThumbUrl'] : '';
+					$data['webUrl']           = isset( $json['webUrl'] ) ? (string) $json['webUrl'] : '';
+					$data['dailyCap']         = isset( $json['dailyCap'] ) ? (int) $json['dailyCap'] : 0;
+					$data['dailyRemaining']   = isset( $json['dailyRemaining'] ) ? (int) $json['dailyRemaining'] : 0;
+				}
+				return new WP_Error( 'wpphoto_upstream_error', $msg, $data );
 			}
 			if ( ! is_array( $json ) ) {
-				return new WP_Error( 'wpphoto_invalid_json', '墨图图库返回了无法解析的数据。', array( 'status' => 502 ) );
+				return new WP_Error(
+					'wpphoto_invalid_json',
+					__( '暂时无法读取图库返回内容，请稍后重试。', 'wpphoto' ),
+					array( 'status' => 502 )
+				);
 			}
 			return $json;
-		}
-
-		/**
-		 * Absolutize relative preview URLs inside a search response.
-		 *
-		 * @param array<string, mixed> $payload Search JSON payload.
-		 * @return array<string, mixed>
-		 */
-		private static function absolutize_items( $payload ) {
-			if ( isset( $payload['items'] ) && is_array( $payload['items'] ) ) {
-				foreach ( $payload['items'] as &$item ) {
-					if ( is_array( $item ) ) {
-						$item = self::absolutize_asset( $item );
-					}
-				}
-				unset( $item );
-			}
-			return $payload;
-		}
-
-		/**
-		 * Absolutize `thumbUrl` and `previewUrl` on one asset record.
-		 *
-		 * @param array<string, mixed> $asset Asset record.
-		 * @return array<string, mixed>
-		 */
-		private static function absolutize_asset( $asset ) {
-			$base = self::base_url();
-			foreach ( array( 'thumbUrl', 'previewUrl' ) as $key ) {
-				if ( ! empty( $asset[ $key ] ) && is_string( $asset[ $key ] ) && '/' === $asset[ $key ][0] ) {
-					$asset[ $key ] = $base . $asset[ $key ];
-				}
-			}
-			return $asset;
 		}
 	}
 }
