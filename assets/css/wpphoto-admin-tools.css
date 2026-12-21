@@ -165,3 +165,33 @@
   height: 100%;
   object-fit: contain;
 }
+
+/* 设置页实时水印预览（wpphoto-preview） */
+.wenpai-app .wpphoto-preview-wm[hidden] {
+  display: none;
+}
+
+.wenpai-app .wpphoto-preview-wm__stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wenpai-space-2-5);
+  max-width: calc(var(--wenpai-space-12) * 10);
+}
+
+.wenpai-app .wpphoto-preview-wm__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--wenpai-radius-md);
+  border: 1px solid var(--wenpai-line-card);
+  background: var(--wenpai-surface-soft);
+}
+
+.wenpai-app .wpphoto-preview-wm__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wenpai-space-2);
+}

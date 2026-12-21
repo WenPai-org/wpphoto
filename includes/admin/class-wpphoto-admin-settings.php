@@ -230,8 +230,12 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 			$settings->render_field( 'quality_pct' );
 			$settings->render_field( 'preupload_strip_exif' );
 			$settings->render_field( 'preupload_watermark' );
+			$settings->render_field( 'watermark_type' );
 			$settings->render_field( 'watermark_text' );
+			$settings->render_field( 'watermark_logo_url' );
 			$settings->render_field( 'watermark_mode' );
+			$settings->render_field( 'watermark_opacity' );
+			self::render_watermark_preview_row( $settings );
 			Wenpai_Admin_UI::card_close();
 
 			Wenpai_Admin_UI::card_open(
@@ -295,6 +299,34 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 			echo '</div></div>';
 
 			echo '</div>';
+		}
+
+		/**
+		 * Render live browser Canvas watermark preview & Media Library Logo picker row.
+		 *
+		 * @param Wenpai_Admin_Settings $settings Registered settings instance.
+		 * @return void
+		 */
+		private static function render_watermark_preview_row( Wenpai_Admin_Settings $settings ) {
+			$wm_on     = ! empty( $settings->get( 'preupload_watermark' ) );
+			$site_icon = function_exists( 'get_site_icon_url' ) ? (string) get_site_icon_url( 256 ) : '';
+			$hid       = $wm_on ? '' : ' hidden';
+			$ico       = class_exists( 'Wenpai_Admin_Icons', false ) && Wenpai_Admin_Icons::has( 'eye' )
+				? Wenpai_Admin_Icons::svg( 'eye', 'wenpai-ico wenpai-field-ico' )
+				: '';
+			echo '<div class="field wenpai-field wpphoto-preview-wm"' . $hid . ' id="wpphoto-watermark-preview-wrap">';
+			echo '<div class="field-label"><span class="field-title">' . $ico . '<span>' . esc_html__( '实时水印预览', 'wpphoto' ) . '</span></span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Kit SVG helper.
+			echo '<div class="field-ctl">';
+			echo '<div class="wpphoto-preview-wm__stage">';
+			echo '<canvas id="wpphoto-watermark-preview-canvas" class="wpphoto-preview-wm__canvas" width="480" height="270" aria-label="' . esc_attr__( '水印效果实时预览画布', 'wpphoto' ) . '"></canvas>';
+			echo '<div class="wpphoto-preview-wm__bar">';
+			echo '<span class="description" id="wpphoto-watermark-preview-meta">' . esc_html__( '更改上方文字、Logo、位置或不透明度后即时刷新预览', 'wpphoto' ) . '</span>';
+			echo '<span class="wenpai-row">';
+			echo '<button type="button" class="btn btn-ghost btn-sm" id="wpphoto-wm-pick-logo">' . esc_html__( '从媒体库选 Logo', 'wpphoto' ) . '</button>';
+			if ( '' !== $site_icon ) {
+				echo '<button type="button" class="btn btn-ghost btn-sm" id="wpphoto-wm-use-site-icon" data-site-icon="' . esc_url( $site_icon ) . '">' . esc_html__( '用站点图标', 'wpphoto' ) . '</button>';
+			}
+			echo '</span></div></div></div></div>';
 		}
 	}
 }

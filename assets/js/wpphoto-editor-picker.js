@@ -219,7 +219,7 @@
             var thumb = it.thumbUrl || it.previewUrl || '';
             var dim = it.width && it.height ? it.width + '×' + it.height : '1920px';
             var lic = (it.license && (it.license.spdxId || it.license.tier)) || 'CC0';
-            var webUrl = slug ? baseUrl + '/photos/' + encodeURIComponent(slug) + '?from=wpphoto' : '';
+            var webUrl = slug ? baseUrl + '/photo/' + encodeURIComponent(slug) + '?from=wpphoto' : '';
             var origLink = !cfg.hideLinks && webUrl
               ? '<a class="wpphoto-picker-tile__orig" href="' + escapeHtml(webUrl) + '" target="_blank" rel="noopener noreferrer">查看原图</a>'
               : '';

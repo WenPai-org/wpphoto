@@ -299,6 +299,12 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				wp_enqueue_style( 'wpphoto-admin-tools', $url . '/assets/css/wpphoto-admin-tools.css', array( 'wpphoto-admin' ), $ver );
 				wp_enqueue_script( 'wpphoto-icons', $url . '/assets/js/wpphoto-icons.js', array( 'wpphoto-admin' ), $ver, true );
 				wp_enqueue_script( 'wpphoto-favicon', $url . '/assets/js/wpphoto-favicon.js', array( 'wpphoto-admin' ), $ver, true );
+			} elseif ( 'settings' === $tab ) {
+				if ( function_exists( 'wp_enqueue_media' ) ) {
+					wp_enqueue_media();
+				}
+				wp_enqueue_style( 'wpphoto-admin-tools', $url . '/assets/css/wpphoto-admin-tools.css', array( 'wpphoto-admin' ), $ver );
+				wp_enqueue_script( 'wpphoto-watermark-preview', $url . '/assets/js/wpphoto-watermark-preview.js', array( 'wpphoto-admin' ), $ver, true );
 			} elseif ( 'toolbox' === $tab ) {
 				wp_enqueue_style( 'wpphoto-admin-tools', $url . '/assets/css/wpphoto-admin-tools.css', array( 'wpphoto-admin' ), $ver );
 				wp_enqueue_script( 'wpphoto-toolbox', $url . '/assets/js/wpphoto-toolbox.js', array( 'wpphoto-admin' ), $ver, true );
@@ -328,6 +334,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'apiMotuicons'      => ! array_key_exists( 'api_motuicons', $opts ) || ! empty( $opts['api_motuicons'] ),
 					'apiCravatarProbe'  => ! array_key_exists( 'api_cravatar_probe', $opts ) || ! empty( $opts['api_cravatar_probe'] ),
 					'siteName'          => (string) get_bloginfo( 'name' ),
+					'siteIconUrl'       => function_exists( 'get_site_icon_url' ) ? esc_url_raw( (string) get_site_icon_url( 256 ) ) : '',
 					'siteUrl'           => esc_url_raw( home_url( '/' ) ),
 					'mediaEditBase'     => esc_url_raw( admin_url( 'post.php?action=edit&post=' ) ),
 					'motuIconsApi'      => 'https://api.motucloud.com/api/v1/search',

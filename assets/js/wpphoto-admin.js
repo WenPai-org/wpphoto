@@ -230,13 +230,13 @@
               dailyBody.innerHTML = '<p class="description">今日推荐图暂不可用，稍后自动重试。</p>';
               return;
             }
-            var thumb = resolveAssetUrl(asset.thumbUrl || asset.previewUrl || asset.url || '');
+            var thumb = resolveAssetUrl(asset.previewUrl || asset.thumbUrl || asset.url || '');
             var title = asset.titleZh || asset.title || '今日推荐图';
             var metaParts = [];
             if (asset.width && asset.height) { metaParts.push(asset.width + '×' + asset.height); }
             metaParts.push(formatLicense(asset.license));
-            if (today && today.pickDate) { metaParts.push(today.pickDate); }
-            var webUrl = (cfg.motuBaseUrl || 'https://photos.motucloud.com').replace(/\/$/, '') + '/photos/' + encodeURIComponent(asset.slug) + '?from=wpphoto';
+            var dateStr = today && today.pickDate ? String(today.pickDate) : '';
+            var webUrl = (cfg.motuBaseUrl || 'https://photos.motucloud.com').replace(/\/$/, '') + '/photo/' + encodeURIComponent(asset.slug) + '?from=wpphoto';
             var webBtn = cfg.hideLinks
               ? ''
               : '<a class="btn btn-ghost btn-sm" href="' + escapeText(webUrl) + '" target="_blank" rel="noopener noreferrer">查看原图 ↗</a>';
@@ -244,7 +244,7 @@
               '<div class="wpphoto-picker-daily__media"><img src="' + escapeText(thumb) + '" alt="' + escapeText(title) + '" loading="lazy" decoding="async"></div>' +
               '<div class="wpphoto-picker-daily__info">' +
               '<h3 class="wpphoto-picker-daily__title">' + escapeText(title) + '</h3>' +
-              '<span class="wpphoto-picker-grid__meta">' + escapeText(metaParts.join(' · ')) + '</span>' +
+              (dateStr ? '<span class="wpphoto-picker-grid__meta">' + escapeText(dateStr) + '</span>' : '') +
               '</div>';
             var footActs = document.getElementById('wpphoto-daily-foot-acts');
             if (footActs) {
@@ -253,7 +253,7 @@
             }
             var footMeta = document.getElementById('wpphoto-daily-foot-meta');
             if (footMeta) {
-              footMeta.textContent = '每日精选开源可商用实拍';
+              footMeta.textContent = metaParts.join(' · ');
             }
           })
           .catch(function () {

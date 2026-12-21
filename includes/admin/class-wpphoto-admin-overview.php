@@ -78,50 +78,22 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				array(
 					'drawer_id' => $drawer_id,
 					'stats'     => array(
-						array(
-							'label' => __( '已入库配图', 'wpphoto' ),
-							'value' => (string) count( $imported ),
-							'unit'  => __( '张', 'wpphoto' ),
-						),
-						array(
-							'label' => __( '编辑器图标', 'wpphoto' ),
-							'value' => (string) count( $icons_state['icons'] ),
-							'unit'  => __( '枚', 'wpphoto' ),
-						),
-						array(
-							'label' => __( '今日图库余量', 'wpphoto' ),
-							'value' => (int) $quota['daily_remaining'] . ' / ' . (int) $quota['daily_cap'],
-							'unit'  => __( '张', 'wpphoto' ),
-						),
-						array(
-							'label' => __( '站点图标', 'wpphoto' ),
-							'value' => $icon_id > 0 ? __( '已设置', 'wpphoto' ) : __( '未设置', 'wpphoto' ),
-						),
+						array( 'label' => __( '已入库配图', 'wpphoto' ), 'value' => (string) count( $imported ), 'unit' => __( '张', 'wpphoto' ) ),
+						array( 'label' => __( '编辑器图标', 'wpphoto' ), 'value' => (string) count( $icons_state['icons'] ), 'unit' => __( '枚', 'wpphoto' ) ),
+						array( 'label' => __( '今日图库余量', 'wpphoto' ), 'value' => (int) $quota['daily_remaining'] . ' / ' . (int) $quota['daily_cap'], 'unit' => __( '张', 'wpphoto' ) ),
+						array( 'label' => __( '站点图标', 'wpphoto' ), 'value' => $icon_id > 0 ? __( '已设置', 'wpphoto' ) : __( '未设置', 'wpphoto' ) ),
 					),
 					'alert'     => $alert_cfg,
 					'channels'  => array(
-						array(
-							'label' => __( '默认导入尺寸', 'wpphoto' ),
-							'value' => $variant_txt,
-						),
-						array(
-							'label' => __( '主机 WebP 支持', 'wpphoto' ),
-							'value' => $webp_ok ? __( '支持', 'wpphoto' ) : __( '暂不支持', 'wpphoto' ),
-							'tone'  => $webp_ok ? '' : 'warn',
-						),
-						array(
-							'label' => __( '网页下载导入', 'wpphoto' ),
-							'value' => __( '不占站内额度', 'wpphoto' ),
-						),
-						array(
-							'label' => __( '单包上限', 'wpphoto' ),
-							'value' => sprintf( /* translators: %d: max files per zip. */ __( '%d 个文件', 'wpphoto' ), WPPhoto_Package_Importer::max_files_per_import() ),
-						),
+						array( 'label' => __( '默认导入尺寸', 'wpphoto' ), 'value' => $variant_txt ),
+						array( 'label' => __( '主机 WebP 支持', 'wpphoto' ), 'value' => $webp_ok ? __( '支持', 'wpphoto' ) : __( '暂不支持', 'wpphoto' ), 'tone' => $webp_ok ? '' : 'warn' ),
+						array( 'label' => __( '网页下载导入', 'wpphoto' ), 'value' => __( '不占站内额度', 'wpphoto' ) ),
+						array( 'label' => __( '单包上限', 'wpphoto' ), 'value' => sprintf( /* translators: %d: max files per zip. */ __( '%d 个文件', 'wpphoto' ), WPPhoto_Package_Importer::max_files_per_import() ) ),
 					),
 				)
 			);
 
-			// 2. Equal-height 2:1 split: Left Daily Pick | Right Quotas & Credits Entry (clean, zero status_list cramping).
+			// 2. Equal-height 2:1 split: Left Daily Pick (crisp 1280px 16:9) | Right Quotas & Quick Actions.
 			if ( ! $offline ) {
 				echo '<div class="wenpai-split wenpai-split--equal">';
 				self::render_daily_pick_card( $hide_links );
@@ -150,10 +122,10 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 			$slug   = ! empty( $asset['slug'] ) ? (string) $asset['slug'] : ( is_array( $today ) && ! empty( $today['assetSlug'] ) ? (string) $today['assetSlug'] : '' );
 			$title  = ! empty( $asset['titleZh'] ) ? (string) $asset['titleZh'] : ( ! empty( $asset['title'] ) ? (string) $asset['title'] : '' );
 			$thumb  = '';
-			if ( ! empty( $asset['thumbUrl'] ) ) {
-				$thumb = (string) $asset['thumbUrl'];
-			} elseif ( ! empty( $asset['previewUrl'] ) ) {
+			if ( ! empty( $asset['previewUrl'] ) ) {
 				$thumb = (string) $asset['previewUrl'];
+			} elseif ( ! empty( $asset['thumbUrl'] ) ) {
+				$thumb = (string) $asset['thumbUrl'];
 			} elseif ( ! empty( $asset['url'] ) ) {
 				$thumb = (string) $asset['url'];
 			}
@@ -163,7 +135,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				? (string) ( $asset['license']['shortLabel'] ?? $asset['license']['spdxId'] ?? '' )
 				: '';
 			$date = is_array( $today ) && ! empty( $today['pickDate'] ) ? (string) $today['pickDate'] : '';
-			$meta = implode( ' · ', array_filter( array( ( $w > 0 && $h > 0 ) ? $w . '×' . $h : '', $lic, $date ) ) );
+			$meta = implode( ' · ', array_filter( array( ( $w > 0 && $h > 0 ) ? $w . '×' . $h : '', $lic ) ) );
 			$warm = '' !== $slug && '' !== $title && '' !== $thumb;
 
 			$head_html = '<a class="btn btn-ghost btn-sm" href="' . esc_url( WPPhoto_Admin::tab_url( 'gallery' ) ) . '">' . esc_html__( '逛图库', 'wpphoto' ) . '</a>';
@@ -186,8 +158,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				echo '<div class="wpphoto-picker-daily__media"><img src="' . esc_url( $thumb ) . '" alt="' . esc_attr( $title ) . '" loading="lazy" decoding="async"></div>';
 				echo '<div class="wpphoto-picker-daily__info">';
 				echo '<h3 class="wpphoto-picker-daily__title">' . esc_html( $title ) . '</h3>';
-				if ( '' !== $meta ) {
-					echo '<span class="wpphoto-picker-grid__meta">' . esc_html( $meta ) . '</span>';
+				if ( '' !== $date ) {
+					echo '<span class="wpphoto-picker-grid__meta">' . esc_html( $date ) . '</span>';
 				}
 				echo '</div>';
 			} else {
@@ -197,7 +169,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 
 			$foot_actions = '';
 			if ( $warm ) {
-				$web_url       = WPPhoto_Motu_Client::base_url() . '/photos/' . rawurlencode( $slug ) . '?from=wpphoto';
+				$web_url       = WPPhoto_Motu_Client::base_url() . '/photo/' . rawurlencode( $slug ) . '?from=wpphoto';
 				$foot_actions .= '<button type="button" class="btn btn-primary btn-sm" data-wpphoto-daily-import="' . esc_attr( $slug ) . '">' . esc_html__( '一键导入', 'wpphoto' ) . '</button>';
 				if ( ! $hide_links ) {
 					$foot_actions .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( $web_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '查看原图 ↗', 'wpphoto' ) . '</a>';
@@ -206,7 +178,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'        => true,
-					'meta_html'    => '<span class="meta" id="wpphoto-daily-foot-meta">' . esc_html( $warm ? __( '每日精选开源可商用实拍', 'wpphoto' ) : __( '按需缓存，不阻塞站点', 'wpphoto' ) ) . '</span>',
+					'meta_html'    => '<span class="meta" id="wpphoto-daily-foot-meta">' . esc_html( $warm && '' !== $meta ? $meta : __( '按需缓存，不阻塞站点', 'wpphoto' ) ) . '</span>',
 					'actions_html' => '<span class="wenpai-row" id="wpphoto-daily-foot-acts">' . $foot_actions . '</span>',
 				)
 			);
@@ -215,7 +187,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 		}
 
 		/**
-		 * Render right split card: `服务额度` using pure `quota_list()` + inline API key & unified credits note.
+		 * Render right split card: `服务额度` using native `quota_list()` + 2 airy `mini_queue()` shortcuts.
 		 *
 		 * @param array<string, mixed> $quota      Photo quota snapshot.
 		 * @param array<string, mixed> $icon_quota Icon quota snapshot.
@@ -243,7 +215,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				)
 			);
 
-			echo '<div class="wenpai-card__body"><div class="wenpai-stack wenpai-stack--sm">';
+			echo '<div class="wenpai-card__body"><div class="wenpai-stack">';
 
 			self::render_inline_key_panel( $quota, $hide_links );
 
@@ -282,11 +254,45 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				)
 			);
 
+			$pre_opts   = WPPhoto_Admin::get_all_options();
+			$pre_labels = array();
+			if ( ! empty( $pre_opts['preupload_webp'] ) ) {
+				$pre_labels[] = __( '转 WebP', 'wpphoto' );
+			}
+			if ( ! empty( $pre_opts['preupload_strip_exif'] ) ) {
+				$pre_labels[] = __( '清位置信息', 'wpphoto' );
+			}
+			if ( ! empty( $pre_opts['preupload_watermark'] ) ) {
+				$pre_labels[] = __( '水印', 'wpphoto' );
+			}
+			$pre_sub = ! empty( $pre_labels )
+				? sprintf( /* translators: %s: active rules. */ __( '已开启 %s', 'wpphoto' ), implode( ' · ', $pre_labels ) )
+				: __( '未开启上传前压缩与清理', 'wpphoto' );
+
+			Wenpai_Admin_UI::mini_queue(
+				array(
+					'items' => array(
+						array(
+							'title' => __( '导入工具压缩包', 'wpphoto' ),
+							'sub'   => __( '图标包、压缩与 SVG 导出包', 'wpphoto' ),
+							'cta'   => __( '去导入', 'wpphoto' ),
+							'href'  => WPPhoto_Admin::tab_url( 'toolbox' ),
+						),
+						array(
+							'title' => __( '上传预处理规则', 'wpphoto' ),
+							'sub'   => $pre_sub,
+							'cta'   => __( '去调整', 'wpphoto' ),
+							'href'  => WPPhoto_Admin::tab_url( 'settings', array( 'mode' => 'advanced', 'section' => 'preupload' ) ),
+						),
+					),
+				)
+			);
+
 			echo '</div></div>';
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'   => true,
-					'meta'    => __( '网页端下载再导入不占站内额度', 'wpphoto' ),
+					'meta'    => __( '网页下载导入不占额度', 'wpphoto' ),
 					'actions' => array(
 						array(
 							'label'   => __( '调整设置', 'wpphoto' ),
@@ -366,58 +372,61 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				)
 			);
 
-			$key_val = $quota['has_key']
-				? esc_html__( '已启用，支持调用追溯、更高每日额度与 4K 原图', 'wpphoto' )
-				: esc_html__( '配置免费密钥可追溯用量、提额并衔接后续统一积分充值', 'wpphoto' );
-			if ( ! $hide_links ) {
-				$key_val .= ' · <a href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">'
-					. esc_html( $quota['has_key'] ? __( '管理密钥 ↗', 'wpphoto' ) : __( '免费获取 ↗', 'wpphoto' ) ) . '</a>';
+			$ghost_btn = static function ( $label, $href, $target = '' ) {
+				$cfg = array( 'label' => $label, 'href' => $href, 'variant' => 'ghost', 'size' => 'sm' );
+				if ( '' !== $target ) {
+					$cfg['target'] = $target;
+				}
+				return Wenpai_Admin_UI::button_html( $cfg );
+			};
+
+			$wpcy_url = $wpcy_active
+				? ( class_exists( 'Wenpai_Admin_Menu', false ) ? Wenpai_Admin_Menu::plugin_url( 'wp-china-yes' ) : '' )
+				: ( function_exists( 'admin_url' ) ? admin_url( 'plugin-install.php?s=wp-china-yes&tab=search&type=term' ) : 'https://wpcy.com' );
+
+			$wpsss_act = '';
+			if ( 'unconfigured' === $wpsss['state'] && '' !== $wpsss['settings_url'] ) {
+				$wpsss_act = $ghost_btn( __( '配置存储桶', 'wpphoto' ), (string) $wpsss['settings_url'] );
+			} elseif ( 'connected' === $wpsss['state'] && '' !== $wpsss['settings_url'] ) {
+				$wpsss_act = $ghost_btn( __( '查看配置', 'wpphoto' ), (string) $wpsss['settings_url'] );
+			} elseif ( 'missing' === $wpsss['state'] && ! $hide_links ) {
+				$wpsss_act = $ghost_btn( __( '了解详情 ↗', 'wpphoto' ), (string) $wpsss['install_url'], '_blank' );
 			}
-
-			$wpsss_val = 'connected' === $wpsss['state']
-				? esc_html( (string) $wpsss['label'] )
-				: ( 'unconfigured' === $wpsss['state']
-					? esc_html__( '完成存储桶配置后，新入库图片自动同步至云存储', 'wpphoto' ) . ( '' !== $wpsss['settings_url'] ? ' · <a href="' . esc_url( $wpsss['settings_url'] ) . '">' . esc_html__( '配置存储桶', 'wpphoto' ) . '</a>' : '' )
-					: esc_html__( '搭配免费开源的文派智储可自动同步至对象存储', 'wpphoto' ) . ( ! $hide_links ? ' · <a href="' . esc_url( $wpsss['install_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '了解详情 ↗', 'wpphoto' ) . '</a>' : '' ) );
-
-			$wpcy_val = $wpcy_active
-				? esc_html__( '已提升站内图库与开源图标每日免费额度', 'wpphoto' )
-				: esc_html__( '安装文派叶子可提升站内图库与图标免费额度', 'wpphoto' );
-			if ( ! $wpcy_active && ! $hide_links ) {
-				$wpcy_url  = function_exists( 'admin_url' ) ? admin_url( 'plugin-install.php?s=wp-china-yes&tab=search&type=term' ) : 'https://wpcy.com';
-				$wpcy_val .= ' · <a href="' . esc_url( $wpcy_url ) . '">' . esc_html__( '安装文派叶子', 'wpphoto' ) . '</a>';
-			}
-
-			$icon_val = $icon_id > 0
-				? esc_html__( '已绑定本站图标', 'wpphoto' ) . ' · <a href="' . esc_url( WPPhoto_Admin::tab_url( 'favicon', array( 'view' => 'favicon' ) ) ) . '">' . esc_html__( '调整显示', 'wpphoto' ) . '</a>'
-				: esc_html__( '支持导入墨图站点图标压缩包一键生效', 'wpphoto' ) . ' · <a href="' . esc_url( WPPhoto_Admin::tab_url( 'favicon', array( 'view' => 'favicon' ) ) ) . '">' . esc_html__( '去设置', 'wpphoto' ) . '</a>';
 
 			$eco_html = Wenpai_Admin_UI::status_list_html(
 				array(
 					'items' => array(
 						array(
 							'label'       => __( 'API 密钥', 'wpphoto' ),
-							'value_html'  => $key_val,
-							'state'       => $quota['has_key'] ? 'ok' : 'mute',
+							'value'       => '',
+							'state'       => $quota['has_key'] ? 'ok' : '',
 							'state_label' => $quota['has_key'] ? __( '已启用', 'wpphoto' ) : __( '未配置', 'wpphoto' ),
+							'desc'        => $quota['has_key'] ? __( '支持调用追溯、更高每日额度与 4K 原图', 'wpphoto' ) : __( '配置免费密钥可追溯用量、提额并衔接统一积分', 'wpphoto' ),
+							'action_html' => ! $hide_links ? $ghost_btn( $quota['has_key'] ? __( '管理密钥 ↗', 'wpphoto' ) : __( '免费获取 ↗', 'wpphoto' ), (string) $quota['developers_url'], '_blank' ) : '',
 						),
 						array(
 							'label'       => __( '文派智储', 'wpphoto' ),
-							'value_html'  => $wpsss_val,
-							'state'       => 'connected' === $wpsss['state'] ? 'ok' : ( 'unconfigured' === $wpsss['state'] ? 'warn' : 'mute' ),
+							'value'       => '',
+							'state'       => 'connected' === $wpsss['state'] ? 'ok' : ( 'unconfigured' === $wpsss['state'] ? 'warn' : '' ),
 							'state_label' => 'connected' === $wpsss['state'] ? __( '已协同', 'wpphoto' ) : ( 'unconfigured' === $wpsss['state'] ? __( '待配置', 'wpphoto' ) : __( '未安装', 'wpphoto' ) ),
+							'desc'        => 'connected' === $wpsss['state'] ? (string) $wpsss['label'] : ( 'unconfigured' === $wpsss['state'] ? __( '完成存储桶配置后，新入库图片自动同步至云存储', 'wpphoto' ) : __( '搭配免费开源的文派智储可自动同步至对象存储', 'wpphoto' ) ),
+							'action_html' => $wpsss_act,
 						),
 						array(
 							'label'       => __( '文派叶子', 'wpphoto' ),
-							'value_html'  => $wpcy_val,
-							'state'       => $wpcy_active ? 'ok' : 'mute',
+							'value'       => '',
+							'state'       => $wpcy_active ? 'ok' : '',
 							'state_label' => $wpcy_active ? __( '已联动', 'wpphoto' ) : __( '未启用', 'wpphoto' ),
+							'desc'        => $wpcy_active ? __( '已提升站内图库与开源图标每日免费额度', 'wpphoto' ) : __( '安装文派叶子可提升站内图库与图标免费额度', 'wpphoto' ),
+							'action_html' => '' !== $wpcy_url && ( $wpcy_active || ! $hide_links ) ? $ghost_btn( $wpcy_active ? __( '查看设置', 'wpphoto' ) : __( '安装插件', 'wpphoto' ), $wpcy_url ) : '',
 						),
 						array(
 							'label'       => __( '站点图标', 'wpphoto' ),
-							'value_html'  => $icon_val,
-							'state'       => $icon_id > 0 ? 'ok' : 'mute',
+							'value'       => '',
+							'state'       => $icon_id > 0 ? 'ok' : '',
 							'state_label' => $icon_id > 0 ? __( '已设置', 'wpphoto' ) : __( '未设置', 'wpphoto' ),
+							'desc'        => $icon_id > 0 ? __( '已绑定当前网站图标与移动端主题色', 'wpphoto' ) : __( '支持导入墨图站点图标压缩包一键生效', 'wpphoto' ),
+							'action_html' => $ghost_btn( $icon_id > 0 ? __( '调整显示', 'wpphoto' ) : __( '去设置', 'wpphoto' ), WPPhoto_Admin::tab_url( 'favicon', array( 'view' => 'favicon' ) ) ),
 						),
 					),
 				)
@@ -434,16 +443,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				array(
 					'group' => 'wpphoto-overview-bottom',
 					'panes' => array(
-						array(
-							'id'     => 'recent',
-							'active' => $has_imported,
-							'html'   => $recent_html,
-						),
-						array(
-							'id'     => 'ecosystem',
-							'active' => ! $has_imported,
-							'html'   => $eco_html,
-						),
+						array( 'id' => 'recent', 'active' => $has_imported, 'html' => $recent_html ),
+						array( 'id' => 'ecosystem', 'active' => ! $has_imported, 'html' => $eco_html ),
 					),
 				)
 			);

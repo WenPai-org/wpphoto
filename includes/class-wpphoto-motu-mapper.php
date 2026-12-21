@@ -146,9 +146,10 @@ if ( ! class_exists( 'WPPhoto_Motu_Mapper', false ) ) {
 			$ai_meta   = isset( $asset['aiMeta'] ) && is_array( $asset['aiMeta'] ) ? $asset['aiMeta'] : array();
 			$license   = isset( $asset['license'] ) && is_array( $asset['license'] ) ? $asset['license'] : array();
 			$spdx_id   = isset( $license['spdxId'] ) ? trim( (string) $license['spdxId'] ) : 'CC-BY-4.0';
-			$short_url = isset( $asset['shortUrl'] ) && '' !== trim( (string) $asset['shortUrl'] )
-				? trim( (string) $asset['shortUrl'] )
-				: WPPhoto_Motu_Client::base_url() . '/photo/' . rawurlencode( $slug );
+			$lic_label = ! empty( $license['shortLabel'] ) ? trim( (string) $license['shortLabel'] ) : $spdx_id;
+			$lic_label = '' !== $lic_label ? $lic_label : 'CC BY 4.0';
+			$base_url  = rtrim( WPPhoto_Motu_Client::base_url(), '/' );
+			$page_url  = '' !== $slug ? $base_url . '/photo/' . rawurlencode( $slug ) : $base_url;
 
 			if ( ! empty( $ai_meta['altTextZh'] ) ) {
 				$alt_text = trim( (string) $ai_meta['altTextZh'] );
@@ -164,13 +165,22 @@ if ( ! class_exists( 'WPPhoto_Motu_Mapper', false ) ) {
 			} elseif ( ! empty( $ai_meta['captionZh'] ) ) {
 				$description = trim( (string) $ai_meta['captionZh'] );
 			}
+			if ( '' !== $description ) {
+				$description = trim( (string) preg_replace( '#\s*\(?https?://[^\s)]*(?:wikimedia|wikipedia)\.org[^\s)]*\)?#i', '', $description ) );
+			}
 
-			$raw_attr = ! empty( $license['attributionText'] )
-				? trim( (string) $license['attributionText'] )
+			// Always attribute to the domestic-accessible MotuCloud Photos detail page (which carries full license/author details).
+			$raw_attr = '' !== $slug
+				? sprintf(
+					/* translators: 1: license label, 2: MotuCloud Photos detail page URL. */
+					__( '来源：墨图图库（%1$s） %2$s', 'wpphoto' ),
+					$lic_label,
+					$page_url
+				)
 				: sprintf(
-					/* translators: %s: SPDX license identifier. */
-					__( '图源：墨图云集（%s）', 'wpphoto' ),
-					$spdx_id
+					/* translators: %s: license label. */
+					__( '来源：墨图图库（%s）', 'wpphoto' ),
+					$lic_label
 				);
 
 			$include_attr = array_key_exists( 'include_attribution', $options ) ? (bool) $options['include_attribution'] : true;
@@ -197,7 +207,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Mapper', false ) ) {
 				'description'     => $description,
 				'spdx_id'         => $spdx_id,
 				'attribution'     => $raw_attr,
-				'short_url'       => $short_url,
+				'short_url'       => $page_url,
 				'object_position' => ! empty( $ai_meta['objectPosition'] ) ? trim( (string) $ai_meta['objectPosition'] ) : '50% 50%',
 				'motu_index'      => isset( $asset['motuIndex'] ) ? (float) $asset['motuIndex'] : 9.0,
 				'thumb_hash'      => ! empty( $ai_meta['thumbHash'] ) ? trim( (string) $ai_meta['thumbHash'] ) : '',

@@ -53,13 +53,24 @@ if ( ! class_exists( 'WPPhoto_Preupload', false ) ) {
 			$max_edge_px = isset( $opts['max_edge_px'] ) ? max( 640, min( 8192, (int) $opts['max_edge_px'] ) ) : 2560;
 			$quality_pct = isset( $opts['quality_pct'] ) ? max( 1, min( 100, (int) $opts['quality_pct'] ) ) : 82;
 
+			$wm_type = isset( $opts['watermark_type'] ) && in_array( $opts['watermark_type'], array( 'text', 'logo' ), true )
+				? (string) $opts['watermark_type']
+				: 'text';
+
 			$wm_mode = isset( $opts['watermark_mode'] ) && in_array( $opts['watermark_mode'], array( 'corner', 'tile', 'center' ), true )
 				? (string) $opts['watermark_mode']
 				: 'corner';
 
+			$wm_opacity_pct = isset( $opts['watermark_opacity'] ) ? max( 10, min( 85, (int) $opts['watermark_opacity'] ) ) : 38;
+
 			$wm_text = isset( $opts['watermark_text'] ) ? trim( (string) $opts['watermark_text'] ) : '';
 			if ( '' === $wm_text && $watermark_on && function_exists( 'get_bloginfo' ) ) {
 				$wm_text = trim( (string) get_bloginfo( 'name' ) );
+			}
+
+			$wm_logo_url = isset( $opts['watermark_logo_url'] ) ? trim( (string) $opts['watermark_logo_url'] ) : '';
+			if ( '' === $wm_logo_url && 'logo' === $wm_type && $watermark_on && function_exists( 'get_site_icon_url' ) ) {
+				$wm_logo_url = trim( (string) get_site_icon_url( 256 ) );
 			}
 
 			$skip_formats = array( 'gif', 'svg' );
@@ -72,22 +83,26 @@ if ( ! class_exists( 'WPPhoto_Preupload', false ) ) {
 				);
 			}
 
-			$enabled = $webp_active || $max_edge_on || $strip_exif || ( $watermark_on && '' !== $wm_text );
+			$wm_ready = $watermark_on && ( ( 'logo' === $wm_type && '' !== $wm_logo_url ) || '' !== $wm_text );
+			$enabled  = $webp_active || $max_edge_on || $strip_exif || $wm_ready;
 
 			return array(
-				'enabled'       => $enabled,
-				'webp'          => $webp_active,
-				'maxEdge'       => $max_edge_on,
-				'maxEdgePx'     => $max_edge_px,
-				'quality'       => round( $quality_pct / 100, 2 ),
-				'qualityPct'    => $quality_pct,
-				'stripExif'     => $strip_exif,
-				'watermark'     => $watermark_on && '' !== $wm_text,
-				'watermarkText' => $wm_text,
-				'watermarkMode' => $wm_mode,
-				'skipFormats'   => $skip_formats,
-				'minBytes'      => 15360,
-				'maxPixels'     => 25000000,
+				'enabled'          => $enabled,
+				'webp'             => $webp_active,
+				'maxEdge'          => $max_edge_on,
+				'maxEdgePx'        => $max_edge_px,
+				'quality'          => round( $quality_pct / 100, 2 ),
+				'qualityPct'       => $quality_pct,
+				'stripExif'        => $strip_exif,
+				'watermark'        => $wm_ready,
+				'watermarkType'    => $wm_type,
+				'watermarkText'    => $wm_text,
+				'watermarkLogoUrl' => $wm_logo_url,
+				'watermarkMode'    => $wm_mode,
+				'watermarkOpacity' => round( $wm_opacity_pct / 100, 2 ),
+				'skipFormats'      => $skip_formats,
+				'minBytes'         => 15360,
+				'maxPixels'        => 25000000,
 			);
 		}
 
@@ -126,7 +141,9 @@ if ( ! class_exists( 'WPPhoto_Preupload', false ) ) {
 				$parts[] = __( '清除拍摄位置信息', 'wpphoto' );
 			}
 			if ( ! empty( $cfg['watermark'] ) ) {
-				$parts[] = __( '添加水印', 'wpphoto' );
+				$parts[] = 'logo' === (string) ( $cfg['watermarkType'] ?? 'text' )
+					? __( '添加 Logo 水印', 'wpphoto' )
+					: __( '添加文字水印', 'wpphoto' );
 			}
 			return empty( $parts ) ? __( '当前未开启上传前图片处理', 'wpphoto' ) : implode( ' · ', $parts );
 		}

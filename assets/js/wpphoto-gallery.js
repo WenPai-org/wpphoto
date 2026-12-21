@@ -75,7 +75,7 @@
         }
       }
       if (webLink) {
-        var webUrl = activeSlug && cfg.motuBaseUrl ? cfg.motuBaseUrl + '/photos/' + encodeURIComponent(activeSlug) + '?from=wpphoto' : '';
+        var webUrl = activeSlug && cfg.motuBaseUrl ? cfg.motuBaseUrl + '/photo/' + encodeURIComponent(activeSlug) + '?from=wpphoto' : '';
         webLink.hidden = !webUrl;
         if (webUrl) {
           webLink.href = webUrl;

@@ -214,7 +214,8 @@ $sample_asset = array(
 	'palette'   => array( '#C88A3B', '#141820', 'bad-hex' ),
 	'license'   => array(
 		'spdxId'          => 'CC-BY-4.0',
-		'attributionText' => '来自墨图（photos.motucloud.com）',
+		'shortLabel'      => 'CC BY 4.0',
+		'attributionText' => 'Dietmar Rabich (CC-BY-SA-4.0) · Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Demo.jpg)',
 	),
 	'aiMeta'    => array(
 		'altTextZh'      => '清晨低角度侧光照亮的大漠S形沙丘曲线',
@@ -222,19 +223,24 @@ $sample_asset = array(
 		'objectPosition' => '50% 35%',
 	),
 );
+$expected_page = 'https://photos.motucloud.com/photo/ed-w6-dune-s-curve-amber-shadow-sky';
+$expected_attr = '来源：墨图图库（CC BY 4.0） ' . $expected_page;
 $meta_with_attr = WPPhoto_Motu_Client::extract_attachment_metadata( $sample_asset, array( 'include_attribution' => true ) );
 wpphoto_smoke_assert(
 	'极简S形琥珀沙脊与苍穹' === $meta_with_attr['title']
 		&& '清晨低角度侧光照亮的大漠S形沙丘曲线' === $meta_with_attr['alt']
-		&& '来自墨图（photos.motucloud.com）' === $meta_with_attr['caption']
+		&& $expected_attr === $meta_with_attr['caption']
+		&& $expected_page === $meta_with_attr['short_url']
+		&& false === stripos( $meta_with_attr['caption'], 'wikimedia' )
+		&& false === stripos( $meta_with_attr['caption'], 'wikipedia' )
 		&& '50% 35%' === $meta_with_attr['object_position']
 		&& 2 === count( $meta_with_attr['palette'] ),
-	'extract_attachment_metadata maps title, alt, CC BY caption, description, focal point, and valid hex palette'
+	'extract_attachment_metadata maps title, alt, MotuCloud Photos attribution (zero wiki URLs), description, focal point, and valid hex palette'
 );
 $meta_no_attr = WPPhoto_Motu_Client::extract_attachment_metadata( $sample_asset, array( 'include_attribution' => false ) );
 wpphoto_smoke_assert(
-	'' === $meta_no_attr['caption'] && '来自墨图（photos.motucloud.com）' === $meta_no_attr['attribution'],
-	'extract_attachment_metadata respects include_attribution=false while preserving provenance meta'
+	'' === $meta_no_attr['caption'] && $expected_attr === $meta_no_attr['attribution'] && $expected_page === $meta_no_attr['short_url'],
+	'extract_attachment_metadata respects include_attribution=false while preserving MotuCloud provenance meta'
 );
 wpphoto_smoke_assert(
 	'mp_live_1234…cdef' === WPPhoto_Motu_Client::mask_api_key( 'mp_live_1234567890abcdef' ),
@@ -444,8 +450,11 @@ $pre_cfg = WPPhoto_Preupload::build_client_config(
 		'quality_pct'          => 85,
 		'preupload_strip_exif' => true,
 		'preupload_watermark'  => true,
+		'watermark_type'       => 'logo',
 		'watermark_text'       => '文派测试',
+		'watermark_logo_url'   => 'https://example.test/brand-logo.png',
 		'watermark_mode'       => 'tile',
+		'watermark_opacity'    => 45,
 		'skip_formats'         => array( 'gif', 'svg', 'png' ),
 	)
 );
@@ -453,10 +462,13 @@ wpphoto_smoke_assert(
 	true === $pre_cfg['enabled']
 		&& 1920 === $pre_cfg['maxEdgePx']
 		&& 85 === $pre_cfg['qualityPct']
+		&& 'logo' === $pre_cfg['watermarkType']
+		&& 'https://example.test/brand-logo.png' === $pre_cfg['watermarkLogoUrl']
 		&& 'tile' === $pre_cfg['watermarkMode']
+		&& 0.45 === (float) $pre_cfg['watermarkOpacity']
 		&& 15360 === $pre_cfg['minBytes']
 		&& 25000000 === $pre_cfg['maxPixels'],
-	'WPPhoto_Preupload::build_client_config normalizes limits, watermark, and skip rules'
+	'WPPhoto_Preupload::build_client_config normalizes limits, text/logo watermark, opacity, and skip rules'
 );
 $ed_cfg = WPPhoto_Editor_Picker::build_config();
 wpphoto_smoke_assert(

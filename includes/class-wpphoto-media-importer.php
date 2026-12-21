@@ -117,7 +117,7 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 				$actual_variant        = 'preview_1920';
 				$original_key_required = true;
 			}
-			$web_url      = WPPhoto_Motu_Client::base_url() . '/photos/' . rawurlencode( $clean ) . '?from=wpphoto';
+			$web_url      = WPPhoto_Motu_Client::base_url() . '/photo/' . rawurlencode( $clean ) . '?from=wpphoto';
 			$filename     = WPPhoto_Motu_Client::build_download_filename( $clean, 'webp', '1920' );
 			$quota_before = WPPhoto_Motu_Client::get_quota_snapshot();
 
