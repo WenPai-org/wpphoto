@@ -84,8 +84,8 @@ if ( ! class_exists( 'WPPhoto_CyberCDN_Reveal', false ) ) {
 			if ( '' === $url ) {
 				return;
 			}
-			wp_enqueue_style( 'wpphoto-cybercdn-reveal', $url . '/assets/css/cybercdn-reveal.css', array(), $ver );
-			wp_enqueue_script( 'wpphoto-cybercdn-reveal', $url . '/assets/js/cybercdn-reveal.js', array(), $ver, true );
+			wp_enqueue_style( 'wpphoto-cybercdn-reveal', $url . '/assets/frontend/cybercdn-reveal.css', array(), $ver );
+			wp_enqueue_script( 'wpphoto-cybercdn-reveal', $url . '/assets/frontend/cybercdn-reveal.js', array(), $ver, true );
 			self::$enqueued = true;
 		}
 
@@ -158,14 +158,13 @@ if ( ! class_exists( 'WPPhoto_CyberCDN_Reveal', false ) ) {
 				$classes[] = 'is-compact';
 			}
 
-			$style_parts = array();
+			$data_attrs = '';
 			if ( $width > 0 && $height > 0 ) {
-				$style_parts[] = 'aspect-ratio:' . $width . '/' . $height;
+				$data_attrs .= ' data-wpphoto-aspect="' . self::esc_attr_safe( $width . '/' . $height ) . '"';
 			}
 			if ( '' !== $bg_color ) {
-				$style_parts[] = 'background-color:' . $bg_color;
+				$data_attrs .= ' data-wpphoto-bg="' . self::esc_attr_safe( $bg_color ) . '"';
 			}
-			$style_attr = ! empty( $style_parts ) ? ' style="' . self::esc_attr_safe( implode( ';', $style_parts ) ) . '"' : '';
 
 			$blur_html = '';
 			if ( '' !== $thumb_url ) {
@@ -179,7 +178,7 @@ if ( ! class_exists( 'WPPhoto_CyberCDN_Reveal', false ) ) {
 				. '<span class="wpphoto-cdn-beam" aria-hidden="true"><span class="wpphoto-cdn-beam-fill"></span></span>'
 				. '</span>';
 
-			return '<span class="' . self::esc_attr_safe( implode( ' ', $classes ) ) . '"' . $style_attr . '>'
+			return '<span class="' . self::esc_attr_safe( implode( ' ', $classes ) ) . '"' . $data_attrs . '>'
 				. $blur_html
 				. $img_html
 				. $overlay

@@ -33,13 +33,14 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			$is_backup   = 'backup' === $view;
 			$wpcy_active = wpphoto_is_toolbox_active();
 
+			$display     = WPPhoto_WPCY_Bridge::display_meta();
 			Wenpai_Admin_Shell::page_head(
 				'工具',
 				$is_backup
 					? '迁移站点前可导出不含密钥的设置文件，或从备份恢复；恢复默认设置需二次勾选确认。'
 					: ( $wpcy_active
-						? '已与文派叶子（WPCY 4.0）联动激活 6 合 1 站内离线工具箱，支持批处理后一键导入媒体库。'
-						: '6 款纯浏览器离线图像工具永久免费开放；启用文派叶子（WPCY 4.0）后可在站内批处理并直入媒体库。' )
+						? '已与文派叶子联动激活 6 合 1 站内离线工具箱，支持批处理后一键导入媒体库。'
+						: '6 款纯浏览器离线图像工具永久免费开放；启用文派叶子后可在站内批处理并直入媒体库。' )
 			);
 
 			Wenpai_Admin_UI::subnav(
@@ -72,17 +73,17 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				Wenpai_Admin_UI::notice(
 					array(
 						'level' => 'ok',
-						'text'  => 'WPCY 4.0 与文派图库已联动：下方 6 款离线工具均在本地浏览器运行，图片不上传外部服务器，单次支持最多 20 张直入媒体库。',
+						'text'  => '文派叶子与文派图库已联动：下方 6 款离线工具均在本地浏览器运行，图片不上传外部服务器，单次支持最多 20 张直入媒体库。',
 					)
 				);
 			} else {
 				Wenpai_Admin_UI::next(
 					array(
 						'icon'    => 'plug',
-						'title'   => '启用文派叶子（WPCY 4.0）解锁站内 6 合 1 离线工具箱',
-						'desc'    => '当前处于独立模式，下方 6 款工具已直连 motucloud.com 免费网页版（仅带 ?from=wpphoto，不携带本站信息）。启用 WPCY 4.0 即可在站内直接批处理并导入媒体库。',
+						'title'   => '启用文派叶子解锁站内 6 合 1 离线工具箱',
+						'desc'    => '当前处于独立模式，下方 6 款工具已直连免费网页版（不携带本站信息）。启用文派叶子即可在站内直接批处理并导入媒体库。',
 						'actions' => array(
-							array( 'label' => '了解文派叶子 WPCY', 'href' => 'https://wpcy.com/', 'variant' => 'primary', 'target' => '_blank' ),
+							array( 'label' => '了解文派叶子', 'href' => $display['docs_url'], 'variant' => 'primary', 'target' => '_blank' ),
 						),
 					)
 				);
@@ -121,7 +122,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 						'icon'           => $t['icon'],
 						'tone'           => $t['tone'],
 						'pill'           => array( 'label' => '免费网页版', 'tone' => 'mute' ),
-						'status'         => 'motucloud.com · 不携带本站域名',
+						'status'         => '独立网页版 · 不携带本站域名',
 						'status_tone'    => 'mute',
 						'action_label'   => '打开网页工具',
 						'action_url'     => WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['slug'] ),
@@ -157,14 +158,14 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			$wpsss_ok    = wpphoto_is_wpsss_active();
 
 			$eco_text = sprintf(
-				'WPCY 4.0（%s）· WPSSS（%s）',
+				'文派叶子（%s）· 文派智储（%s）',
 				$wpcy_ok ? '已联动' : '未启用',
 				$wpsss_ok ? '已协同' : '未安装'
 			);
 
 			$copy_text = sprintf(
-				"插件：%s（WPPhoto）%s\nWordPress：%s\nPHP：%s\n主机 WebP：%s\n默认导入规格：%s\nCyberCDN 渐进显影：%s",
-				$display['brand'],
+				"%s %s\nWordPress：%s\nPHP：%s\n主机 WebP：%s\n默认导入规格：%s\nCyberCDN 渐进显影：%s",
+				$display['plugin_name'],
 				$plugin_ver,
 				$wp_ver,
 				$php_ver,
@@ -238,7 +239,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 								),
 								array(
 									'title' => '内网或离线环境如何彻底禁止外网请求？',
-									'body'  => '在 wp-config.php 中定义 define( \'WENPAI_OFFLINE_MODE\', true ); 后，所有指向 photos.motucloud.com 的在线检索与导入将自动暂停，本地预处理、SVG 双闸与图标工坊本地导出不受影响。',
+									'body'  => '在 wp-config.php 中定义 define( \'WENPAI_OFFLINE_MODE\', true ); 后，所有指向在线图库服务的检索与导入将自动暂停，本地预处理、SVG 双闸与图标工坊本地导出不受影响。',
 								),
 							),
 						),
@@ -254,10 +255,10 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 					'diagnostics' => array(
 						'title'     => '环境与支持信息',
 						'desc'      => '提交问题排查时可一键复制以下脱敏摘要',
-						'meta'      => 'WP ' . $wp_ver . ' · PHP ' . $php_ver . ' · WPPhoto ' . $plugin_ver,
+						'meta'      => 'WP ' . $wp_ver . ' · PHP ' . $php_ver . ' · ' . $display['plugin_name'] . ' ' . $plugin_ver,
 						'icon'      => 'info',
 						'items'     => array(
-							array( 'label' => '插件版本', 'value' => $display['brand'] . ' ' . $plugin_ver ),
+							array( 'label' => '当前版本', 'value' => $plugin_ver ),
 							array( 'label' => '运行环境', 'value' => 'WordPress ' . $wp_ver . ' · PHP ' . $php_ver . ' · WebP ' . ( $webp_ok ? '可用' : '受限' ) ),
 							array( 'label' => '默认规格', 'value' => $gallery_cfg['default_variant'] . ' · CyberCDN 显影' . ( ! empty( $gallery_cfg['cybercdn_reveal'] ) ? '已开启' : '已关闭' ), 'tone' => 'ok' ),
 							array( 'label' => '生态协同', 'value' => $eco_text, 'tone' => ( $wpcy_ok || $wpsss_ok ) ? 'ok' : '' ),

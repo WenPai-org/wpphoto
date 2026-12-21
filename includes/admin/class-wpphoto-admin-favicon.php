@@ -106,8 +106,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 
 			$motu_pane  = '<div class="wenpai-stack wenpai-stack--sm">';
 			$motu_pane .= '<div class="wenpai-row">';
-			$motu_pane .= Wenpai_Admin_UI::pill_html( array( 'text' => '数据源：api.motucloud.com（商用安全矢量）', 'state' => 'ok' ) );
-			$motu_pane .= '<span class="description">已过滤非商用协议</span>';
+			$motu_pane .= Wenpai_Admin_UI::pill_html( array( 'text' => '数据源：墨图商用安全矢量图标库', 'state' => 'ok' ) );
+			$motu_pane .= '<span class="description" id="wpphoto-icon-search-status">已过滤非商用协议</span>';
 			$motu_pane .= '</div>';
 			$motu_pane .= '<div class="wenpai-row">';
 			$motu_pane .= '<input type="search" class="regular-text" id="wpphoto-icon-q" value="rocket" aria-label="搜索中英文图标关键词" placeholder="输入中英文关键词，如 火箭 / rocket / 书本">';
@@ -147,7 +147,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			$cravatar_pane .= Wenpai_Admin_UI::notice_html(
 				array(
 					'level' => 'info',
-					'text'  => '仅在手动点击「检测同步状态」时发起只读查询至 cravatar.com，平时后台零静默轮询。',
+					'text'  => '仅在手动点击「检测同步状态」时发起一次只读图标查询，平时后台零静默轮询。',
 				)
 			);
 			$cravatar_pane .= '<div class="wenpai-row">';
@@ -163,6 +163,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			$cravatar_pane .= '</div>';
 			$cravatar_pane .= Wenpai_Admin_UI::status_list_html(
 				array(
+					'attrs' => array( 'id' => 'wpphoto-cravatar-status-list' ),
 					'items' => array(
 						array(
 							'label'       => '当前站点 site_icon',

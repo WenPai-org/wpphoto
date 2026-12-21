@@ -3,8 +3,10 @@
  *
  * Connects:
  * 1. Tab 1 (`图库`): live `GET /wpphoto/v1/{daily,search}` & `POST /wpphoto/v1/import`.
- * 2. Tab 2 (`图标`): live icon preview, shape/bg switches & `POST /wpphoto/v1/site-icon`.
- * 3. Tab 3 (`设置`): AJAX MotuPhotos connection test button.
+ * 2. Tab 2 (`图标`): live commercial vector icon search (`api.motucloud.com/api/v1/search`),
+ *    local image/SVG upload preview, on-demand Cravatar check, shape/bg switches &
+ *    `POST /wpphoto/v1/site-icon`.
+ * 3. Tab 3 (`设置`): AJAX MotuPhotos connection test button (handled via kit settings JS).
  */
 (function () {
   'use strict';
@@ -267,13 +269,12 @@
       radio.addEventListener('change', runSearch);
     });
 
-    // Initial async hydration (non-blocking)
     restFetch('/daily', { method: 'GET' }).then(renderDaily).catch(function () {});
     runSearch();
   }
 
   /* =====================================================================
-   * Tab 2: 图标工坊（实时预览 + Canvas 512px PNG / SVG 写入 site_icon）
+   * Tab 2: 图标工坊（商用矢量库 live 检索 + 上传图片 + Cravatar 检测 + 写入 site_icon）
    * ===================================================================== */
   function initFaviconStudio() {
     var studio = document.querySelector('[data-wpphoto-favicon-studio]');
@@ -287,13 +288,51 @@
     var applyBtn = document.getElementById('wpphoto-favicon-apply-btn');
     var downloadBtn = document.getElementById('wpphoto-favicon-download-btn');
     var textInput = document.getElementById('wpphoto-icon-text');
+    var iconGrid = document.getElementById('wpphoto-icon-grid');
+    var iconQuery = document.getElementById('wpphoto-icon-q');
+    var iconSearchBtn = document.getElementById('wpphoto-icon-search-btn');
+    var iconSearchStatus = document.getElementById('wpphoto-icon-search-status');
+    var uploadInput = document.getElementById('wpphoto-icon-upload');
+    var cravatarBtn = document.getElementById('wpphoto-cravatar-check-btn');
+    var cravatarDomain = document.getElementById('wpphoto-cravatar-domain');
+
+    // Snapshot built-in starter set for offline / fallback filtering.
+    var starterItems = [];
+    if (iconGrid) {
+      iconGrid.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (btn) {
+        var svg = btn.querySelector('svg');
+        starterItems.push({
+          id: btn.getAttribute('data-wpphoto-icon-id') || '',
+          set: 'lucide',
+          name: btn.getAttribute('data-wpphoto-icon-id') || '',
+          lic: btn.getAttribute('data-wpphoto-icon-lic') || 'ISC',
+          viewBox: (svg && svg.getAttribute('viewBox')) || '0 0 24 24',
+          svgHtml: svg ? svg.outerHTML : '',
+        });
+      });
+    }
+
+    var zhFallbackMap = {
+      '火箭': 'rocket',
+      '指南针': 'compass',
+      '图层': 'layers',
+      '羽毛': 'feather',
+      '相机': 'camera',
+      '安全': 'shield',
+      '盾': 'shield',
+      '地球': 'globe',
+      '星': 'sparkles',
+      '闪光': 'sparkles',
+    };
 
     var state = {
-      mode: 'icon',
+      mode: 'icon', // 'icon' | 'text' | 'image'
       shape: 'rounded',
       bgMode: 'solid',
       svgMarkup: hero ? hero.innerHTML : '',
+      viewBox: '0 0 24 24',
       textChar: textInput ? textInput.value : '文',
+      imageUrl: '',
     };
 
     function refreshPreview() {
@@ -314,6 +353,9 @@
         var ch = (state.textChar || '文').slice(0, 2);
         hero.textContent = ch;
         mini.textContent = ch.slice(0, 1);
+      } else if (state.mode === 'image' && state.imageUrl) {
+        hero.innerHTML = '<img src="' + escapeText(state.imageUrl) + '" alt="站点图标预览" width="72" height="72">';
+        mini.innerHTML = '<img src="' + escapeText(state.imageUrl) + '" alt="" width="14" height="14">';
       } else {
         hero.innerHTML = state.svgMarkup;
         mini.innerHTML = state.svgMarkup;
@@ -331,25 +373,260 @@
       }
     }
 
-    studio.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        studio.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (b) {
-          b.classList.remove('is-selected');
-          b.setAttribute('aria-selected', 'false');
+    function sanitizeSvgPreview(rawSvg, viewBox) {
+      if (!rawSvg || typeof rawSvg !== 'string') {
+        return '';
+      }
+      // Strip script / foreignObject / iframe / event attributes defensively on client side (server DOMDocument enforces full gate).
+      var cleaned = rawSvg
+        .replace(/<(script|foreignObject|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '')
+        .replace(/<(script|foreignObject|iframe|object|embed)\b[^>]*\/?>/gi, '')
+        .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/javascript\s*:/gi, '');
+      if (cleaned.indexOf('<svg') === -1) {
+        var vb = viewBox || '0 0 24 24';
+        cleaned = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + escapeText(vb) + '" width="22" height="22">' + cleaned + '</svg>';
+      }
+      return cleaned;
+    }
+
+    function bindIconGridButtons() {
+      if (!iconGrid) {
+        return;
+      }
+      iconGrid.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          iconGrid.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (b) {
+            b.classList.remove('is-selected');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('is-selected');
+          btn.setAttribute('aria-selected', 'true');
+          var iconId = btn.getAttribute('data-wpphoto-icon-id') || 'rocket';
+          var iconSet = btn.getAttribute('data-wpphoto-icon-set') || 'lucide';
+          var iconLic = btn.getAttribute('data-wpphoto-icon-lic') || 'ISC';
+          var svg = btn.querySelector('svg');
+          if (svg) {
+            state.mode = 'icon';
+            state.viewBox = svg.getAttribute('viewBox') || '0 0 24 24';
+            state.svgMarkup = svg.outerHTML
+              .replace(/width="[^"]*"/, 'width="48"')
+              .replace(/height="[^"]*"/, 'height="48"');
+            updateLicenseMeta(iconSet + ':' + iconId + ' · ' + iconLic + ' 可商用');
+            refreshPreview();
+          }
         });
-        btn.classList.add('is-selected');
-        btn.setAttribute('aria-selected', 'true');
-        var iconId = btn.getAttribute('data-wpphoto-icon-id') || 'rocket';
-        var iconLic = btn.getAttribute('data-wpphoto-icon-lic') || 'ISC';
-        var svg = btn.querySelector('svg');
-        if (svg) {
-          state.mode = 'icon';
-          state.svgMarkup = svg.outerHTML.replace(/width="\d+"/, 'width="48"').replace(/height="\d+"/, 'height="48"');
-          updateLicenseMeta('lucide:' + iconId + ' · ' + iconLic + ' 可商用');
-          refreshPreview();
+      });
+    }
+
+    function renderIconGrid(list) {
+      if (!iconGrid) {
+        return;
+      }
+      if (!Array.isArray(list) || list.length === 0) {
+        iconGrid.innerHTML = '<p class="description">未找到匹配的商用矢量图标，请更换关键词。</p>';
+        return;
+      }
+      iconGrid.innerHTML = list
+        .map(function (item, idx) {
+          var cls = 'wpphoto-picker-grid__item' + (idx === 0 ? ' is-selected' : '');
+          var safeSvg = sanitizeSvgPreview(item.svgHtml || item.body || '', item.viewBox || '0 0 24 24')
+            .replace(/width="[^"]*"/, 'width="22"')
+            .replace(/height="[^"]*"/, 'height="22"');
+          return (
+            '<button type="button" class="' + cls + '" data-wpphoto-icon-id="' + escapeText(item.name || item.id) +
+            '" data-wpphoto-icon-set="' + escapeText(item.set || 'lucide') +
+            '" data-wpphoto-icon-lic="' + escapeText(item.lic || 'MIT') +
+            '" aria-selected="' + (idx === 0 ? 'true' : 'false') + '">' +
+            safeSvg +
+            '<span>' + escapeText(item.name || item.id) + '</span>' +
+            '<span class="wpphoto-picker-grid__lic">' + escapeText(item.lic || 'MIT') + '</span>' +
+            '</button>'
+          );
+        })
+        .join('');
+      bindIconGridButtons();
+    }
+
+    function filterStarterIcons(rawQuery) {
+      var q = String(rawQuery || '').trim().toLowerCase();
+      if (!q) {
+        renderIconGrid(starterItems);
+        return starterItems.length;
+      }
+      var terms = [q];
+      Object.keys(zhFallbackMap).forEach(function (zh) {
+        if (q.indexOf(zh) !== -1) {
+          terms.push(zhFallbackMap[zh]);
         }
       });
-    });
+      var matched = starterItems.filter(function (it) {
+        var hay = (it.name + ' ' + it.lic).toLowerCase();
+        return terms.some(function (t) { return hay.indexOf(t) !== -1; });
+      });
+      renderIconGrid(matched.length > 0 ? matched : starterItems);
+      return matched.length;
+    }
+
+    function runIconSearch() {
+      var q = iconQuery ? iconQuery.value.trim() : '';
+      var remoteAllowed = !cfg.offlineMode && cfg.apiMotuicons !== false;
+
+      if (!remoteAllowed || !q) {
+        var localCount = filterStarterIcons(q);
+        if (iconSearchStatus) {
+          iconSearchStatus.textContent = !remoteAllowed
+            ? '离线或已关闭远程图标库：已筛选内置商用图标（匹配 ' + localCount + ' 枚）'
+            : '已恢复内置商用精选图标';
+        }
+        return;
+      }
+
+      if (iconSearchStatus) {
+        iconSearchStatus.textContent = '正在检索商用矢量图标库…';
+      }
+      if (iconSearchBtn) {
+        iconSearchBtn.disabled = true;
+      }
+
+      var endpoint = (cfg.motuIconsApi || 'https://api.motucloud.com/api/v1/search') +
+        '?q=' + encodeURIComponent(q) + '&palette=false&limit=16&include_svg=1';
+
+      var controller = typeof window.AbortController === 'function' ? new AbortController() : null;
+      var timer = controller ? window.setTimeout(function () { controller.abort(); }, 6000) : null;
+
+      window.fetch(endpoint, {
+        mode: 'cors',
+        credentials: 'omit',
+        signal: controller ? controller.signal : undefined,
+      })
+        .then(function (res) {
+          if (!res.ok) {
+            throw new Error('HTTP ' + res.status);
+          }
+          return res.json();
+        })
+        .then(function (data) {
+          var icons = (data && Array.isArray(data.icons) ? data.icons : [])
+            .filter(function (it) { return it && (it.svg || it.body); })
+            .map(function (it) {
+              var vb = it.viewBox || ('0 0 ' + (it.width || 24) + ' ' + (it.height || 24));
+              return {
+                id: it.id || it.name,
+                set: it.set || 'motuicons',
+                name: it.name || it.id,
+                lic: (it.license && (it.license.spdx || it.license.title)) || 'MIT',
+                viewBox: vb,
+                svgHtml: it.svg || ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '" width="22" height="22">' + it.body + '</svg>'),
+              };
+            });
+
+          if (icons.length > 0) {
+            renderIconGrid(icons);
+            if (iconSearchStatus) {
+              iconSearchStatus.textContent = '已加载 ' + icons.length + ' 枚可商用矢量图标（已自动过滤非商用协议）';
+            }
+          } else {
+            var fallbackCount = filterStarterIcons(q);
+            if (iconSearchStatus) {
+              iconSearchStatus.textContent = '未命中远程图标，已回退内置图标（匹配 ' + fallbackCount + ' 枚）';
+            }
+          }
+        })
+        .catch(function () {
+          var fallbackCount = filterStarterIcons(q);
+          if (iconSearchStatus) {
+            iconSearchStatus.textContent = '远程图标库暂不可达，已自动回退内置商用图标（匹配 ' + fallbackCount + ' 枚）';
+          }
+        })
+        .finally(function () {
+          if (timer) window.clearTimeout(timer);
+          if (iconSearchBtn) iconSearchBtn.disabled = false;
+        });
+    }
+
+    bindIconGridButtons();
+
+    if (iconSearchBtn) {
+      iconSearchBtn.addEventListener('click', runIconSearch);
+    }
+    if (iconQuery) {
+      iconQuery.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          runIconSearch();
+        }
+      });
+    }
+
+    if (uploadInput) {
+      uploadInput.addEventListener('change', function () {
+        var f = uploadInput.files && uploadInput.files[0];
+        if (!f) {
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var dataUrl = ev.target && typeof ev.target.result === 'string' ? ev.target.result : '';
+          if (!dataUrl) {
+            return;
+          }
+          state.mode = 'image';
+          state.imageUrl = dataUrl;
+          updateLicenseMeta('本地上传图片 · ' + f.name);
+          refreshPreview();
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+
+    // Pre-fill from Media Library row action `?attachment_id=`.
+    if (cfg.prefillAttachment) {
+      state.mode = 'image';
+      state.imageUrl = cfg.prefillAttachment;
+      updateLicenseMeta('媒体库已选附件');
+      refreshPreview();
+    }
+
+    if (cravatarBtn) {
+      cravatarBtn.addEventListener('click', function () {
+        var statusList = document.getElementById('wpphoto-cravatar-status-list');
+        var dds = statusList ? statusList.querySelectorAll('dd') : [];
+        var targetDd = dds.length > 1 ? dds[1] : null;
+        if (cfg.offlineMode || cfg.apiCravatarProbe === false) {
+          if (targetDd) {
+            targetDd.textContent = '当前已开启离线模式或已关闭按需检测。';
+          }
+          return;
+        }
+        var rawUrl = cravatarDomain ? cravatarDomain.value.trim() : (cfg.siteUrl || '');
+        var host = '';
+        try {
+          host = new URL(rawUrl).hostname;
+        } catch (e) {
+          host = rawUrl.replace(/^https?:\/\//i, '').split('/')[0];
+        }
+        if (!host) {
+          if (targetDd) targetDd.textContent = '请输入有效的站点域名。';
+          return;
+        }
+        cravatarBtn.disabled = true;
+        cravatarBtn.textContent = '检测中…';
+        var probeImg = new Image();
+        var done = function (ok) {
+          cravatarBtn.disabled = false;
+          cravatarBtn.textContent = '检测同步状态';
+          if (targetDd) {
+            targetDd.textContent = ok
+              ? '已响应：' + host + ' 镜像图标可正常读取'
+              : '暂未命中镜像缓存或网络受限（本地站点图标不受影响）';
+          }
+        };
+        probeImg.onload = function () { done(true); };
+        probeImg.onerror = function () { done(false); };
+        probeImg.src = 'https://cravatar.com/favicon/' + encodeURIComponent(host) + '?s=64&t=' + Date.now();
+      });
+    }
 
     if (textInput) {
       textInput.addEventListener('input', function () {
@@ -391,11 +668,20 @@
         var tmp = document.createElement('div');
         tmp.innerHTML = state.svgMarkup;
         var svgEl = tmp.querySelector('svg');
-        var body = svgEl ? svgEl.innerHTML : '';
+        var vb = (svgEl && svgEl.getAttribute('viewBox')) || state.viewBox || '0 0 24 24';
+        var vbParts = vb.split(/[\s,]+/).map(Number);
+        var vbW = vbParts[2] > 0 ? vbParts[2] : 24;
+        var vbH = vbParts[3] > 0 ? vbParts[3] : 24;
+        var scale = Math.min(288 / vbW, 288 / vbH);
+        var tx = Math.round((512 - vbW * scale) / 2);
+        var ty = Math.round((512 - vbH * scale) / 2);
+        var body = svgEl ? svgEl.innerHTML.replace(/currentColor/gi, fg) : '';
+        var strokeAttr = svgEl && svgEl.getAttribute('stroke') ? ' stroke="' + fg + '"' : '';
+        var fillAttr = svgEl && svgEl.getAttribute('fill') === 'none' ? ' fill="none"' : ' fill="' + fg + '"';
         inner =
-          '<g transform="translate(112,112) scale(12)" fill="none" stroke="' +
-          fg +
-          '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+          '<g transform="translate(' + tx + ',' + ty + ') scale(' + scale.toFixed(4) + ')"' +
+          fillAttr + strokeAttr +
+          ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
           body +
           '</g>';
       }
@@ -411,28 +697,49 @@
     function renderPngDataUrl(svgText) {
       return new Promise(function (resolve, reject) {
         var img = new Image();
-        var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
+        var blobUrl = '';
+        img.crossOrigin = 'anonymous';
         img.onload = function () {
           var canvas = document.createElement('canvas');
           canvas.width = 512;
           canvas.height = 512;
           var ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, 512, 512);
-          URL.revokeObjectURL(url);
+          if (state.mode === 'image') {
+            if (state.bgMode !== 'transparent') {
+              ctx.fillStyle = '#3858E9';
+              ctx.fillRect(0, 0, 512, 512);
+            }
+            var side = Math.min(img.naturalWidth || 512, img.naturalHeight || 512);
+            var sx = Math.max(0, Math.round(((img.naturalWidth || side) - side) / 2));
+            var sy = Math.max(0, Math.round(((img.naturalHeight || side) - side) / 2));
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, 512, 512);
+          } else {
+            ctx.drawImage(img, 0, 0, 512, 512);
+          }
+          if (blobUrl) {
+            URL.revokeObjectURL(blobUrl);
+          }
           resolve(canvas.toDataURL('image/png'));
         };
         img.onerror = function () {
-          URL.revokeObjectURL(url);
+          if (blobUrl) {
+            URL.revokeObjectURL(blobUrl);
+          }
           reject(new Error('无法生成 512px PNG'));
         };
-        img.src = url;
+        if (state.mode === 'image' && state.imageUrl) {
+          img.src = state.imageUrl;
+        } else {
+          var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+          blobUrl = URL.createObjectURL(blob);
+          img.src = blobUrl;
+        }
       });
     }
 
     if (applyBtn) {
       applyBtn.addEventListener('click', function () {
-        var svgText = buildCompositeSvg();
+        var svgText = state.mode === 'image' ? '' : buildCompositeSvg();
         applyBtn.disabled = true;
         applyBtn.textContent = '正在写入本站…';
         renderPngDataUrl(svgText)
@@ -466,6 +773,16 @@
 
     if (downloadBtn) {
       downloadBtn.addEventListener('click', function () {
+        if (state.mode === 'image') {
+          renderPngDataUrl('').then(function (pngDataUrl) {
+            var a = document.createElement('a');
+            a.href = pngDataUrl;
+            a.download = 'site-icon-512.png';
+            a.click();
+            if (feedback) feedback.textContent = '已下载 512px PNG 图标。';
+          });
+          return;
+        }
         var svgText = buildCompositeSvg();
         var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
         var url = URL.createObjectURL(blob);

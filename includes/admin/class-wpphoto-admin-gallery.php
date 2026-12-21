@@ -171,7 +171,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 				array(
 					'icon'   => 'cloud',
 					'text'   => '站点已启用 WENPAI_OFFLINE_MODE 离线模式',
-					'meta'   => '离线模式下不会向 photos.motucloud.com 发起外网检索；已入库媒体、上传前本地预处理、SVG 安全净化与图标工坊照常运行。',
+					'meta'   => '离线模式下不会向在线图库服务发起外网检索；已入库媒体、上传前本地预处理、SVG 安全净化与图标工坊照常运行。',
 					'action' => array(
 						'label'   => '前往站点图标工坊',
 						'href'    => WPPhoto_Admin::tab_url( 'favicon' ),
@@ -239,7 +239,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			Wenpai_Admin_UI::notice(
 				array(
 					'level'     => 'bad',
-					'text_html' => '暂时无法连接墨图图库服务（photos.motucloud.com 响应超时）。本站已入库媒体与图标工坊继续正常工作。<a href="' . esc_url( WPPhoto_Admin::tab_url( 'gallery' ) ) . '">重新检测连接</a>',
+					'text_html' => '暂时无法连接墨图图库服务，上游接口响应超时。本站已入库媒体与图标工坊继续正常工作。<a href="' . esc_url( WPPhoto_Admin::tab_url( 'gallery' ) ) . '">重新检测连接</a>',
 				)
 			);
 			echo '</div>';
@@ -329,10 +329,10 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 
 			$sub_parts = array();
 			if ( $wpcy_on ) {
-				$sub_parts[] = '已联动文派叶子（WPCY）站内工具箱';
+				$sub_parts[] = '已联动文派叶子站内工具箱';
 			}
 			if ( $wpsss_on ) {
-				$sub_parts[] = '已协同文派智储（WPSSS）对象存储';
+				$sub_parts[] = '已协同文派智储对象存储';
 			}
 			if ( empty( $sub_parts ) ) {
 				$sub_parts[] = '本地独立运行 · 支持 SVG 双闸安全净化与浏览器端本地压缩';

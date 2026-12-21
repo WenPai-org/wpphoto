@@ -3,12 +3,26 @@
 
 	var SLOW_MS = 1200;
 	var SLOW_LABEL = 'CyberCDN \u8fb9\u7f18\u52a0\u901f\u4e2d';
+	var ASPECT_RE = /^\d+\/\d+$/;
+	var HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+	function applyDataGeometry(wrapper) {
+		var aspect = wrapper.getAttribute('data-wpphoto-aspect') || '';
+		if (ASPECT_RE.test(aspect)) {
+			wrapper.style.aspectRatio = aspect;
+		}
+		var bg = wrapper.getAttribute('data-wpphoto-bg') || '';
+		if (HEX_RE.test(bg)) {
+			wrapper.style.setProperty('--wpphoto-bg', bg);
+		}
+	}
 
 	function bindReveal(wrapper) {
 		if (!wrapper || wrapper.getAttribute('data-wpphoto-bound') === '1') {
 			return;
 		}
 		wrapper.setAttribute('data-wpphoto-bound', '1');
+		applyDataGeometry(wrapper);
 
 		var img = wrapper.querySelector('img.wpphoto-cdn-hd');
 		var overlay = wrapper.querySelector('.wpphoto-cdn-overlay');

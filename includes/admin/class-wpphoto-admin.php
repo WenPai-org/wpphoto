@@ -45,8 +45,9 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 		 * @return void
 		 */
 		public static function register_hooks() {
+			add_action( 'init', array( __CLASS__, 'register_settings' ), 10 );
 			add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
-			add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+			add_action( 'admin_init', array( __CLASS__, 'register_plugin_links' ), 20 );
 			add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 			add_action( 'update_option_' . self::OPTION_KEY, array( __CLASS__, 'sync_core_options' ), 10, 2 );
 			add_action( 'add_option_' . self::OPTION_KEY, array( __CLASS__, 'sync_core_options_on_add' ), 10, 2 );
@@ -54,28 +55,64 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 		}
 
 		/**
+		 * Register standardized WordPress Plugins list (`plugins.php`) action links and row meta.
+		 *
+		 * @return void
+		 */
+		public static function register_plugin_links() {
+			if ( ! class_exists( 'Wenpai_Admin_Shell', false ) || ! defined( 'WPPHOTO_FILE' ) ) {
+				return;
+			}
+
+			$display = WPPhoto_WPCY_Bridge::display_meta();
+			Wenpai_Admin_Shell::register_plugin_links(
+				WPPHOTO_FILE,
+				array(
+					'slug'           => self::MENU_SLUG,
+					'menu_slug'      => self::MENU_SLUG,
+					'settings_url'   => self::tab_url( 'settings' ),
+					'settings_label' => '设置',
+					'extra_actions'  => array(
+						array(
+							'label' => '图库',
+							'url'   => self::tab_url( 'gallery' ),
+						),
+					),
+					'homepage_url'   => $display['help_url'],
+					'docs_url'       => $display['docs_url'],
+					'support_url'    => $display['feedback_url'],
+				)
+			);
+		}
+
+		/**
 		 * Register the submenu under Media (`upload.php?page=wpphoto`) or WenPai unified menu.
+		 *
+		 * Layer 1 display-names contract: left WP menu label is strictly 2-char pure Chinese `图库`.
 		 *
 		 * @return void
 		 */
 		public static function register_menu() {
-			$display = WPPhoto_WPCY_Bridge::display_meta();
+			$display      = WPPhoto_WPCY_Bridge::display_meta();
+			$menu_label   = '图库';
+			$menu_args    = array(
+				'slug'       => self::MENU_SLUG,
+				'label'      => $menu_label,
+				'title'      => $display['brand'],
+				'capability' => 'manage_options',
+				'parent'     => 'upload.php',
+				'render'     => array( __CLASS__, 'render_page' ),
+			);
+			$suite_parent = function_exists( 'apply_filters' )
+				? sanitize_key( (string) apply_filters( 'wenpai_admin_ui_suite_parent_slug', '', self::MENU_SLUG, $menu_args ) )
+				: '';
 
-			if ( class_exists( 'Wenpai_Admin_Menu', false ) ) {
-				self::$hook_suffix = (string) Wenpai_Admin_Menu::register(
-					array(
-						'slug'       => self::MENU_SLUG,
-						'label'      => $display['brand'],
-						'title'      => $display['brand'],
-						'capability' => 'manage_options',
-						'parent'     => 'upload.php',
-						'render'     => array( __CLASS__, 'render_page' ),
-					)
-				);
-			} else {
+			if ( '' !== $suite_parent && class_exists( 'Wenpai_Admin_Menu', false ) ) {
+				self::$hook_suffix = (string) Wenpai_Admin_Menu::register( $menu_args );
+			} elseif ( function_exists( 'add_media_page' ) ) {
 				self::$hook_suffix = (string) add_media_page(
 					$display['brand'],
-					$display['brand'],
+					$menu_label,
 					'manage_options',
 					self::MENU_SLUG,
 					array( __CLASS__, 'render_page' )
@@ -84,14 +121,16 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 
 			// Optional Tools menu shortcut when enabled in settings.
 			$opts = self::get_all_options();
-			if ( ! empty( $opts['shortcut_tools_menu'] ) ) {
-				add_management_page(
-					$display['brand'] . '工具箱',
-					$display['brand'] . '工具',
-					'manage_options',
-					self::MENU_SLUG . '-tools',
-					array( __CLASS__, 'redirect_tools_shortcut' )
-				);
+			if ( ! array_key_exists( 'shortcut_tools_menu', $opts ) || ! empty( $opts['shortcut_tools_menu'] ) ) {
+				if ( function_exists( 'add_management_page' ) ) {
+					add_management_page(
+						$display['brand'] . '工具箱',
+						'图库工具',
+						'manage_options',
+						self::MENU_SLUG . '-tools',
+						array( __CLASS__, 'redirect_tools_shortcut' )
+					);
+				}
 			}
 		}
 
@@ -126,7 +165,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			$webp_field     = array(
 				'type'    => 'toggle',
 				'layout'  => 'row',
-				'tab'     => 'settings',
+				'tab'     => array( 'simple', 'preupload' ),
 				'default' => $webp_supported,
 				'label'   => '上传前自动转为 WebP',
 				'tip'     => '在浏览器本地转码并校验 WebP 编码，自动跳过动图 GIF、矢量 SVG 与小于 15KB 的极小图。',
@@ -141,7 +180,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'type'         => 'radio',
 					'presentation' => 'seg',
 					'layout'       => 'row',
-					'tab'          => 'settings',
+					'tab'          => array( 'simple', 'gallery' ),
 					'default'      => 'preview_1920',
 					'label'        => '默认导入规格',
 					'tip'          => '推荐使用 1920px 超清 WebP：直走 CyberCDN 边缘缓存，体积较 4K 原图减少约 85% 且入库文件名统一规范为 motu- 前缀。',
@@ -154,7 +193,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'commercial_safe_only' => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'simple', 'gallery' ),
 					'default' => true,
 					'label'   => '默认仅展示可商用安全素材',
 					'tip'     => '检索墨图图库时自动排除含可识别人物肖像或商标的编辑类图片，保障企业站与文章配图商用合规。',
@@ -162,7 +201,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'cybercdn_reveal'      => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'simple', 'gallery' ),
 					'default' => true,
 					'label'   => '大图启用 CyberCDN 渐进式模糊加载',
 					'tip'     => '对文章内宽度不小于 420px 的导入大图启用方案 A 零偏移模糊显影与 180ms 快速退场；自动跳过小缩略图，零外部字体依赖。',
@@ -170,7 +209,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'include_attribution'  => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'simple', 'gallery' ),
 					'default' => true,
 					'label'   => '导入时自动写入署名与替代文本',
 					'tip'     => '同步填充附件标题、alt 文本与 CC BY 规范署名说明，入库后可直接插入古腾堡或经典编辑器。',
@@ -178,7 +217,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'reuse_existing'       => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'simple', 'gallery' ),
 					'default' => true,
 					'label'   => '自动复用媒体库已入库素材',
 					'tip'     => '按墨图素材编号去重：当站点重复选用同一作品时直接返回已有附件 ID，不重复拉取与占用磁盘空间。',
@@ -186,7 +225,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'motu_api_key'         => array(
 					'type'        => 'secret',
 					'layout'      => 'row',
-					'tab'         => 'settings',
+					'tab'         => array( 'gallery' ),
 					'mode'        => 'advanced',
 					'default'     => '',
 					'label'       => '墨图开发者密钥（可选）',
@@ -208,7 +247,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'preupload_max_edge'   => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'simple', 'preupload' ),
 					'default' => true,
 					'label'   => '限制最大边长并智能压缩',
 					'tip'     => '上传前在浏览器端将长边超出上限的大图等比缩放；遇到超过 25MP 的超大原图自动直传，不阻断发文。',
@@ -216,7 +255,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'preupload_strip_exif' => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'simple', 'preupload' ),
 					'default' => true,
 					'label'   => '清除拍摄 GPS 与 EXIF 元数据',
 					'tip'     => '通过本地 Canvas 重编码抹除经纬度与相机型号信息，图片全程在当前浏览器处理，不经过第三方服务器。',
@@ -224,7 +263,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'preupload_watermark'  => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'simple', 'preupload' ),
 					'default' => false,
 					'label'   => '上传前自动叠加防盗水印',
 					'tip'     => '开启后按高级设置中的文案与版位在本地实时绘制水印。',
@@ -232,8 +271,12 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'max_edge_px'          => array(
 					'type'        => 'number',
 					'layout'      => 'row',
-					'tab'         => 'settings',
+					'tab'         => array( 'preupload' ),
 					'mode'        => 'advanced',
+					'depends_on'  => array(
+						'field' => 'preupload_max_edge',
+						'value' => true,
+					),
 					'default'     => 2560,
 					'min'         => 640,
 					'max'         => 8192,
@@ -244,8 +287,12 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'quality_pct'          => array(
 					'type'        => 'number',
 					'layout'      => 'row',
-					'tab'         => 'settings',
+					'tab'         => array( 'preupload' ),
 					'mode'        => 'advanced',
+					'depends_on'  => array(
+						'field' => 'preupload_max_edge',
+						'value' => true,
+					),
 					'default'     => 82,
 					'min'         => 1,
 					'max'         => 100,
@@ -256,8 +303,12 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'watermark_text'       => array(
 					'type'        => 'text',
 					'layout'      => 'row',
-					'tab'         => 'settings',
+					'tab'         => array( 'preupload' ),
 					'mode'        => 'advanced',
+					'depends_on'  => array(
+						'field' => 'preupload_watermark',
+						'value' => true,
+					),
 					'default'     => '',
 					'label'       => '水印文字内容',
 					'placeholder' => '站点名称或版权声明',
@@ -267,8 +318,12 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'type'         => 'radio',
 					'presentation' => 'seg',
 					'layout'       => 'row',
-					'tab'          => 'settings',
+					'tab'          => array( 'preupload' ),
 					'mode'         => 'advanced',
+					'depends_on'   => array(
+						'field' => 'preupload_watermark',
+						'value' => true,
+					),
 					'default'      => 'corner',
 					'label'        => '水印版位',
 					'choices'      => array(
@@ -280,7 +335,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'skip_formats'         => array(
 					'type'    => 'multicheck',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'preupload' ),
 					'mode'    => 'advanced',
 					'default' => array( 'gif', 'svg' ),
 					'label'   => '跳过预处理格式',
@@ -294,55 +349,59 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'svg_upload_enabled'   => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'simple', 'security' ),
 					'default' => true,
 					'label'   => '允许受控上传 SVG 矢量图',
 					'tip'     => '前端预清洗配合后端 PHP DOMDocument 白名单二次净化，自动拦截 script、iframe、foreignObject 与 on* 事件属性。',
 				),
 				'svg_allowed_roles'    => array(
-					'type'    => 'multicheck',
-					'layout'  => 'row',
-					'tab'     => 'settings',
-					'default' => array( 'administrator' ),
-					'label'   => '允许上传 SVG 的角色',
-					'desc'    => '安全边界：默认仅管理员可用；访客与投稿者永久禁止上传 SVG。多站点模式下网络管理员可锁定此项。',
-					'choices' => array(
-						'administrator' => '管理员（Administrator）',
-						'editor'        => '编辑（Editor）',
-						'author'        => '作者（Author）',
+					'type'       => 'multicheck',
+					'layout'     => 'row',
+					'tab'        => array( 'simple', 'security' ),
+					'depends_on' => array(
+						'field' => 'svg_upload_enabled',
+						'value' => true,
+					),
+					'default'    => array( 'administrator' ),
+					'label'      => '允许上传 SVG 的角色',
+					'desc'       => '安全边界：默认仅管理员可用；访客与投稿者永久禁止上传 SVG。多站点模式下网络管理员可锁定此项。',
+					'choices'    => array(
+						'administrator' => '管理员',
+						'editor'        => '编辑',
+						'author'        => '作者',
 					),
 				),
 				'api_motuicons'        => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'gallery' ),
 					'mode'    => 'advanced',
 					'default' => true,
-					'label'   => '启用墨图商用图标库（api.motucloud.com）',
+					'label'   => '启用墨图商用图标库',
 					'tip'     => '仅在站点图标工坊主动检索时按需拉取宽松商用矢量图标；前台访问零运行时外链。',
 				),
 				'api_cravatar_probe'   => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'gallery' ),
 					'mode'    => 'advanced',
 					'default' => true,
 					'label'   => '允许手动触发 Cravatar 图标检测',
-					'tip'     => '仅在管理员点击检测按钮时发起一次只读请求至 cravatar.com，平时后台零静默轮询。',
+					'tip'     => '仅在管理员点击检测按钮时发起一次只读查询，平时后台零静默轮询。',
 				),
 				'shortcut_general'     => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'security' ),
 					'mode'    => 'advanced',
 					'default' => true,
 					'label'   => '常规设置站点图标旁显示入口',
-					'tip'     => '在「设置 → 常规」站点图标下方追加安静链接，并遵循 WPCY 白标品牌名。',
+					'tip'     => '在「设置 → 常规」站点图标下方追加安静链接，并遵循文派叶子白标品牌名。',
 				),
 				'shortcut_media_bar'   => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'security' ),
 					'mode'    => 'advanced',
 					'default' => true,
 					'label'   => '媒体上传页显示单行预处理状态条',
@@ -351,16 +410,16 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'shortcut_media_row'   => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'security' ),
 					'mode'    => 'advanced',
 					'default' => true,
 					'label'   => '媒体库列表追加快捷操作项',
-					'tip'     => '为图片附件追加「设为站点图标」与「优化处理」行操作链接。',
+					'tip'     => '为图片附件追加「设为站点图标」行操作链接。',
 				),
 				'shortcut_tools_menu'  => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'security' ),
 					'mode'    => 'advanced',
 					'default' => true,
 					'label'   => '在「工具」菜单挂载离线工具箱',
@@ -369,7 +428,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'shortcut_admin_bar'   => array(
 					'type'    => 'toggle',
 					'layout'  => 'row',
-					'tab'     => 'settings',
+					'tab'     => array( 'security' ),
 					'mode'    => 'advanced',
 					'default' => false,
 					'label'   => '顶部工具栏显示快捷菜单',
@@ -388,6 +447,11 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					),
 				)
 			);
+
+			// If register_settings() was invoked lazily during/after admin_init, ensure WP Settings API registers the group immediately.
+			if ( function_exists( 'did_action' ) && did_action( 'admin_init' ) && method_exists( self::$settings, 'register_setting' ) ) {
+				self::$settings->register_setting();
+			}
 
 			return self::$settings;
 		}
@@ -536,40 +600,50 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			wp_enqueue_style(
 				'wpphoto-admin',
 				$url . '/assets/css/wpphoto-admin.css',
-				array(),
+				array( 'wenpai-admin-ui' ),
 				$ver
 			);
 
 			wp_enqueue_script(
 				'wpphoto-admin',
 				$url . '/assets/js/wpphoto-admin.js',
-				array(),
+				array( 'wenpai-admin-ui' ),
 				$ver,
 				true
 			);
 
 			$gallery = WPPhoto_Motu_Client::get_settings();
+			$opts    = self::get_all_options();
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only attachment prefill id.
+			$prefill_att_id  = isset( $_GET['attachment_id'] ) ? absint( $_GET['attachment_id'] ) : 0;
+			$prefill_att_url = '';
+			if ( $prefill_att_id > 0 && function_exists( 'wp_get_attachment_url' ) && wp_attachment_is_image( $prefill_att_id ) ) {
+				$prefill_att_url = (string) wp_get_attachment_url( $prefill_att_id );
+			}
 			wp_localize_script(
 				'wpphoto-admin',
 				'wpphotoAdminConfig',
 				array(
-					'restBase'       => esc_url_raw( rest_url( 'wpphoto/v1' ) ),
-					'restNonce'      => wp_create_nonce( 'wp_rest' ),
-					'ajaxUrl'        => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
-					'testConnAction' => self::AJAX_TEST_CONN,
-					'testConnNonce'  => wp_create_nonce( self::AJAX_TEST_CONN ),
-					'offlineMode'    => WPPhoto_Motu_Client::is_offline_mode(),
-					'defaultVariant' => (string) $gallery['default_variant'],
-					'commercialSafe' => ! empty( $gallery['commercial_safe_only'] ),
-					'siteName'       => (string) get_bloginfo( 'name' ),
-					'siteUrl'        => esc_url_raw( home_url( '/' ) ),
-					'mediaEditBase'  => esc_url_raw( admin_url( 'post.php?action=edit&post=' ) ),
-					'motuIconsApi'   => 'https://api.motucloud.com/v1/icons',
-					'motuBaseUrl'    => WPPhoto_Motu_Client::base_url(),
-					'pillDailyHtml'  => class_exists( 'Wenpai_Admin_UI', false )
+					'restBase'           => esc_url_raw( rest_url( 'wpphoto/v1' ) ),
+					'restNonce'          => wp_create_nonce( 'wp_rest' ),
+					'ajaxUrl'            => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
+					'testConnAction'     => self::AJAX_TEST_CONN,
+					'testConnNonce'      => wp_create_nonce( self::AJAX_TEST_CONN ),
+					'offlineMode'        => WPPhoto_Motu_Client::is_offline_mode(),
+					'defaultVariant'     => (string) $gallery['default_variant'],
+					'commercialSafe'     => ! empty( $gallery['commercial_safe_only'] ),
+					'apiMotuicons'       => ! array_key_exists( 'api_motuicons', $opts ) || ! empty( $opts['api_motuicons'] ),
+					'apiCravatarProbe'   => ! array_key_exists( 'api_cravatar_probe', $opts ) || ! empty( $opts['api_cravatar_probe'] ),
+					'siteName'           => (string) get_bloginfo( 'name' ),
+					'siteUrl'            => esc_url_raw( home_url( '/' ) ),
+					'mediaEditBase'      => esc_url_raw( admin_url( 'post.php?action=edit&post=' ) ),
+					'motuIconsApi'       => 'https://api.motucloud.com/api/v1/search',
+					'motuBaseUrl'        => WPPhoto_Motu_Client::base_url(),
+					'prefillAttachment'  => $prefill_att_url,
+					'pillDailyHtml'      => class_exists( 'Wenpai_Admin_UI', false )
 						? Wenpai_Admin_UI::pill_html( array( 'text' => '今日一图', 'state' => 'ok' ) )
 						: '',
-					'pillSizeHtml'   => class_exists( 'Wenpai_Admin_UI', false )
+					'pillSizeHtml'       => class_exists( 'Wenpai_Admin_UI', false )
 						? Wenpai_Admin_UI::pill_html( array( 'text' => '1920px', 'state' => 'mute' ) )
 						: '',
 				)
@@ -596,9 +670,13 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 		 * @return string
 		 */
 		public static function tab_url( $tab, array $extra = array() ) {
-			$base = class_exists( 'Wenpai_Admin_Menu', false )
-				? Wenpai_Admin_Menu::url( self::MENU_SLUG )
-				: admin_url( 'upload.php?page=' . self::MENU_SLUG );
+			if ( class_exists( 'Wenpai_Admin_Menu', false ) && Wenpai_Admin_Menu::is_top_level( self::MENU_SLUG ) ) {
+				$base = Wenpai_Admin_Menu::url( self::MENU_SLUG );
+			} elseif ( isset( $GLOBALS['_parent_pages'][ self::MENU_SLUG ] ) && class_exists( 'Wenpai_Admin_Menu', false ) ) {
+				$base = Wenpai_Admin_Menu::plugin_url( self::MENU_SLUG );
+			} else {
+				$base = admin_url( 'upload.php?page=' . self::MENU_SLUG );
+			}
 
 			$args = array();
 			if ( 'gallery' !== $tab ) {
@@ -656,7 +734,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'feedback_url'       => $display['feedback_url'],
 				'feedback_label'     => '反馈',
 				'feedback_icon_html' => $ico( 'feedback' ),
-				'version'            => $display['brand'] . ' ' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ),
+				'version'            => $display['plugin_name'] . ' ' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ),
 				'links'              => array(
 					array( 'label' => '使用文档', 'url' => $display['docs_url'] ),
 					array( 'label' => '墨图图库', 'url' => WPPhoto_Motu_Client::base_url() ),

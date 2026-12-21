@@ -18,9 +18,12 @@ define( 'WPPHOTO_TESTING', true );
 
 require_once dirname( __DIR__ ) . '/includes/api.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-svg-sanitizer.php';
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-svg-upload.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-motu-client.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-media-importer.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-cybercdn-reveal.php';
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-preupload.php';
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-editor-picker.php';
 
 $passed = 0;
 $failed = 0;
@@ -286,13 +289,15 @@ wpphoto_smoke_assert(
 	'build_picker_config returns live embed picker, SDK, and catalog-index URLs'
 );
 
-// 12. CyberCDN Scheme A progressive reveal renderer & self-hosted SVG assets.
+// 12. CyberCDN Scheme A progressive reveal renderer & self-hosted SVG assets (moved to assets/frontend/, zero inline style=).
 wpphoto_smoke_assert(
 	file_exists( dirname( __DIR__ ) . '/assets/brand/cybercdn-wordmark.svg' )
 		&& file_exists( dirname( __DIR__ ) . '/assets/brand/cybercdn-wordmark-dark.svg' )
-		&& file_exists( dirname( __DIR__ ) . '/assets/css/cybercdn-reveal.css' )
-		&& file_exists( dirname( __DIR__ ) . '/assets/js/cybercdn-reveal.js' ),
-	'Self-hosted CyberCDN Scheme A SVGs, CSS, and JS assets exist in plugin package'
+		&& file_exists( dirname( __DIR__ ) . '/assets/frontend/cybercdn-reveal.css' )
+		&& file_exists( dirname( __DIR__ ) . '/assets/frontend/cybercdn-reveal.js' )
+		&& ! file_exists( dirname( __DIR__ ) . '/assets/css/cybercdn-reveal.css' )
+		&& ! file_exists( dirname( __DIR__ ) . '/assets/js/cybercdn-reveal.js' ),
+	'Self-hosted CyberCDN Scheme A SVGs and frontend CSS/JS assets exist under assets/frontend/'
 );
 $raw_big_img = '<img src="https://example.test/hero.webp" alt="Hero" class="wp-image-42" width="1920" height="1080" />';
 $wrapped_big = WPPhoto_CyberCDN_Reveal::wrap_image_html(
@@ -308,8 +313,10 @@ wpphoto_smoke_assert(
 	false !== strpos( $wrapped_big, 'wpphoto-cdn-reveal' )
 		&& false !== strpos( $wrapped_big, 'wpphoto-cdn-hd' )
 		&& false !== strpos( $wrapped_big, 'cybercdn-wordmark.svg' )
-		&& false !== strpos( $wrapped_big, 'aspect-ratio:1920/1080' ),
-	'CyberCDN reveal wraps >=420px image with Scheme A overlay, blur, and aspect-ratio lock'
+		&& false !== strpos( $wrapped_big, 'data-wpphoto-aspect="1920/1080"' )
+		&& false !== strpos( $wrapped_big, 'data-wpphoto-bg="#1E293B"' )
+		&& false === strpos( $wrapped_big, 'style="' ),
+	'CyberCDN reveal wraps >=420px image with data-wpphoto-aspect/bg attributes and ZERO inline style='
 );
 $raw_small_img = '<img src="https://example.test/avatar.webp" width="120" height="120" />';
 wpphoto_smoke_assert(
@@ -352,40 +359,301 @@ wpphoto_smoke_assert(
 wpphoto_smoke_assert(
 	file_exists( dirname( __DIR__ ) . '/assets/css/wpphoto-admin.css' )
 		&& file_exists( dirname( __DIR__ ) . '/assets/js/wpphoto-admin.js' )
+		&& file_exists( dirname( __DIR__ ) . '/assets/js/wpphoto-preupload.js' )
+		&& file_exists( dirname( __DIR__ ) . '/assets/js/wpphoto-editor-picker.js' )
+		&& file_exists( dirname( __DIR__ ) . '/assets/css/wpphoto-editor-picker.css' )
 		&& '0.15.0' === trim( (string) file_get_contents( dirname( __DIR__ ) . '/lib/wenpai-admin-ui/VERSION' ) ),
-	'Admin CSS/JS assets exist and vendored wenpai-admin-ui kit is upgraded to 0.15.0'
+	'Admin, pre-upload, and editor picker assets exist and vendored kit is 0.15.0'
 );
 
-// Render all 5 Tier A admin screens in CLI using kit wp-stubs to guarantee zero fatal/notice errors.
+// 14. Plugin header 5-layer naming compliance (`plugins.php` Layer 3).
+$plugin_header = (string) file_get_contents( dirname( __DIR__ ) . '/wpphoto.php' );
+wpphoto_smoke_assert(
+	false !== strpos( $plugin_header, 'Plugin Name: 文派图库（WPPhoto）' )
+		&& false !== strpos( $plugin_header, 'Author: 文派开源' )
+		&& false !== strpos( $plugin_header, 'Author URI: https://wpcy.com' )
+		&& false !== strpos( $plugin_header, 'Update URI: https://updates.wenpai.net' )
+		&& false !== strpos( $plugin_header, 'Text Domain: wpphoto' ),
+	'wpphoto.php header matches 5-layer display-names standard (Layer 3)'
+);
+
+// 15. SVG dual-gate upload role gating & prefilter sanitization (`WPPhoto_SVG_Upload`).
+$guest_user       = (object) array( 'ID' => 0, 'roles' => array() );
+$subscriber_user  = (object) array( 'ID' => 2, 'roles' => array( 'subscriber' ) );
+$contributor_user = (object) array( 'ID' => 3, 'roles' => array( 'contributor' ) );
+$author_user      = (object) array( 'ID' => 4, 'roles' => array( 'author' ) );
+$admin_user       = (object) array( 'ID' => 1, 'roles' => array( 'administrator' ) );
+$svg_opts_default = array( 'svg_upload_enabled' => true, 'svg_allowed_roles' => array( 'administrator' ) );
+$svg_opts_corrupt = array( 'svg_upload_enabled' => true, 'svg_allowed_roles' => array( 'subscriber', 'contributor', 'administrator' ) );
+$svg_opts_off     = array( 'svg_upload_enabled' => false, 'svg_allowed_roles' => array( 'administrator' ) );
+
+wpphoto_smoke_assert(
+	false === WPPhoto_SVG_Upload::user_can_upload_svg( $guest_user, $svg_opts_default )
+		&& false === WPPhoto_SVG_Upload::user_can_upload_svg( $subscriber_user, $svg_opts_corrupt )
+		&& false === WPPhoto_SVG_Upload::user_can_upload_svg( $contributor_user, $svg_opts_corrupt )
+		&& false === WPPhoto_SVG_Upload::user_can_upload_svg( $author_user, $svg_opts_default )
+		&& false === WPPhoto_SVG_Upload::user_can_upload_svg( $admin_user, $svg_opts_off )
+		&& true === WPPhoto_SVG_Upload::user_can_upload_svg( $admin_user, $svg_opts_default ),
+	'WPPhoto_SVG_Upload enforces strict role gate (blocks guest/subscriber/contributor/unauthorized/disabled, allows admin)'
+);
+
+$tmp_svg = tempnam( sys_get_temp_dir(), 'wpphoto_svg_' );
+file_put_contents( $tmp_svg, '<svg xmlns="http://www.w3.org/2000/svg" onload="evil()"><script>alert(1)</script><circle cx="12" cy="12" r="8"/></svg>' );
+$denied_upload = WPPhoto_SVG_Upload::filter_upload_prefilter(
+	array( 'name' => 'icon.svg', 'type' => 'image/svg+xml', 'tmp_name' => $tmp_svg, 'size' => 100 ),
+	$contributor_user,
+	$svg_opts_default
+);
+wpphoto_smoke_assert(
+	! empty( $denied_upload['error'] ),
+	'SVG upload prefilter rejects unauthorized contributor with Chinese error message'
+);
+$sanitized_upload = WPPhoto_SVG_Upload::filter_upload_prefilter(
+	array( 'name' => 'icon.svg', 'type' => 'image/svg+xml', 'tmp_name' => $tmp_svg, 'size' => 100 ),
+	$admin_user,
+	$svg_opts_default
+);
+$disk_svg = (string) file_get_contents( $tmp_svg );
+wpphoto_smoke_assert(
+	empty( $sanitized_upload['error'] )
+		&& false === stripos( $disk_svg, '<script' )
+		&& false === stripos( $disk_svg, 'onload' )
+		&& false !== strpos( $disk_svg, '<circle' ),
+	'SVG upload prefilter sanitizes temp SVG in-place for authorized administrator'
+);
+file_put_contents( $tmp_svg, '<html><body>not an svg</body></html>' );
+$invalid_upload = WPPhoto_SVG_Upload::filter_upload_prefilter(
+	array( 'name' => 'fake.svg', 'type' => 'image/svg+xml', 'tmp_name' => $tmp_svg, 'size' => 40 ),
+	$admin_user,
+	$svg_opts_default
+);
+wpphoto_smoke_assert(
+	! empty( $invalid_upload['error'] ),
+	'SVG upload prefilter rejects non-SVG payload cleanly'
+);
+@unlink( $tmp_svg );
+
+// 16. Pre-upload & Editor Picker config builders.
+$pre_cfg = WPPhoto_Preupload::build_client_config(
+	array(
+		'preupload_webp'       => false,
+		'preupload_max_edge'   => true,
+		'max_edge_px'          => 1920,
+		'quality_pct'          => 85,
+		'preupload_strip_exif' => true,
+		'preupload_watermark'  => true,
+		'watermark_text'       => '文派测试',
+		'watermark_mode'       => 'tile',
+		'skip_formats'         => array( 'gif', 'svg', 'png' ),
+	)
+);
+wpphoto_smoke_assert(
+	true === $pre_cfg['enabled']
+		&& 1920 === $pre_cfg['maxEdgePx']
+		&& 85 === $pre_cfg['qualityPct']
+		&& 'tile' === $pre_cfg['watermarkMode']
+		&& 15360 === $pre_cfg['minBytes']
+		&& 25000000 === $pre_cfg['maxPixels'],
+	'WPPhoto_Preupload::build_client_config normalizes limits, watermark, and skip rules'
+);
+$ed_cfg = WPPhoto_Editor_Picker::build_config();
+wpphoto_smoke_assert(
+	'从文派图库选图' === $ed_cfg['buttonLabel']
+		&& false !== strpos( $ed_cfg['pickerUrl'], '/embed/picker?' ),
+	'WPPhoto_Editor_Picker::build_config exposes live picker URL and pure Chinese label'
+);
+
+// Render all Tier A admin screens & test register_plugin_links, depends_on, and per-section save safety using kit wp-stubs.
 $kit_stubs = '/Users/feibisi-studio/Projects/wenpai-admin-ui/tests/wp-stubs.php';
 if ( is_file( $kit_stubs ) ) {
+	if ( ! defined( 'WPPHOTO_FILE' ) ) {
+		define( 'WPPHOTO_FILE', dirname( __DIR__ ) . '/wpphoto.php' );
+	}
+	if ( ! defined( 'WPPHOTO_VERSION' ) ) {
+		define( 'WPPHOTO_VERSION', '0.3.0-alpha' );
+	}
 	require_once $kit_stubs;
 	foreach ( array( 'icons', 'menu', 'ui', 'action', 'settings', 'tools', 'shell' ) as $wpphoto_kit_part ) {
 		require_once dirname( __DIR__ ) . '/lib/wenpai-admin-ui/php/class-wenpai-admin-' . $wpphoto_kit_part . '.php';
 	}
 
+	// Verify Shell args: 4 tabs, bare icons, Layer 2 brand, Layer 4 footer pure English short name.
 	$shell_args = WPPhoto_Admin::shell_args( 'gallery' );
 	$tab_labels = array_column( $shell_args['tabs'], 'label' );
 	wpphoto_smoke_assert(
 		array( '图库', '图标', '设置', '工具' ) === $tab_labels
 			&& 'bare' === $shell_args['row_icon_style']
-			&& '文派图库' === $shell_args['name'],
-		'Shell args match approved Scheme A 4-tab structure (图库/图标/设置/工具) with bare icons'
+			&& '文派图库' === $shell_args['name']
+			&& 'WPPhoto 0.3.0-alpha' === $shell_args['version'],
+		'Shell args match 4-tab Scheme A + Layer 2 brand (文派图库) + Layer 4 footer (WPPhoto 0.3.0-alpha)'
 	);
 
-	foreach ( array( 'gallery', 'favicon', 'settings', 'toolbox', 'help' ) as $wpphoto_tab ) {
-		$_GET['tab'] = $wpphoto_tab;
+	// Verify register_plugin_links() registers action links (`设置`, `图库`) and row meta (`插件主页`, `使用文档`, `问题反馈`).
+	if ( ! function_exists( 'plugin_basename' ) ) {
+		function plugin_basename( $file ) {
+			return basename( dirname( $file ) ) . '/' . basename( $file );
+		}
+	}
+	if ( ! function_exists( 'add_filter' ) ) {
+		$GLOBALS['wpphoto_test_filters'] = array();
+		function add_filter( $tag, $callback, $priority = 10, $accepted_args = 1 ) {
+			unset( $priority, $accepted_args );
+			$GLOBALS['wpphoto_test_filters'][ $tag ][] = $callback;
+			return true;
+		}
+		function apply_filters( $tag, $value ) {
+			$args = func_get_args();
+			array_shift( $args );
+			if ( empty( $GLOBALS['wpphoto_test_filters'][ $tag ] ) ) {
+				return $value;
+			}
+			foreach ( $GLOBALS['wpphoto_test_filters'][ $tag ] as $cb ) {
+				$args[0] = call_user_func_array( $cb, $args );
+			}
+			return $args[0];
+		}
+	}
+	WPPhoto_Admin::register_plugin_links();
+	$basename     = plugin_basename( WPPHOTO_FILE );
+	$action_links = apply_filters( 'plugin_action_links_' . $basename, array( '<a href="#">停用</a>' ) );
+	$row_meta     = apply_filters( 'plugin_row_meta', array(), $basename );
+	$act_joined   = implode( ' ', $action_links );
+	$meta_joined  = implode( ' ', $row_meta );
+	wpphoto_smoke_assert(
+		false !== strpos( $act_joined, '>设置<' )
+			&& false !== strpos( $act_joined, '>图库<' )
+			&& false !== strpos( $meta_joined, '>插件主页<' )
+			&& false !== strpos( $meta_joined, '>使用文档<' )
+			&& false !== strpos( $meta_joined, '>问题反馈<' ),
+		'Wenpai_Admin_Shell::register_plugin_links registers 设置/图库 actions and 插件主页/使用文档/问题反馈 meta'
+	);
+
+	// Verify media_row_actions (`设为站点图标`) and opt-in admin_bar_menu (`shortcut_admin_bar`).
+	$img_post    = (object) array( 'ID' => 77, 'post_mime_type' => 'image/png' );
+	$row_actions = WPPhoto_WPCY_Bridge::filter_media_row_actions( array(), $img_post );
+	wpphoto_smoke_assert(
+		isset( $row_actions['wpphoto_set_favicon'] )
+			&& false !== strpos( $row_actions['wpphoto_set_favicon'], 'attachment_id=77' )
+			&& false !== strpos( $row_actions['wpphoto_set_favicon'], '设为站点图标' ),
+		'media_row_actions adds quiet 设为站点图标 link for image attachments'
+	);
+
+	// Render all 5 tabs + Advanced sections and verify 5-layer naming, depends_on, and zero inline style=.
+	$render_cases = array(
+		array( 'tab' => 'gallery', 'mode' => '', 'section' => '' ),
+		array( 'tab' => 'favicon', 'mode' => '', 'section' => '' ),
+		array( 'tab' => 'settings', 'mode' => 'simple', 'section' => '' ),
+		array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'gallery' ),
+		array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'preupload' ),
+		array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'security' ),
+		array( 'tab' => 'toolbox', 'mode' => '', 'section' => '' ),
+		array( 'tab' => 'help', 'mode' => '', 'section' => '' ),
+	);
+	foreach ( $render_cases as $rc ) {
+		$_GET['tab'] = $rc['tab'];
+		if ( '' !== $rc['mode'] ) {
+			$_GET['mode'] = $rc['mode'];
+		} else {
+			unset( $_GET['mode'] );
+		}
+		if ( '' !== $rc['section'] ) {
+			$_GET['section'] = $rc['section'];
+		} else {
+			unset( $_GET['section'] );
+		}
 		ob_start();
 		WPPhoto_Admin::render_page();
 		$rendered = (string) ob_get_clean();
+		$label    = $rc['tab'] . ( '' !== $rc['mode'] ? ':' . $rc['mode'] : '' ) . ( '' !== $rc['section'] ? '/' . $rc['section'] : '' );
+		// Exclude affiliated_plugins catalog card (Layer 3 allows parenthetical English there).
+		$prose_part = $rendered;
+		$aff_pos    = strpos( $prose_part, '文派生态协同插件' );
+		if ( false !== $aff_pos ) {
+			$prose_part = substr( $prose_part, 0, $aff_pos );
+		}
 		wpphoto_smoke_assert(
 			false !== strpos( $rendered, 'wenpai-app' )
 				&& false !== strpos( $rendered, '文派图库' )
-				&& false === strpos( $rendered, 'style="' ),
-			"Tier A admin tab '{$wpphoto_tab}' renders cleanly with zero inline style="
+				&& false !== strpos( $rendered, 'WPPhoto 0.3.0-alpha' )
+				&& false === strpos( $rendered, 'style="' )
+				&& false === strpos( $prose_part, '（WPCY' )
+				&& false === strpos( $prose_part, '（WPSSS' )
+				&& false === strpos( $prose_part, '（WPPhoto' ),
+			"Tier A admin view '{$label}' renders cleanly with zero inline style= and zero parenthetical English in prose"
 		);
+		if ( 'settings' === $rc['tab'] && 'advanced' === $rc['mode'] && 'preupload' === $rc['section'] ) {
+			wpphoto_smoke_assert(
+				false !== strpos( $rendered, 'data-wenpai-depends-on="wpphoto_settings[preupload_max_edge]"' )
+					&& false !== strpos( $rendered, 'data-wenpai-depends-on="wpphoto_settings[preupload_watermark]"' )
+					&& false !== strpos( $rendered, 'data-wenpai-depends-on="wpphoto_settings[svg_upload_enabled]"' )
+					&& false !== strpos( $rendered, 'data-wenpai-groups' ),
+				'Advanced settings renders real depends_on attributes and ?section= group panels'
+			);
+		}
+		if ( 'help' === $rc['tab'] ) {
+			$help_body = $prose_part;
+			$foot_pos  = strpos( $help_body, '<footer' );
+			if ( false !== $foot_pos ) {
+				$help_body = substr( $help_body, 0, $foot_pos );
+			}
+			wpphoto_smoke_assert(
+				false !== strpos( $help_body, '当前版本' )
+					&& false !== strpos( $help_body, '>0.3.0-alpha<' )
+					&& false === strpos( $help_body, 'photos.motucloud.com' ),
+				'Help page shows bare 当前版本 0.3.0-alpha and avoids hardcoded photos.motucloud.com in prose'
+			);
+		}
 	}
-	unset( $_GET['tab'] );
+	unset( $_GET['tab'], $_GET['mode'], $_GET['section'] );
+
+	// Verify per-section save safety: saving `gallery` section MUST NOT reset `preupload` or `security` values!
+	$settings_inst = WPPhoto_Admin::register_settings();
+	update_option(
+		WPPhoto_Admin::OPTION_KEY,
+		array(
+			'default_variant'      => 'preview_1920',
+			'commercial_safe_only' => true,
+			'cybercdn_reveal'      => true,
+			'include_attribution'  => true,
+			'reuse_existing'       => true,
+			'preupload_max_edge'   => true,
+			'max_edge_px'          => 1920,
+			'quality_pct'          => 75,
+			'preupload_watermark'  => true,
+			'watermark_text'       => '自定义水印',
+			'watermark_mode'       => 'tile',
+			'svg_upload_enabled'   => true,
+			'svg_allowed_roles'    => array( 'administrator', 'editor' ),
+			'shortcut_admin_bar'   => true,
+		)
+	);
+	$tab_html  = $settings_inst->tab_input_html( 'gallery' );
+	$tab_nonce = '';
+	if ( preg_match( '/name="[^"]*\[__wenpai_tab_nonce\]"\s+value="([^"]+)"/', $tab_html, $nm ) ) {
+		$tab_nonce = $nm[1];
+	}
+	$saved_gal = $settings_inst->sanitize(
+		array(
+			Wenpai_Admin_Settings::TAB_KEY       => 'gallery',
+			Wenpai_Admin_Settings::TAB_NONCE_KEY => $tab_nonce,
+			'default_variant'                    => 'preview_1280',
+			'commercial_safe_only'               => '1',
+			'cybercdn_reveal'                    => '1',
+			'include_attribution'                => '1',
+			'reuse_existing'                     => '1',
+			'api_motuicons'                      => '1',
+			'api_cravatar_probe'                 => '1',
+		)
+	);
+	wpphoto_smoke_assert(
+		'preview_1280' === $saved_gal['default_variant']
+			&& 1920 === (int) $saved_gal['max_edge_px']
+			&& 75 === (int) $saved_gal['quality_pct']
+			&& '自定义水印' === $saved_gal['watermark_text']
+			&& true === (bool) $saved_gal['shortcut_admin_bar']
+			&& array( 'administrator', 'editor' ) === $saved_gal['svg_allowed_roles'],
+		'Saving advanced ?section=gallery preserves all preupload and security settings without resetting to defaults'
+	);
 }
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
