@@ -330,5 +330,63 @@ wpphoto_smoke_assert(
 	'CyberCDN reveal switches to dark wordmark and zero-vignette class on light surfaces'
 );
 
+// 13. Tier A Admin (Scheme A: 4 tabs 图库/图标/设置/工具 + 帮助) & naming parity.
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-wpcy-bridge.php';
+require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin.php';
+require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-gallery.php';
+require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-favicon.php';
+require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-settings.php';
+require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-toolbox.php';
+
+$display = WPPhoto_WPCY_Bridge::display_meta();
+wpphoto_smoke_assert(
+	'文派图库' === $display['brand'] && 'WPPhoto' === $display['plugin_name'],
+	'WPCY bridge display_meta defaults to brand=文派图库 and plugin_name=WPPhoto'
+);
+wpphoto_smoke_assert(
+	true === WPPhoto_Admin::validate_motu_api_key( '' )
+		&& true === WPPhoto_Admin::validate_motu_api_key( 'mp_live_1234567890abcdef' )
+		&& is_string( WPPhoto_Admin::validate_motu_api_key( 'bad_key_123456' ) ),
+	'validate_motu_api_key accepts empty or valid mp_live_ keys and rejects invalid prefixes'
+);
+wpphoto_smoke_assert(
+	file_exists( dirname( __DIR__ ) . '/assets/css/wpphoto-admin.css' )
+		&& file_exists( dirname( __DIR__ ) . '/assets/js/wpphoto-admin.js' )
+		&& '0.15.0' === trim( (string) file_get_contents( dirname( __DIR__ ) . '/lib/wenpai-admin-ui/VERSION' ) ),
+	'Admin CSS/JS assets exist and vendored wenpai-admin-ui kit is upgraded to 0.15.0'
+);
+
+// Render all 5 Tier A admin screens in CLI using kit wp-stubs to guarantee zero fatal/notice errors.
+$kit_stubs = '/Users/feibisi-studio/Projects/wenpai-admin-ui/tests/wp-stubs.php';
+if ( is_file( $kit_stubs ) ) {
+	require_once $kit_stubs;
+	foreach ( array( 'icons', 'menu', 'ui', 'action', 'settings', 'tools', 'shell' ) as $wpphoto_kit_part ) {
+		require_once dirname( __DIR__ ) . '/lib/wenpai-admin-ui/php/class-wenpai-admin-' . $wpphoto_kit_part . '.php';
+	}
+
+	$shell_args = WPPhoto_Admin::shell_args( 'gallery' );
+	$tab_labels = array_column( $shell_args['tabs'], 'label' );
+	wpphoto_smoke_assert(
+		array( '图库', '图标', '设置', '工具' ) === $tab_labels
+			&& 'bare' === $shell_args['row_icon_style']
+			&& '文派图库' === $shell_args['name'],
+		'Shell args match approved Scheme A 4-tab structure (图库/图标/设置/工具) with bare icons'
+	);
+
+	foreach ( array( 'gallery', 'favicon', 'settings', 'toolbox', 'help' ) as $wpphoto_tab ) {
+		$_GET['tab'] = $wpphoto_tab;
+		ob_start();
+		WPPhoto_Admin::render_page();
+		$rendered = (string) ob_get_clean();
+		wpphoto_smoke_assert(
+			false !== strpos( $rendered, 'wenpai-app' )
+				&& false !== strpos( $rendered, '文派图库' )
+				&& false === strpos( $rendered, 'style="' ),
+			"Tier A admin tab '{$wpphoto_tab}' renders cleanly with zero inline style="
+		);
+	}
+	unset( $_GET['tab'] );
+}
+
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit( $failed > 0 ? 1 : 0 );

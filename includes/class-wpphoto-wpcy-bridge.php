@@ -6,7 +6,7 @@
  * @package WPPhoto
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
+if ( ! defined( 'ABSPATH' ) && ! defined( 'WPPHOTO_TESTING' ) ) {
 	exit;
 }
 
@@ -41,10 +41,10 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 		 */
 		public static function display_meta() {
 			$defaults = array(
-				'brand'        => '墨图图库',
+				'brand'        => '文派图库',
 				'plugin_name'  => 'WPPhoto',
 				'help_url'     => 'https://wpcy.com/photo',
-				'feedback_url' => 'https://wpcy.com/support',
+				'feedback_url' => 'https://meta.cyberforums.com/c/wenpai/2',
 				'docs_url'     => 'https://wpcy.com/document',
 			);
 
@@ -140,7 +140,9 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 				return;
 			}
 
-			$enabled = (bool) apply_filters( 'wpphoto_shortcut_general_site_icon', true );
+			$opts    = class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::get_all_options() : array();
+			$default = ! array_key_exists( 'shortcut_general', $opts ) || ! empty( $opts['shortcut_general'] );
+			$enabled = (bool) apply_filters( 'wpphoto_shortcut_general_site_icon', $default );
 			if ( ! $enabled ) {
 				return;
 			}
