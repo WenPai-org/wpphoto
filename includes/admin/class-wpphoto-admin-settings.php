@@ -104,10 +104,12 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 
 			$active_tab_marker = $is_advanced ? $section : 'simple';
 
-			echo '<form method="post" action="' . esc_url( $settings->form_action() ) . '" class="wenpai-stack">';
+			echo '<div class="wenpai-stack">';
+			echo $settings->notices_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by kit helper.
+
+			echo '<form method="post" action="' . esc_url( $settings->form_action() ) . '" class="wenpai-stack" data-wpphoto-settings-form>';
 			$settings->form_fields();
 			echo $settings->tab_input_html( $active_tab_marker ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by kit helper.
-			echo $settings->notices_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by kit helper.
 
 			if ( ! $is_advanced ) {
 				self::render_simple_cards( $settings );
@@ -115,14 +117,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 				self::render_advanced_sections( $settings, $section );
 			}
 
-			Wenpai_Admin_UI::savebar(
-				array(
-					'message'      => __( '有未保存的设置更改', 'wpphoto' ),
-					'submit_label' => __( '保存设置', 'wpphoto' ),
-				)
-			);
-
 			echo '</form>';
+			echo '</div>';
 		}
 
 		/**
@@ -152,68 +148,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 					),
 				)
 			);
-			Wenpai_Admin_UI::card_close();
-			self::render_wpsss_synergy_card();
-		}
-
-		/**
-		 * Render a calm single-row WPSSS (文派智储) cloud storage synergy / promo card.
-		 *
-		 * Honors white-label `hide_links` when WPSSS is not installed.
-		 *
-		 * @return void
-		 */
-		private static function render_wpsss_synergy_card() {
-			$wpsss   = WPPhoto_WPCY_Bridge::wpsss_status();
-			$display = WPPhoto_WPCY_Bridge::display_meta();
-			if ( 'uninstalled' === $wpsss['state'] && ! empty( $display['hide_links'] ) ) {
-				return;
-			}
-
-			$pill_text = __( '推荐搭配', 'wpphoto' );
-			$pill_tone = 'mute';
-			$btn_label = __( '了解文派智储', 'wpphoto' );
-			$btn_url   = (string) $wpsss['install_url'];
-			$is_ext    = true;
-			$desc      = __( '高清配图默认保存在本站磁盘；搭配免费开源的文派智储，导入的图片可自动同步到阿里云 OSS、腾讯云 COS 或 S3 对象存储。', 'wpphoto' );
-
-			if ( 'connected' === $wpsss['state'] ) {
-				$pill_text = __( '已协同', 'wpphoto' );
-				$pill_tone = 'ok';
-				$btn_label = __( '管理智储', 'wpphoto' );
-				$btn_url   = (string) $wpsss['settings_url'];
-				$is_ext    = false;
-				$desc      = (string) $wpsss['label'] . ( empty( $wpsss['keep_local'] ) ? __( '（不占本机磁盘）', 'wpphoto' ) : '' );
-			} elseif ( 'unconfigured' === $wpsss['state'] ) {
-				$pill_text = __( '待配置', 'wpphoto' );
-				$pill_tone = 'warn';
-				$btn_label = __( '配置存储桶', 'wpphoto' );
-				$btn_url   = (string) $wpsss['settings_url'];
-				$is_ext    = false;
-				$desc      = (string) $wpsss['label'];
-			}
-
-			Wenpai_Admin_UI::card_open(
-				array(
-					'title'             => __( '云存储协同（文派智储）', 'wpphoto' ),
-					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html( array( 'text' => $pill_text, 'state' => $pill_tone ) ),
-				)
-			);
-			echo '<div class="wpphoto-icon-tuning__row">';
-			echo '<span class="description">' . esc_html( $desc ) . '</span>';
-			if ( '' !== $btn_url ) {
-				echo Wenpai_Admin_UI::button_html(
-					array(
-						'label'   => $btn_label,
-						'href'    => $btn_url,
-						'target'  => $is_ext ? '_blank' : '',
-						'variant' => 'connected' === $wpsss['state'] ? 'ghost' : 'secondary',
-						'size'    => 'sm',
-					)
-				);
-			}
-			echo '</div>';
 			Wenpai_Admin_UI::card_close();
 		}
 
@@ -276,7 +210,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 				)
 			);
 			Wenpai_Admin_UI::card_close();
-			self::render_wpsss_synergy_card();
 
 			echo '</div></div>';
 
@@ -318,7 +251,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 				)
 			);
 			Wenpai_Admin_UI::card_close();
-			self::render_wpsss_synergy_card();
 
 			echo '</div></div>';
 
@@ -359,7 +291,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 				)
 			);
 			Wenpai_Admin_UI::card_close();
-			self::render_wpsss_synergy_card();
 
 			echo '</div></div>';
 

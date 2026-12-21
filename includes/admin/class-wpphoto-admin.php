@@ -77,6 +77,10 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'settings_label' => __( '设置', 'wpphoto' ),
 					'extra_actions'  => array(
 						array(
+							'label' => __( '概览', 'wpphoto' ),
+							'url'   => self::tab_url( 'overview' ),
+						),
+						array(
 							'label' => __( '图库', 'wpphoto' ),
 							'url'   => self::tab_url( 'gallery' ),
 						),
@@ -328,6 +332,9 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'motuBaseUrl'       => WPPhoto_Motu_Client::base_url(),
 					'prefillAttachment' => $prefill_att_url,
 					'wpcyActive'        => wpphoto_is_wpcy_active(),
+					'hasApiKey'         => '' !== WPPhoto_Motu_Client::get_api_key(),
+					'advGalleryUrl'     => esc_url_raw( self::tab_url( 'settings', array( 'mode' => 'advanced', 'section' => 'gallery' ) ) ),
+					'developersUrl'     => esc_url_raw( WPPhoto_Motu_Client::base_url() . '/developers?from=wpphoto' ),
 					'wpsssStatus'       => WPPhoto_WPCY_Bridge::wpsss_status(),
 					'quota'             => WPPhoto_Motu_Client::get_quota_snapshot(),
 					'brandColor'        => WPPhoto_WPCY_Bridge::brand_accent_color(),
@@ -345,10 +352,10 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 		 * @return string One of `gallery`|`favicon`|`settings`|`toolbox`|`help`.
 		 */
 		public static function current_tab() {
-			$allowed = array( 'gallery', 'favicon', 'settings', 'toolbox', 'help' );
+			$allowed = array( 'overview', 'gallery', 'favicon', 'settings', 'toolbox', 'help' );
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin tab switch.
-			$raw = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'gallery';
-			return in_array( $raw, $allowed, true ) ? $raw : 'gallery';
+			$raw = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview';
+			return in_array( $raw, $allowed, true ) ? $raw : 'overview';
 		}
 
 		/**
@@ -360,7 +367,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 		 */
 		public static function tab_url( $tab, array $extra = array() ) {
 			$args = array();
-			if ( 'gallery' !== $tab ) {
+			if ( 'overview' !== $tab ) {
 				$args['tab'] = sanitize_key( $tab );
 			}
 			foreach ( $extra as $k => $v ) {
@@ -409,10 +416,11 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'slug'               => self::MENU_SLUG,
 				'name'               => $display['brand'],
 				'mark_html'          => self::brand_mark_svg(),
-				'home_url'           => self::tab_url( 'gallery' ),
+				'home_url'           => self::tab_url( 'overview' ),
 				'current'            => $current,
 				'row_icon_style'     => 'bare',
 				'tabs'               => array(
+					array( 'id' => 'overview', 'label' => __( '概览', 'wpphoto' ), 'url' => self::tab_url( 'overview' ), 'icon_html' => $ico( 'overview' ) ),
 					array( 'id' => 'gallery', 'label' => __( '图库', 'wpphoto' ), 'url' => self::tab_url( 'gallery' ), 'icon_html' => $ico( 'image' ) ),
 					array( 'id' => 'favicon', 'label' => __( '图标', 'wpphoto' ), 'url' => self::tab_url( 'favicon' ), 'icon_html' => $ico( 'sparkle' ) ),
 					array( 'id' => 'settings', 'label' => __( '设置', 'wpphoto' ), 'url' => self::tab_url( 'settings' ), 'icon_html' => $ico( 'settings' ) ),
@@ -452,6 +460,9 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 
 			Wenpai_Admin_Shell::open( $shell );
 			switch ( $current ) {
+				case 'gallery':
+					WPPhoto_Admin_Gallery::render();
+					break;
 				case 'favicon':
 					WPPhoto_Admin_Icons::render();
 					break;
@@ -464,9 +475,9 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				case 'help':
 					WPPhoto_Admin_Toolbox::render_help();
 					break;
-				case 'gallery':
+				case 'overview':
 				default:
-					WPPhoto_Admin_Gallery::render();
+					WPPhoto_Admin_Overview::render();
 					break;
 			}
 			Wenpai_Admin_Shell::close( $shell );

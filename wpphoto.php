@@ -52,6 +52,7 @@ require_once WPPHOTO_DIR . 'includes/class-wpphoto-wpcy-bridge.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-admin-shortcuts.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-schema.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin.php';
+require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-overview.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-gallery.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-icons.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-favicon.php';

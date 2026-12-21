@@ -4,7 +4,7 @@
  *
  * Thin-plugin + thick-web-tool workflow:
  * - Direct link to `motucloud.com/favicon/?from=wpphoto` for full visual icon design & 8-piece ZIP export
- * - Clean drag-and-drop import of `motucloud_favicon_kit.zip` (auto-detecting 512px PNG, vector `favicon.svg`,
+ * - Clean drag-and-drop import of `motu_favicon_kit.zip` (auto-detecting 512px PNG, vector `favicon.svg`,
  *   and `site.webmanifest` theme color) or a single PNG/SVG/JPG/WebP image
  * - Lightweight display adjustments (`theme_color`, SVG vector toggle, collapsible Cravatar check)
  * - Live browser-tab + 512px preview & 1-click apply to WordPress site icon
@@ -129,7 +129,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			echo '<label class="wpphoto-batch-dropzone" id="wpphoto-favicon-dropzone" for="wpphoto-favicon-file">';
 			echo '<span class="wpphoto-batch-dropzone__icon">' . Wenpai_Admin_Icons::svg( 'upload' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<span class="wpphoto-batch-dropzone__title">' . esc_html__( '拖入墨图图标 ZIP 包，或选择单张 PNG / SVG 图片', 'wpphoto' ) . '</span>';
-			echo '<span class="wpphoto-batch-dropzone__sub" id="wpphoto-favicon-drop-hint">' . esc_html__( '支持 motucloud_favicon_kit.zip 及单张 PNG / SVG / WebP，自动提取多尺寸图标与主题色。', 'wpphoto' ) . '</span>';
+			echo '<span class="wpphoto-batch-dropzone__sub" id="wpphoto-favicon-drop-hint">' . esc_html__( '支持 motu_favicon_kit.zip 及单张 PNG / SVG / WebP，自动提取多尺寸图标与主题色。', 'wpphoto' ) . '</span>';
 			echo '<input type="file" id="wpphoto-favicon-file" hidden accept=".zip,application/zip,image/png,image/svg+xml,image/webp,image/jpeg">';
 			echo '</label>';
 			echo '<p class="description" id="wpphoto-favicon-parse-status" aria-live="polite"></p>';

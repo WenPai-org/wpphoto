@@ -182,43 +182,55 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			$hide_links    = ! empty( $display['hide_links'] );
 			$is_exhausted  = (int) $quota['daily_remaining'] <= 0;
 
-			if ( $quota['has_key'] ) {
-				$quota_text = sprintf(
-					/* translators: 1: remaining, 2: cap. */
-					esc_html__( '已启用 API 密钥：今日剩余 %1$d / %2$d 张高清导入额度；超出后自动导入 480px 轻量预览图。', 'wpphoto' ),
-					(int) $quota['daily_remaining'],
+			// Only show a prominent warning banner when daily HD quota is actually exhausted.
+			if ( $is_exhausted ) {
+				$warn_text = sprintf(
+					/* translators: %d: daily cap. */
+					esc_html__( '今日免费高清额度已用完（%d/%d），继续导入将自动保存 480px 轻量预览图，访问官网原图不限。', 'wpphoto' ),
+					(int) $quota['daily_cap'],
 					(int) $quota['daily_cap']
 				);
-			} elseif ( $quota['wpcy_active'] ) {
-				$quota_text = sprintf(
-					/* translators: 1: remaining, 2: cap. */
-					esc_html__( '已联动文派叶子：今日免费高清额度剩余 %1$d / %2$d 张（超出自动导入 480px 轻量预览图，访问官网原图不限）。', 'wpphoto' ),
-					(int) $quota['daily_remaining'],
-					(int) $quota['daily_cap']
-				);
-			} else {
-				$quota_text = sprintf(
-					/* translators: 1: remaining, 2: cap. */
-					esc_html__( '免密钥试用模式：今日高清额度剩余 %1$d / %2$d 张（装文派叶子可升至 15 张/日，超出自动导入 480px 轻量预览图，访问官网不限）。', 'wpphoto' ),
-					(int) $quota['daily_remaining'],
-					(int) $quota['daily_cap']
+				if ( ! $hide_links ) {
+					$warn_text .= ' <a href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '免费获取 50 张/日密钥 ↗', 'wpphoto' ) . '</a>';
+				}
+				Wenpai_Admin_UI::notice(
+					array(
+						'level'     => 'warn',
+						'native'    => true,
+						'text_html' => $warn_text,
+						'attrs'     => array( 'id' => 'wpphoto-quota-notice' ),
+					)
 				);
 			}
-			if ( ! $hide_links ) {
-				$quota_text .= ' <a href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '免费获取 50 张/日密钥 ↗', 'wpphoto' ) . '</a>';
-			}
-			$quota_text .= ' · <a href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box">' . esc_html( $quota['has_key'] ? __( '更换密钥', 'wpphoto' ) : __( '填写密钥', 'wpphoto' ) ) . '</a>';
 
-			echo '<div id="wpphoto-quota-notice-wrap">';
-			Wenpai_Admin_UI::notice(
+			$quota_pill_text = sprintf(
+				/* translators: 1: remaining, 2: cap. */
+				__( '今日高清剩余 %1$d / %2$d 张', 'wpphoto' ),
+				(int) $quota['daily_remaining'],
+				(int) $quota['daily_cap']
+			);
+			$head_html  = '<span class="wenpai-row">';
+			$head_html .= '<span class="description" id="wpphoto-quota-inline">' . esc_html( $quota_pill_text ) . '</span>';
+			$head_html .= '<a class="btn btn-ghost btn-sm" href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box">' . esc_html( $quota['has_key'] ? __( '更换密钥', 'wpphoto' ) : __( '填写密钥', 'wpphoto' ) ) . '</a>';
+			if ( ! $hide_links ) {
+				$head_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( $quota['developers_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '50 张/日密钥 ↗', 'wpphoto' ) . '</a>';
+			}
+			$head_html .= Wenpai_Admin_UI::pill_html(
 				array(
-					'level'     => $is_exhausted ? 'warn' : 'info',
-					'native'    => true,
-					'text_html' => $quota_text,
-					'attrs'     => array( 'id' => 'wpphoto-quota-notice' ),
+					'text'  => $commercial_on ? __( '仅可商用', 'wpphoto' ) : __( '全部素材', 'wpphoto' ),
+					'state' => $commercial_on ? 'ok' : 'mute',
 				)
 			);
-			echo '</div>';
+			$head_html .= '</span>';
+
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title'             => __( '搜索高清配图', 'wpphoto' ),
+					'tile'              => false,
+					'head_actions_html' => $head_html,
+				)
+			);
+			echo '<div class="wenpai-stack wenpai-stack--sm" data-wpphoto-gallery-root>';
 
 			echo '<div class="wpphoto-picker-keybar" id="wpphoto-inline-key-box" hidden>';
 			echo '<div class="wenpai-row">';
@@ -234,20 +246,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			);
 			echo '<span class="description" id="wpphoto-inline-key-status" aria-live="polite"></span>';
 			echo '</div></div>';
-
-			Wenpai_Admin_UI::card_open(
-				array(
-					'title'             => __( '搜索高清配图', 'wpphoto' ),
-					'tile'              => false,
-					'head_actions_html' => Wenpai_Admin_UI::pill_html(
-						array(
-							'text'  => $commercial_on ? __( '仅可商用', 'wpphoto' ) : __( '全部素材', 'wpphoto' ),
-							'state' => $commercial_on ? 'ok' : 'mute',
-						)
-					),
-				)
-			);
-			echo '<div class="wenpai-stack wenpai-stack--sm" data-wpphoto-gallery-root>';
 			echo '<div class="wenpai-row">';
 			echo '<input type="search" class="regular-text" id="wpphoto-gallery-q" value="" aria-label="' . esc_attr__( '搜索图片主题关键词', 'wpphoto' ) . '" placeholder="' . esc_attr__( '输入关键词，如 山川 / 建筑 / 办公桌面 / 留白', 'wpphoto' ) . '">';
 			Wenpai_Admin_UI::seg_radio(

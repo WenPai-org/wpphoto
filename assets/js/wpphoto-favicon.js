@@ -1,7 +1,7 @@
 /**
  * WPPhoto (文派图库) Tab 2 (`图标` -> `站点图标`) simplified ZIP importer & live preview controller.
  *
- * Accepts `motucloud_favicon_kit.zip` (parsed server-side via `/wpphoto/v1/package/inspect`)
+ * Accepts `motu_favicon_kit.zip` (parsed server-side via `/wpphoto/v1/package/inspect`)
  * or a single PNG/SVG/WebP/JPEG image, updates browser-tab preview and theme color,
  * and applies directly to WordPress site icon via `/wpphoto/v1/package/apply` or `/wpphoto/v1/site-icon`.
  */

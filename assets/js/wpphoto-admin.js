@@ -312,6 +312,104 @@
     return canvas.toDataURL('image/png');
   }
 
+  function initSharedControls() {
+    // 1. Shared inline API key panel (works on both Overview and Gallery tabs).
+    var keyBox = document.getElementById('wpphoto-inline-key-box');
+    if (keyBox) {
+      var keyInput = document.getElementById('wpphoto-inline-key-input');
+      var keySave = document.getElementById('wpphoto-inline-key-save');
+      var keyStatus = document.getElementById('wpphoto-inline-key-status');
+      document.addEventListener('click', function (ev) {
+        var toggle = ev.target && ev.target.closest ? ev.target.closest('#wpphoto-toggle-key-box') : null;
+        if (!toggle) { return; }
+        ev.preventDefault();
+        keyBox.hidden = !keyBox.hidden;
+        if (!keyBox.hidden && keyInput) { keyInput.focus(); }
+      });
+      if (keySave && keyInput) {
+        keySave.addEventListener('click', function () {
+          var val = keyInput.value.trim();
+          setButtonBusy(keySave, true, '校验中');
+          if (keyStatus) { keyStatus.textContent = '正在保存并校验密钥'; }
+          restFetch('/quota', { method: 'POST', body: JSON.stringify({ api_key: val }) })
+            .then(function (data) {
+              setButtonBusy(keySave, false, '', '保存并校验');
+              var inlineEl = document.getElementById('wpphoto-quota-inline');
+              if (inlineEl && data) {
+                inlineEl.textContent = '今日高清剩余 ' + Number(data.daily_remaining || 0) + ' / ' + Number(data.daily_cap || 5) + ' 张';
+              }
+              if (val && data && data.key_valid === false) {
+                if (keyStatus) { keyStatus.textContent = '密钥格式已保存，但在线校验未通过，请确认密钥有效。'; }
+                notify('密钥在线校验未通过，请确认密钥是否已失效。', 'warn');
+              } else {
+                cfg.hasApiKey = Boolean(val);
+                if (keyStatus) {
+                  keyStatus.textContent = val
+                    ? '密钥校验通过，已解锁每日 ' + (data.daily_cap || 50) + ' 张高清与 4K 原图额度。'
+                    : '已清除密钥并切回免费模式。';
+                }
+                keyBox.hidden = true;
+                notify(val ? 'API 密钥已生效，每日高清额度已提升。' : '已清除 API 密钥。');
+              }
+            })
+            .catch(function (err) {
+              setButtonBusy(keySave, false, '', '保存并校验');
+              if (keyStatus) { keyStatus.textContent = (err && err.message) || '校验失败，请检查密钥格式。'; }
+              notify((err && err.message) || '密钥保存失败。', 'bad');
+            });
+        });
+      }
+    }
+
+    // 2. Settings 4K original key guard: show instant warning & prevent blind save without a key.
+    var settingsForm = document.querySelector('[data-wpphoto-settings-form]');
+    if (settingsForm) {
+      var variantRadios = settingsForm.querySelectorAll('input[name="wpphoto_settings[default_variant]"]');
+      var variantRow = document.getElementById('wenpai-f-wpphoto_settings-default_variant');
+      if (variantRadios.length > 0 && variantRow) {
+        var hintBox = document.createElement('div');
+        hintBox.className = 'wpphoto-picker-hint';
+        hintBox.id = 'wpphoto-4k-key-hint';
+        hintBox.hidden = true;
+        var advLink = cfg.advGalleryUrl
+          ? ' <a href="' + escapeText(cfg.advGalleryUrl) + '">前往填写密钥</a>'
+          : '';
+        var devLink = !cfg.hideLinks && cfg.developersUrl
+          ? ' · <a href="' + escapeText(cfg.developersUrl) + '" target="_blank" rel="noopener noreferrer">免费获取 50 张/日密钥 ↗</a>'
+          : '';
+        hintBox.innerHTML =
+          '未检测到有效的 API 密钥，无法保存「4K 原图」为默认尺寸；请先配置密钥后再切换。' + advLink + devLink;
+        var ctrlCol = variantRow.querySelector('.wenpai-field-ctrl, div:last-child') || variantRow;
+        ctrlCol.appendChild(hintBox);
+
+        var hasValidKeyNow = function () {
+          if (cfg.hasApiKey) { return true; }
+          var keyField = settingsForm.querySelector('input[name="wpphoto_settings[motu_api_key]"]');
+          var typed = keyField ? String(keyField.value || '').trim() : '';
+          return typed.indexOf('mp_live_') === 0 && typed.length >= 16;
+        };
+        var sync4kGuard = function () {
+          var checked = settingsForm.querySelector('input[name="wpphoto_settings[default_variant]"]:checked');
+          var visible = Boolean(checked && (!checked.closest || !checked.closest('[hidden]')));
+          var needsKey = Boolean(visible && checked.value === 'original' && !hasValidKeyNow());
+          hintBox.hidden = !needsKey;
+          return needsKey;
+        };
+        variantRadios.forEach(function (r) { r.addEventListener('change', sync4kGuard); });
+        var keyFieldEl = settingsForm.querySelector('input[name="wpphoto_settings[motu_api_key]"]');
+        if (keyFieldEl) { keyFieldEl.addEventListener('input', sync4kGuard); }
+        settingsForm.addEventListener('submit', function (ev) {
+          if (sync4kGuard()) {
+            ev.preventDefault();
+            notify('请先填写有效的 API 密钥，再将默认尺寸设为 4K 原图。', 'warn');
+            hintBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+        sync4kGuard();
+      }
+    }
+  }
+
   window.WPPhotoAdmin = {
     cfg: cfg,
     restFetch: restFetch,
@@ -329,4 +427,10 @@
       buildImageCanvasDataUrl: buildImageCanvasDataUrl,
     },
   };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSharedControls);
+  } else {
+    initSharedControls();
+  }
 })();

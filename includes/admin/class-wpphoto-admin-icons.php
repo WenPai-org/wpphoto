@@ -87,30 +87,12 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 		 */
 		private static function render_discover_view( array $state ) {
 			$core_ok = WPPhoto_Icons_Registry::core_api_available();
-			$limits  = WPPhoto_Icons_Registry::get_limits();
 			$display = WPPhoto_WPCY_Bridge::display_meta();
 			$offline = WPPhoto_Motu_Client::is_offline_mode();
 
 			echo '<div class="wenpai-stack" data-wpphoto-icons-library>';
 
-			if ( $core_ok ) {
-				$notice_html = sprintf(
-					/* translators: 1: enabled icon count, 2: max icons limit. */
-					esc_html__( '已接入 WordPress 编辑器「图标」区块，点击任意图标即可加入本地图标库（当前 %1$d / %2$d 枚）。', 'wpphoto' ),
-					count( $state['icons'] ),
-					$limits['max_icons']
-				);
-				if ( empty( $display['hide_links'] ) && ! $offline ) {
-					$notice_html .= ' <a href="' . esc_url( WPPhoto_Icons_Registry::MOTU_ICONS_WEB_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '前往墨图爱可浏览 28 万枚开源图标 ↗', 'wpphoto' ) . '</a>';
-				}
-				Wenpai_Admin_UI::notice(
-					array(
-						'level'     => 'info',
-						'native'    => true,
-						'text_html' => $notice_html,
-					)
-				);
-			} else {
+			if ( ! $core_ok ) {
 				Wenpai_Admin_UI::notice(
 					array(
 						'level'  => 'warn',
@@ -139,8 +121,11 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 				return;
 			}
 
-			$pack_btn_html = '<span class="wenpai-row">'
-				. Wenpai_Admin_UI::pill_html( array( 'text' => __( '仅可商用', 'wpphoto' ), 'state' => 'ok' ) )
+			$pack_btn_html = '<span class="wenpai-row">';
+			if ( empty( $display['hide_links'] ) ) {
+				$pack_btn_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( WPPhoto_Icons_Registry::MOTU_ICONS_WEB_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '浏览 28 万枚图标 ↗', 'wpphoto' ) . '</a>';
+			}
+			$pack_btn_html .= Wenpai_Admin_UI::pill_html( array( 'text' => __( '仅可商用', 'wpphoto' ), 'state' => 'ok' ) )
 				. Wenpai_Admin_UI::button_html(
 					array(
 						'label'   => __( '整套加入', 'wpphoto' ),

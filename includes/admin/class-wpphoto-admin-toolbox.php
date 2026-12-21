@@ -78,21 +78,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			$wpcy_active = wpphoto_is_wpcy_active();
 			$max_files   = WPPhoto_Package_Importer::max_files_per_import();
 
-			if ( ! $wpcy_active && empty( $display['hide_links'] ) ) {
-				$wpcy_url    = function_exists( 'admin_url' ) ? admin_url( 'plugin-install.php?s=wp-china-yes&tab=search&type=term' ) : 'https://wpcy.com';
-				$gate_notice = esc_html__( '在下方墨图在线工具完成处理并下载 ZIP 包后，拖入此处即可自动识别入库（单次最多 5 个文件）；安装并启用「文派叶子（WPCY）」后，单次解锁 50 个文件大包入库，并将图库免费高清额度升至 15 张/日。', 'wpphoto' )
-					. ' <a href="' . esc_url( $wpcy_url ) . '">' . esc_html__( '安装文派叶子', 'wpphoto' ) . '</a>'
-					. ' · <a href="https://wpcy.com" target="_blank" rel="noopener noreferrer">' . esc_html__( '了解文派叶子 ↗', 'wpphoto' ) . '</a>';
-				Wenpai_Admin_UI::notice(
-					array(
-						'level'     => 'info',
-						'native'    => true,
-						'text_html' => $gate_notice,
-					)
-				);
-			}
-
-			self::render_package_recognizer( $max_files, $wpcy_active );
+			self::render_package_recognizer( $max_files, $wpcy_active, $display );
 			self::render_online_tool_cards( $display, $offline );
 
 			echo '</div>';
@@ -101,23 +87,25 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 		/**
 		 * Render the MotuCloud ZIP & batch package auto-recognizer dropzone card.
 		 *
-		 * @param int  $max_files   Max files per batch import.
-		 * @param bool $wpcy_active Whether WP-China-Yes is active.
+		 * @param int                  $max_files   Max files per batch import.
+		 * @param bool                 $wpcy_active Whether WP-China-Yes is active.
+		 * @param array<string, mixed> $display     White-label display metadata.
 		 * @return void
 		 */
-		private static function render_package_recognizer( $max_files, $wpcy_active ) {
+		private static function render_package_recognizer( $max_files, $wpcy_active, array $display ) {
+			$head_html = '';
+			if ( ! $wpcy_active && empty( $display['hide_links'] ) ) {
+				$wpcy_url  = function_exists( 'admin_url' ) ? admin_url( 'plugin-install.php?s=wp-china-yes&tab=search&type=term' ) : 'https://wpcy.com';
+				$head_html = '<a class="btn btn-ghost btn-sm" href="' . esc_url( $wpcy_url ) . '">' . esc_html__( '安装文派叶子解锁 50 文件', 'wpphoto' ) . '</a>';
+			}
+
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title'             => __( '墨图工具包识别入库', 'wpphoto' ),
-					'tip'               => __( '拖入墨图网页版导出的站点图标包、SVG 矢量集或批处理图片 ZIP 包，系统自动识别类型并一键应用或批量存入媒体库。', 'wpphoto' ),
+					'title'             => __( '导入墨图工具包', 'wpphoto' ),
+					'tip'               => __( '在墨图网页工具完成图片压缩、转 WebP、加水印、SVG 净化或站点图标制作并下载 ZIP 后，拖入此处自动识别并导入站点。', 'wpphoto' ),
 					'tile'              => false,
 					'attrs'             => array( 'id' => 'wpphoto-package-card' ),
-					'head_actions_html' => Wenpai_Admin_UI::pill_html(
-						array(
-							'text'  => $wpcy_active ? __( '大包就绪', 'wpphoto' ) : __( '自动识别', 'wpphoto' ),
-							'state' => 'ok',
-						)
-					),
+					'head_actions_html' => $head_html,
 				)
 			);
 
@@ -125,11 +113,11 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 
 			echo '<label class="wpphoto-batch-dropzone" id="wpphoto-pkg-dropzone" for="wpphoto-pkg-files">';
 			echo '<span class="wpphoto-batch-dropzone__icon">' . Wenpai_Admin_Icons::svg( 'upload' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<span class="wpphoto-batch-dropzone__title">' . esc_html__( '拖拽墨图导出的 ZIP 压缩包到此处，或点击选择文件', 'wpphoto' ) . '</span>';
+			echo '<span class="wpphoto-batch-dropzone__title">' . esc_html__( '拖入 ZIP 压缩包，或点击选择文件', 'wpphoto' ) . '</span>';
 			echo '<span class="wpphoto-batch-dropzone__sub">' . esc_html(
 				sprintf(
 					/* translators: %d: max files per import. */
-					__( '支持站点图标包、SVG 净化包、压缩/WebP/水印/缩放图片包（单次最多识别 %d 个文件）。', 'wpphoto' ),
+					__( '自动识别站点图标包（motu_favicon_kit.zip）、SVG 图标包与批处理图片包，单次最多 %d 个文件。', 'wpphoto' ),
 					$max_files
 				)
 			) . '</span>';
@@ -187,41 +175,33 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			}
 
 			$tools = array(
-				array( 'web' => 'favicon', 'icon' => 'sparkle', 'tone' => 'accent', 'title' => __( '站点图标制作', 'wpphoto' ), 'desc' => __( '在线设计全套多尺寸站点图标与矢量徽标，导出 ZIP 后一键应用。', 'wpphoto' ) ),
-				array( 'web' => 'tuya', 'icon' => 'flash', 'tone' => 'accent', 'title' => __( '批量图片压缩', 'wpphoto' ), 'desc' => __( '在线批量压缩 50 张大图并打包下载，拖入上方一键存入媒体库。', 'wpphoto' ) ),
-				array( 'web' => 'webp', 'icon' => 'image', 'tone' => 'ok', 'title' => __( 'WebP 格式转换', 'wpphoto' ), 'desc' => __( '批量转换高压缩比 WebP 网页图片并导出 ZIP，加快页面加载。', 'wpphoto' ) ),
-				array( 'web' => 'mark', 'icon' => 'feather', 'tone' => 'accent', 'title' => __( '批量图片水印', 'wpphoto' ), 'desc' => __( '为产品图与文章配图添加角标或平铺水印，下载压缩包直接入库。', 'wpphoto' ) ),
-				array( 'web' => 'resize', 'icon' => 'equalizer', 'tone' => 'accent', 'title' => __( '尺寸缩放裁剪', 'wpphoto' ), 'desc' => __( '按统一比例批量缩放图片并清除拍摄位置信息，导出 ZIP 入库。', 'wpphoto' ) ),
-				array( 'web' => 'svg', 'icon' => 'shield-check', 'tone' => 'ok', 'title' => __( 'SVG 净化改色', 'wpphoto' ), 'desc' => __( '批量净化矢量图标并替换品牌单色，导出的 ZIP 可直入编辑器图标库。', 'wpphoto' ) ),
+				array( 'web' => 'favicon', 'icon' => 'sparkle', 'title' => __( '站点图标', 'wpphoto' ), 'desc' => __( '制作多尺寸网站图标与矢量徽标', 'wpphoto' ) ),
+				array( 'web' => 'tuya', 'icon' => 'flash', 'title' => __( '图片压缩', 'wpphoto' ), 'desc' => __( '批量压缩 JPG / PNG / WebP 减小体积', 'wpphoto' ) ),
+				array( 'web' => 'webp', 'icon' => 'image', 'title' => __( 'WebP 转换', 'wpphoto' ), 'desc' => __( '批量转为网页 WebP 格式加快加载', 'wpphoto' ) ),
+				array( 'web' => 'mark', 'icon' => 'feather', 'title' => __( '图片水印', 'wpphoto' ), 'desc' => __( '批量添加文字角标、居中或平铺水印', 'wpphoto' ) ),
+				array( 'web' => 'resize', 'icon' => 'equalizer', 'title' => __( '尺寸裁剪', 'wpphoto' ), 'desc' => __( '按统一比例缩放并清除拍摄位置信息', 'wpphoto' ) ),
+				array( 'web' => 'svg', 'icon' => 'shield-check', 'title' => __( 'SVG 净化', 'wpphoto' ), 'desc' => __( '清理冗余代码并一键替换单色图标', 'wpphoto' ) ),
 			);
 
-			$grid_items = array();
-			foreach ( $tools as $t ) {
-				$grid_items[] = array(
-					'title'          => $t['title'],
-					'desc'           => $t['desc'],
-					'icon'           => $t['icon'],
-					'tone'           => $t['tone'],
-					'icon_style'     => 'bare',
-					'pill'           => array(
-						'label' => __( '在线工具', 'wpphoto' ),
-						'tone'  => 'mute',
-					),
-					'status'         => __( '下载 ZIP 拖入上方入库', 'wpphoto' ),
-					'status_tone'    => 'mute',
-					'action_label'   => __( '前往制作 ↗', 'wpphoto' ),
-					'action_url'     => WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['web'] ),
-					'action_target'  => '_blank',
-					'action_variant' => 'secondary',
-				);
-			}
-
-			Wenpai_Admin_UI::module_grid(
+			Wenpai_Admin_UI::card_open(
 				array(
-					'cols'  => 3,
-					'items' => $grid_items,
+					'title' => __( '墨图在线处理工具', 'wpphoto' ),
+					'tip'   => __( '点击前往墨图网页版免费处理并打包下载 ZIP，完成后拖入上方区域即可导入站点。', 'wpphoto' ),
+					'tile'  => false,
 				)
 			);
+			echo '<div class="wpphoto-picker-links wpphoto-picker-links--three">';
+			foreach ( $tools as $t ) {
+				$url = WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['web'] );
+				echo '<a class="wpphoto-picker-link" href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">';
+				echo '<span class="wpphoto-picker-link__ico">' . Wenpai_Admin_Icons::svg( $t['icon'] ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<span class="wpphoto-picker-link__body"><span class="wpphoto-picker-link__title">' . esc_html( $t['title'] ) . '</span>';
+				echo '<span class="wpphoto-picker-link__desc">' . esc_html( $t['desc'] ) . '</span></span>';
+				echo '<span class="wpphoto-picker-link__arrow" aria-hidden="true">↗</span>';
+				echo '</a>';
+			}
+			echo '</div>';
+			Wenpai_Admin_UI::card_close();
 		}
 
 		/**

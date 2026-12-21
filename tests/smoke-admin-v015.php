@@ -18,6 +18,7 @@ require_once dirname( __DIR__ ) . '/includes/class-wpphoto-package-importer.php'
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-wpcy-bridge.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-schema.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin.php';
+require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-overview.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-gallery.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-icons.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-favicon.php';
@@ -207,13 +208,13 @@ $footer_pos     = strpos( $default_chrome, '<footer' );
 $default_footer = false !== $footer_pos ? substr( $default_chrome, $footer_pos ) : '';
 
 wpphoto_smoke_assert(
-	array( '图库', '图标', '设置', '工具' ) === array_column( $shell_default['tabs'], 'label' )
+	array( '概览', '图库', '图标', '设置', '工具' ) === array_column( $shell_default['tabs'], 'label' )
 		&& 'bare' === $shell_default['row_icon_style']
 		&& empty( $shell_default['footer_links'] )
 		&& 1 === substr_count( $default_footer, '<a ' )
 		&& false !== strpos( $default_footer, '>使用文档<' )
 		&& false === strpos( $default_footer, '墨图图库' ),
-	'D-53 footer renders strictly ONE link (使用文档) and drops duplicate 墨图图库 link'
+	'D-53 footer renders strictly ONE link (使用文档) with 5 top-bar tabs (概览/图库/图标/设置/工具)'
 );
 
 $wl_hide_cb = static function ( $meta, $slug ) {
@@ -256,7 +257,7 @@ $cls_fav   = WPPhoto_Package_Importer::classify_entries(
 		array( 'name' => 'android-chrome-512x512.png', 'ext' => 'png', 'bytes' => 'png512' ),
 		array( 'name' => 'site.webmanifest', 'ext' => 'webmanifest', 'bytes' => '{"theme_color":"#112233"}' ),
 	),
-	'motucloud_favicon_kit.zip'
+	'motu_favicon_kit.zip'
 );
 $cls_svg   = WPPhoto_Package_Importer::classify_entries(
 	array(
@@ -300,6 +301,7 @@ wpphoto_smoke_assert(
 );
 
 $render_cases  = array(
+	array( 'tab' => 'overview', 'mode' => '', 'section' => '', 'view' => '' ),
 	array( 'tab' => 'gallery', 'mode' => '', 'section' => '', 'view' => '' ),
 	array( 'tab' => 'favicon', 'mode' => '', 'section' => '', 'view' => 'discover' ),
 	array( 'tab' => 'favicon', 'mode' => '', 'section' => '', 'view' => 'installed' ),
@@ -511,7 +513,9 @@ remove_filter( 'wpphoto_is_wpcy_active', $wpcy_on_cb );
 
 update_option( WPPhoto_Motu_Client::OPTION_API_KEY, 'mp_live_1234567890abcdef12345678' );
 $q_key = WPPhoto_Motu_Client::get_quota_snapshot();
+$v4k_ok = WPPhoto_Admin_Schema::validate_default_variant( 'original' );
 delete_option( WPPhoto_Motu_Client::OPTION_API_KEY );
+$v4k_block = WPPhoto_Admin_Schema::validate_default_variant( 'original' );
 
 $wpsss_st  = WPPhoto_WPCY_Bridge::wpsss_status();
 $quota_row = WPPhoto_WPCY_Bridge::filter_wpcy_quota_items( array() );
@@ -521,10 +525,12 @@ wpphoto_smoke_assert(
 		&& 15 === (int) $q_wpcy['daily_cap']
 		&& 50 === (int) $q_key['daily_cap']
 		&& true === $q_key['original_allowed']
+		&& true === $v4k_ok
+		&& is_string( $v4k_block )
 		&& 5 === $pkg_cap_off
 		&& 50 === $pkg_cap_on
 		&& 'uninstalled' === $wpsss_st['state']
 		&& ! empty( $quota_row[0]['slug'] )
 		&& 'wpphoto' === $quota_row[0]['slug'],
-	'Tiered 5/15/50 quota, 4K original API key gate, 5/50 WPCY package cap, WPSSS 3-state status, and wpcy_quota_items all work'
+	'Tiered 5/15/50 quota, server-side 4K original validation gate, 5/50 WPCY package cap, WPSSS 3-state status, and wpcy_quota_items all work'
 );

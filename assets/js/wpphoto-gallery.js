@@ -120,33 +120,30 @@
   }
 
   function updateQuotaBanner(quota, degraded) {
-    var notice = document.getElementById('wpphoto-quota-notice');
-    if (!notice || !quota) {
+    if (!quota) {
       return;
     }
     var rem = Number(quota.daily_remaining || 0);
     var cap = Number(quota.daily_cap || 5);
+    var inlineEl = document.getElementById('wpphoto-quota-inline');
+    if (inlineEl) {
+      inlineEl.textContent = '今日高清剩余 ' + rem + ' / ' + cap + ' 张';
+    }
+    var notice = document.getElementById('wpphoto-quota-notice');
+    if (!notice) {
+      return;
+    }
     var span = notice.querySelector('span');
-    notice.classList.remove('info', 'warn', 'ok');
-    notice.classList.add(rem <= 0 || degraded ? 'warn' : 'info');
     if (!span) {
       return;
     }
-    var text = '';
     if (degraded || rem <= 0) {
-      text = '今日高清导入额度已用完（' + cap + '/' + cap + '），已自动导入 480px 轻量预览图；前往官网查看原图不限次数，或免费领取 API 密钥解锁每日 50 张高清与 4K 原图。';
-    } else if (quota.has_key) {
-      text = '已启用 API 密钥：今日剩余 ' + rem + ' / ' + cap + ' 张高清与 4K 原图导入额度；超出后自动导入 480px 轻量预览图。';
-    } else if (quota.wpcy_active) {
-      text = '已联动文派叶子：今日免费高清额度剩余 ' + rem + ' / ' + cap + ' 张（超出自动导入 480px 轻量预览图，访问官网原图不限）。';
-    } else {
-      text = '免密钥试用模式：今日高清额度剩余 ' + rem + ' / ' + cap + ' 张（装文派叶子可升至 15 张/日，超出自动导入 480px 轻量预览图，访问官网不限）。';
+      var text = '今日免费高清额度已用完（' + cap + '/' + cap + '），继续导入将自动保存 480px 轻量预览图，访问官网原图不限。';
+      var devLink = !cfg.hideLinks && quota.developers_url
+        ? ' <a href="' + core.escapeText(quota.developers_url) + '" target="_blank" rel="noopener noreferrer">免费获取 50 张/日密钥 ↗</a>'
+        : '';
+      span.innerHTML = core.escapeText(text) + devLink;
     }
-    var devLink = !cfg.hideLinks && quota.developers_url
-      ? ' <a href="' + core.escapeText(quota.developers_url) + '" target="_blank" rel="noopener noreferrer">免费获取 50 张/日密钥 ↗</a>'
-      : '';
-    var keyToggle = ' · <a href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box">' + (quota.has_key ? '更换密钥' : '填写密钥') + '</a>';
-    span.innerHTML = core.escapeText(text) + devLink + keyToggle;
   }
 
   function importPhoto(slug, btn) {
@@ -451,7 +448,6 @@
 
   function boot() {
     initLightbox(importPhoto);
-    initInlineKeyBox();
     initDiscover();
   }
 

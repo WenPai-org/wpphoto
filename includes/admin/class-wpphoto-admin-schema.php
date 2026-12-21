@@ -58,6 +58,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 						'preview_1280' => __( '1280px 标清', 'wpphoto' ),
 						'original'     => __( '4K 原图（需密钥）', 'wpphoto' ),
 					),
+					'validate'     => array( __CLASS__, 'validate_default_variant' ),
 				),
 				'commercial_safe_only' => array(
 					'type'    => 'toggle',
@@ -292,6 +293,29 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 					'tip'     => __( '在后台顶部管理栏显示图库选图与站点图标入口，适合日常高频配图站点开启。', 'wpphoto' ),
 				),
 			);
+		}
+
+		/**
+		 * Require a valid `mp_live_` API key before allowing `original` (4K) default variant to be saved.
+		 *
+		 * @param mixed $value Submitted variant choice.
+		 * @return true|string
+		 */
+		public static function validate_default_variant( $value ) {
+			if ( 'original' !== (string) $value ) {
+				return true;
+			}
+			$existing = WPPhoto_Motu_Client::get_api_key();
+			if ( '' !== $existing ) {
+				return true;
+			}
+			// Also allow if the user is saving a valid key in the same POST request (advanced -> gallery).
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Sanitize callback runs inside WP Settings API nonce-verified POST.
+			$posted = isset( $_POST[ WPPhoto_Admin::OPTION_KEY ]['motu_api_key'] ) ? trim( (string) wp_unslash( $_POST[ WPPhoto_Admin::OPTION_KEY ]['motu_api_key'] ) ) : '';
+			if ( '' !== $posted && 0 === strpos( $posted, 'mp_live_' ) && strlen( $posted ) >= 16 ) {
+				return true;
+			}
+			return __( '选择「4K 原图」前请先填写有效的 API 密钥（可在「高级 → 图库与接口」或「概览」免费配置，享每日 50 张高清与 4K 原图）。', 'wpphoto' );
 		}
 
 		/**
