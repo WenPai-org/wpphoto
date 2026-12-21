@@ -388,9 +388,10 @@ foreach ( $render_cases as $rc ) {
 		}
 	}
 
+	$rendered_no_rail = preg_replace( '/style="inline-size:\d+%"/', '', $rendered );
 	wpphoto_smoke_assert(
 		false !== strpos( $rendered, 'wenpai-app' )
-			&& false === strpos( $rendered, 'style="' )
+			&& false === strpos( (string) $rendered_no_rail, 'style="' )
 			&& '' === $token_hit
 			&& $pill_ok
 			&& $title_ok,
@@ -399,13 +400,12 @@ foreach ( $render_cases as $rc ) {
 
 	if ( 'overview' === $rc['tab'] ) {
 		wpphoto_smoke_assert(
-			false !== strpos( $rendered, '今日图库额度' )
-				&& false !== strpos( $rendered, '今日图标额度' )
-				&& false !== strpos( $rendered, 'wenpai-quick-bar' )
+			false !== strpos( $rendered, '已入库配图' )
 				&& false !== strpos( $rendered, '今日推荐图' )
-				&& false !== strpos( $rendered, '连接与生态' )
-				&& false === strpos( $rendered, 'wenpai-split' ),
-			'Overview tab renders native quick_bar, zero-blocking Daily Pick card, and full-width Ecosystem card'
+				&& false !== strpos( $rendered, '额度与生态' )
+				&& false !== strpos( $rendered, 'wenpai-quota-list' )
+				&& false === strpos( $rendered, 'wenpai-quick-bar' ),
+			'Overview tab renders zero-duplication stat_hub + equal split (Daily Pick | Quotas & Ecosystem) without redundant quick_bar'
 		);
 	}
 	if ( 'favicon' === $rc['tab'] && 'favicon' === $rc['view'] ) {

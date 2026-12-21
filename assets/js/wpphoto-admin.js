@@ -228,10 +228,6 @@
             }
             var thumb = resolveAssetUrl(asset.thumbUrl || asset.previewUrl || asset.url || '');
             var title = asset.titleZh || asset.title || '今日推荐图';
-            var rawNote = asset.descriptionZh || (today && today.curatorNote) || '';
-            var note = rawNote && rawNote.indexOf('墨图指数') === -1
-              ? rawNote
-              : '每日精选开源可商用实拍作品，支持一键导入本站媒体库。';
             var metaParts = [];
             if (asset.width && asset.height) { metaParts.push(asset.width + '×' + asset.height); }
             metaParts.push(formatLicense(asset.license));
@@ -244,10 +240,9 @@
               '<div class="wpphoto-picker-daily__media"><img src="' + escapeText(thumb) + '" alt="' + escapeText(title) + '" loading="lazy" decoding="async"></div>' +
               '<div class="wpphoto-picker-daily__info">' +
               '<h3 class="wpphoto-picker-daily__title">' + escapeText(title) + '</h3>' +
-              (note ? '<p class="wpphoto-picker-daily__desc">' + escapeText(note) + '</p>' : '') +
               '<span class="wpphoto-picker-grid__meta">' + escapeText(metaParts.join(' · ')) + '</span>' +
-              '<div class="wenpai-row"><button type="button" class="btn btn-primary btn-sm" data-wpphoto-daily-import="' + escapeText(asset.slug) + '">一键导入</button>' + webBtn + '</div>' +
-              '</div>';
+              '</div>' +
+              '<div class="wenpai-row"><button type="button" class="btn btn-primary btn-sm" data-wpphoto-daily-import="' + escapeText(asset.slug) + '">一键导入</button>' + webBtn + '</div>';
           })
           .catch(function () {
             dailyBody.innerHTML = '<p class="description">暂时无法加载今日推荐图，不影响本地功能使用。</p>';
