@@ -167,15 +167,47 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 		 * @return WP_REST_Response|WP_Error
 		 */
 		public static function handle_search( WP_REST_Request $request ) {
+			$q          = sanitize_text_field( (string) $request->get_param( 'q' ) );
+			$set_filter = WPPhoto_Icons_Registry::clean_slug( (string) $request->get_param( 'set' ) );
+			$limit      = max( 1, min( 32, (int) $request->get_param( 'limit' ) ?: 20 ) );
+			$state      = WPPhoto_Icons_Registry::get_state();
+
+			// When search query is empty, return curated starter icons for the chosen set immediately.
+			if ( '' === $q ) {
+				$packs = WPPhoto_Icons_Registry::curated_packs();
+				$items = array();
+				foreach ( $packs as $slug => $pack ) {
+					if ( '' !== $set_filter && 'all' !== $set_filter && $slug !== $set_filter ) {
+						continue;
+					}
+					foreach ( $pack['icons'] as $icon_slug => $meta ) {
+						$fqn     = $pack['collection'] . '/' . $icon_slug;
+						$items[] = array(
+							'set'       => $slug,
+							'set_name'  => ucfirst( 'ri' === $slug ? 'Remix' : ( 'ph' === $slug ? 'Phosphor' : $slug ) ),
+							'icon'      => $icon_slug,
+							'fqn'       => $fqn,
+							'label'     => (string) ( $meta['label'] ?? $icon_slug ),
+							'license'   => (string) ( $pack['license'] ?? 'MIT' ),
+							'svg_url'   => WPPhoto_Icons_Registry::MOTU_ICONS_API_BASE . '/' . rawurlencode( $slug ) . '/' . rawurlencode( $icon_slug ) . '.svg',
+							'installed' => isset( $state['icons'][ $fqn ] ),
+						);
+						if ( count( $items ) >= $limit ) {
+							break 2;
+						}
+					}
+				}
+				return new WP_REST_Response( array( 'items' => $items, 'source' => 'curated' ), 200 );
+			}
+
 			if ( WPPhoto_Motu_Client::is_offline_mode() ) {
 				return new WP_Error( 'wpphoto_offline_mode', __( '当前站点处于离线模式，已暂停在线图标检索。', 'wpphoto' ), array( 'status' => 503 ) );
 			}
-			$q     = sanitize_text_field( (string) $request->get_param( 'q' ) );
-			$limit = max( 1, min( 24, (int) $request->get_param( 'limit' ) ?: 12 ) );
-			if ( '' === $q ) {
-				return new WP_REST_Response( array( 'items' => array() ), 200 );
+
+			$url = 'https://api.motucloud.com/api/v1/search?q=' . rawurlencode( $q ) . '&limit=' . $limit;
+			if ( '' !== $set_filter && 'all' !== $set_filter ) {
+				$url .= '&set=' . rawurlencode( $set_filter );
 			}
-			$url  = 'https://api.motucloud.com/api/v1/search?q=' . rawurlencode( $q ) . '&limit=' . $limit;
 			$resp = wp_remote_get(
 				$url,
 				array(
@@ -195,10 +227,9 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
 			}
 
-			$raw_items = isset( $json['items'] ) && is_array( $json['items'] )
-				? $json['items']
-				: ( isset( $json['results'] ) && is_array( $json['results'] ) ? $json['results'] : array() );
-			$state     = WPPhoto_Icons_Registry::get_state();
+			$raw_items = isset( $json['icons'] ) && is_array( $json['icons'] )
+				? $json['icons']
+				: ( isset( $json['items'] ) && is_array( $json['items'] ) ? $json['items'] : array() );
 			$items     = array();
 			foreach ( $raw_items as $row ) {
 				if ( ! is_array( $row ) ) {
@@ -210,18 +241,22 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 					continue;
 				}
 				$fqn     = WPPhoto_Icons_Registry::collection_slug_for_set( $set ) . '/' . $icon;
+				$lic_raw = $row['license'] ?? 'MIT';
+				$lic     = is_array( $lic_raw ) ? (string) ( $lic_raw['spdx'] ?? $lic_raw['title'] ?? 'MIT' ) : (string) $lic_raw;
+				$svg_url = ! empty( $row['svgUrl'] ) ? esc_url_raw( (string) $row['svgUrl'] ) : ( WPPhoto_Icons_Registry::MOTU_ICONS_API_BASE . '/' . rawurlencode( $set ) . '/' . rawurlencode( $icon ) . '.svg' );
 				$items[] = array(
 					'set'       => $set,
+					'set_name'  => sanitize_text_field( (string) ( $row['setName'] ?? ucfirst( $set ) ) ),
 					'icon'      => $icon,
 					'fqn'       => $fqn,
 					'label'     => sanitize_text_field( (string) ( $row['title'] ?? $row['label'] ?? $icon ) ),
-					'license'   => sanitize_text_field( (string) ( $row['license'] ?? 'MIT' ) ),
-					'svg_url'   => WPPhoto_Icons_Registry::MOTU_ICONS_API_BASE . '/' . rawurlencode( $set ) . '/' . rawurlencode( $icon ) . '.svg',
+					'license'   => sanitize_text_field( $lic ),
+					'svg_url'   => $svg_url,
 					'installed' => isset( $state['icons'][ $fqn ] ),
 				);
 			}
 
-			return new WP_REST_Response( array( 'items' => $items ), 200 );
+			return new WP_REST_Response( array( 'items' => $items, 'source' => 'remote' ), 200 );
 		}
 
 		/**

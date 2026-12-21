@@ -134,16 +134,16 @@
     }
     var text = '';
     if (degraded || rem <= 0) {
-      text = '今日高清导入额度已用完（' + cap + '/' + cap + '），已自动导入 480px 轻量预览图；前往官网查看原图不限次数，或免费领取 API 密钥解锁每日 200 张高清。';
+      text = '今日高清导入额度已用完（' + cap + '/' + cap + '），已自动导入 480px 轻量预览图；前往官网查看原图不限次数，或免费领取 API 密钥解锁每日 50 张高清与 4K 原图。';
     } else if (quota.has_key) {
-      text = '已启用 API 密钥：今日剩余 ' + rem + ' / ' + cap + ' 张高清导入额度；超出后自动导入 480px 轻量预览图。';
+      text = '已启用 API 密钥：今日剩余 ' + rem + ' / ' + cap + ' 张高清与 4K 原图导入额度；超出后自动导入 480px 轻量预览图。';
     } else if (quota.wpcy_active) {
       text = '已联动文派叶子：今日免费高清额度剩余 ' + rem + ' / ' + cap + ' 张（超出自动导入 480px 轻量预览图，访问官网原图不限）。';
     } else {
       text = '免密钥试用模式：今日高清额度剩余 ' + rem + ' / ' + cap + ' 张（装文派叶子可升至 15 张/日，超出自动导入 480px 轻量预览图，访问官网不限）。';
     }
     var devLink = !cfg.hideLinks && quota.developers_url
-      ? ' <a href="' + core.escapeText(quota.developers_url) + '" target="_blank" rel="noopener noreferrer">免费获取 200 张/日密钥 ↗</a>'
+      ? ' <a href="' + core.escapeText(quota.developers_url) + '" target="_blank" rel="noopener noreferrer">免费获取 50 张/日密钥 ↗</a>'
       : '';
     var keyToggle = ' · <a href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box">' + (quota.has_key ? '更换密钥' : '填写密钥') + '</a>';
     span.innerHTML = core.escapeText(text) + devLink + keyToggle;
@@ -194,8 +194,11 @@
         if (data && data.quota) {
           updateQuotaBanner(data.quota, degraded);
         }
+        var origKeyReq = Boolean(data && data.original_key_required);
         if (degraded) {
           core.notify('今日高清额度已用完，已为你导入 480px 轻量预览图；点击预览可前往官网免费下载原图。', 'warn');
+        } else if (origKeyReq) {
+          core.notify('4K 原图需要填写 API 密钥，本次已为你自动导入 1920px 高清版本。', 'warn');
         } else if (reused) {
           core.notify('媒体库已有该图片，可直接点击查看媒体。');
         } else if (offloaded) {
@@ -248,7 +251,7 @@
               if (stEl) { stEl.textContent = '密钥格式已保存，但在线校验未通过，请确认密钥有效。'; }
               core.notify('密钥在线校验未通过，请确认密钥是否已失效。', 'warn');
             } else {
-              if (stEl) { stEl.textContent = val ? '密钥校验通过，已解锁每日 ' + (data.daily_cap || 200) + ' 张高清额度。' : '已清除密钥并切回免费模式。'; }
+              if (stEl) { stEl.textContent = val ? '密钥校验通过，已解锁每日 ' + (data.daily_cap || 50) + ' 张高清与 4K 原图额度。' : '已清除密钥并切回免费模式。'; }
               box.hidden = true;
               core.notify(val ? 'API 密钥已生效，每日高清额度已提升。' : '已清除 API 密钥。');
             }

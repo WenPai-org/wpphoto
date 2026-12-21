@@ -52,11 +52,11 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 					'tab'          => array( 'simple', 'gallery' ),
 					'default'      => 'preview_1920',
 					'label'        => __( '默认导入尺寸', 'wpphoto' ),
-					'tip'          => __( '1920px 高清格式兼顾宽屏清晰度与加载速度，文件体积比原始大图减少约八成。', 'wpphoto' ),
+					'tip'          => __( '1920px 高清兼顾宽屏清晰度与体积；4K 原图及更高规格需填写 API 密钥，未填密钥时自动使用 1920px 高清导入。', 'wpphoto' ),
 					'choices'      => array(
 						'preview_1920' => __( '1920px 高清', 'wpphoto' ),
 						'preview_1280' => __( '1280px 标清', 'wpphoto' ),
-						'original'     => __( '原始大图', 'wpphoto' ),
+						'original'     => __( '4K 原图（需密钥）', 'wpphoto' ),
 					),
 				),
 				'commercial_safe_only' => array(

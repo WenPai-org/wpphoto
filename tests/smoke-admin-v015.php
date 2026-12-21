@@ -14,6 +14,7 @@ if ( ! defined( 'WPPHOTO_TESTING' ) ) {
 }
 
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-icons-registry.php';
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-package-importer.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-wpcy-bridge.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-schema.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin.php';
@@ -246,22 +247,40 @@ wpphoto_smoke_assert(
 );
 remove_filter( 'wenpai_plugin_display', $wl_hide_cb, 10 );
 
-// 22. Favicon composite SVG (`4 shapes × 3 backgrounds` + stroke) & true WCAG 2.1 contrast math.
-$icons          = WPPhoto_Admin_Favicon::starter_icons();
-$shield_grad    = WPPhoto_Admin_Favicon::build_composite_svg( $icons[0]['path'], 'shield', 'gradient', '#3858E9', 22, true, 512 );
-$sanitized_comp = WPPhoto_SVG_Sanitizer::sanitize( $shield_grad );
-$wcag_blue      = WPPhoto_Admin_Favicon::wcag_contrast_summary( '#3858E9' );
-$wcag_dark      = WPPhoto_Admin_Favicon::wcag_contrast_summary( '#1E1E1E' );
+// 22. Favicon WCAG 2.1 contrast math & MotuCloud ZIP package classifier (`favicon_kit` / `svg_pack` / `media_pack`).
+$wcag_blue = WPPhoto_Admin_Favicon::wcag_contrast_summary( '#3858E9' );
+$wcag_dark = WPPhoto_Admin_Favicon::wcag_contrast_summary( '#1E1E1E' );
+$cls_fav   = WPPhoto_Package_Importer::classify_entries(
+	array(
+		array( 'name' => 'favicon.ico', 'ext' => 'ico', 'bytes' => 'ico' ),
+		array( 'name' => 'android-chrome-512x512.png', 'ext' => 'png', 'bytes' => 'png512' ),
+		array( 'name' => 'site.webmanifest', 'ext' => 'webmanifest', 'bytes' => '{"theme_color":"#112233"}' ),
+	),
+	'motucloud_favicon_kit.zip'
+);
+$cls_svg   = WPPhoto_Package_Importer::classify_entries(
+	array(
+		array( 'name' => 'rocket.svg', 'ext' => 'svg', 'bytes' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 2L22 22"/></svg>' ),
+	),
+	'motucloud_svg_batch.zip'
+);
+$cls_img   = WPPhoto_Package_Importer::classify_entries(
+	array(
+		array( 'name' => 'photo-1.webp', 'ext' => 'webp', 'bytes' => 'webpbytes' ),
+	),
+	'motucloud_compressed.zip'
+);
 
 wpphoto_smoke_assert(
-	is_string( $sanitized_comp )
-		&& false !== strpos( $sanitized_comp, 'linearGradient' )
-		&& false !== strpos( $sanitized_comp, 'M256 20 L460 92' )
-		&& false !== strpos( $sanitized_comp, 'stroke-width="14"' )
-		&& '5.6:1' === $wcag_blue['ratio']
+	'5.6:1' === $wcag_blue['ratio']
 		&& '对比达标' === $wcag_blue['pill']
-		&& '极高对比' === $wcag_dark['pill'],
-	'Favicon shield + gradient + stroke SVG passes WPPhoto_SVG_Sanitizer and computes true WCAG 2.1 contrast (5.6:1 对比达标, not fake AAA 7.4:1)'
+		&& '极高对比' === $wcag_dark['pill']
+		&& 'favicon_kit' === $cls_fav['type']
+		&& '#112233' === $cls_fav['favicon']['theme_color']
+		&& 'android-chrome-512x512.png' === $cls_fav['favicon']['png_file']
+		&& 'svg_pack' === $cls_svg['type']
+		&& 'media_pack' === $cls_img['type'],
+	'Favicon WCAG contrast math and MotuCloud ZIP classifier recognize favicon_kit, svg_pack, and media_pack cleanly'
 );
 
 // 23. Render all 8 Tier-A admin views and audit zero jargon, zero inline style=, zero A · B titles, 2-4 char pills, and multicheck zero-checked disclosures.
@@ -282,7 +301,8 @@ wpphoto_smoke_assert(
 
 $render_cases  = array(
 	array( 'tab' => 'gallery', 'mode' => '', 'section' => '', 'view' => '' ),
-	array( 'tab' => 'favicon', 'mode' => '', 'section' => '', 'view' => 'library' ),
+	array( 'tab' => 'favicon', 'mode' => '', 'section' => '', 'view' => 'discover' ),
+	array( 'tab' => 'favicon', 'mode' => '', 'section' => '', 'view' => 'installed' ),
 	array( 'tab' => 'favicon', 'mode' => '', 'section' => '', 'view' => 'favicon' ),
 	array( 'tab' => 'settings', 'mode' => 'simple', 'section' => '', 'view' => '' ),
 	array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'gallery', 'view' => '' ),
@@ -377,16 +397,23 @@ foreach ( $render_cases as $rc ) {
 	if ( 'favicon' === $rc['tab'] && 'favicon' === $rc['view'] ) {
 		wpphoto_smoke_assert(
 			false !== strpos( $rendered, 'wenpai-color-capsule' )
-				&& false !== strpos( $rendered, 'wpphoto-favicon-padding' )
-				&& false !== strpos( $rendered, '5.6:1' ),
-			'Favicon studio subview renders standard .wenpai-color-capsule, padding slider, and live 5.6:1 WCAG ratio'
+				&& false !== strpos( $rendered, 'wpphoto-favicon-dropzone' )
+				&& false !== strpos( $rendered, 'https://motucloud.com/favicon/?from=wpphoto' ),
+			'Simplified Favicon subview renders MotuCloud online design link, ZIP dropzone, and .wenpai-color-capsule'
 		);
 	}
-	if ( 'favicon' === $rc['tab'] && 'library' === $rc['view'] ) {
+	if ( 'favicon' === $rc['tab'] && 'discover' === $rc['view'] ) {
 		wpphoto_smoke_assert(
 			false !== strpos( $rendered, 'data-wpphoto-icons-library' )
-				&& false !== strpos( $rendered, 'data-wpphoto-pack="lucide"' ),
-			'Icons library subview renders WP 7.2 pack registry and on-demand icon search'
+				&& false !== strpos( $rendered, 'wpphoto_icon_set' ),
+			'Icons discover subview renders unified search + set filter and live SVG grid container'
+		);
+	}
+	if ( 'favicon' === $rc['tab'] && 'installed' === $rc['view'] ) {
+		wpphoto_smoke_assert(
+			false !== strpos( $rendered, 'wpphoto-icons-dropzone' )
+				&& false !== strpos( $rendered, 'wpphoto-lib-installed-wrap' ),
+			'Icons installed subview renders SVG/ZIP pack dropzone and active site icon list'
 		);
 	}
 	if ( 'settings' === $rc['tab'] && 'advanced' === $rc['mode'] && 'preupload' === $rc['section'] ) {
@@ -399,9 +426,9 @@ foreach ( $render_cases as $rc ) {
 	}
 	if ( 'toolbox' === $rc['tab'] ) {
 		wpphoto_smoke_assert(
-			false === strpos( $rendered, 'data-wpphoto-toolbox' )
+			false !== strpos( $rendered, 'data-wpphoto-package-importer' )
 				&& false !== strpos( $rendered, 'https://motucloud.com/tuya/?from=wpphoto' ),
-			'Toolbox tab acts as WPCY traffic gate with direct motucloud.com links when WPCY is inactive'
+			'Toolbox tab renders MotuCloud ZIP package recognizer and 6 direct motucloud.com links'
 		);
 	}
 }
@@ -469,20 +496,17 @@ wpphoto_smoke_assert(
 	'WP 7.2 SVG normalizer flattens <g> and converts <line>/<polyline>/<ellipse> to <path>'
 );
 
-// 26. Tiered daily quota (5 standalone / 15 WPCY / 200 API key), WPCY unlocked toolbox, and WPSSS 3-state synergy.
+// 26. Tiered daily quota (5 standalone / 15 WPCY / 50 API key), WPCY 5/50 package cap, and WPSSS 3-state synergy.
 delete_option( WPPhoto_Motu_Client::OPTION_API_KEY );
 delete_option( WPPhoto_Quota::OPTION_QUOTA_STATE );
-$q_free = WPPhoto_Motu_Client::get_quota_snapshot();
-$wpcy_on_cb = static function () {
+$q_free      = WPPhoto_Motu_Client::get_quota_snapshot();
+$pkg_cap_off = WPPhoto_Package_Importer::max_files_per_import();
+$wpcy_on_cb  = static function () {
 	return true;
 };
 add_filter( 'wpphoto_is_wpcy_active', $wpcy_on_cb );
-$q_wpcy = WPPhoto_Motu_Client::get_quota_snapshot();
-$_GET['tab'] = 'toolbox';
-ob_start();
-WPPhoto_Admin::render_page();
-$tb_wpcy_html = (string) ob_get_clean();
-unset( $_GET['tab'] );
+$q_wpcy     = WPPhoto_Motu_Client::get_quota_snapshot();
+$pkg_cap_on = WPPhoto_Package_Importer::max_files_per_import();
 remove_filter( 'wpphoto_is_wpcy_active', $wpcy_on_cb );
 
 update_option( WPPhoto_Motu_Client::OPTION_API_KEY, 'mp_live_1234567890abcdef12345678' );
@@ -493,12 +517,14 @@ $wpsss_st  = WPPhoto_WPCY_Bridge::wpsss_status();
 $quota_row = WPPhoto_WPCY_Bridge::filter_wpcy_quota_items( array() );
 wpphoto_smoke_assert(
 	5 === (int) $q_free['daily_cap']
+		&& false === $q_free['original_allowed']
 		&& 15 === (int) $q_wpcy['daily_cap']
-		&& 200 === (int) $q_key['daily_cap']
-		&& false !== strpos( $tb_wpcy_html, 'data-wpphoto-toolbox' )
-		&& false !== strpos( $tb_wpcy_html, 'https://motucloud.com/tuya/?from=wpphoto' )
+		&& 50 === (int) $q_key['daily_cap']
+		&& true === $q_key['original_allowed']
+		&& 5 === $pkg_cap_off
+		&& 50 === $pkg_cap_on
 		&& 'uninstalled' === $wpsss_st['state']
 		&& ! empty( $quota_row[0]['slug'] )
 		&& 'wpphoto' === $quota_row[0]['slug'],
-	'Tiered 5/15/200 quota, WPCY unlocked toolbox with online links, WPSSS 3-state status, and wpcy_quota_items all work'
+	'Tiered 5/15/50 quota, 4K original API key gate, 5/50 WPCY package cap, WPSSS 3-state status, and wpcy_quota_items all work'
 );

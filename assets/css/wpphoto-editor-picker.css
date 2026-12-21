@@ -4,15 +4,32 @@
  * Uses `.wpphoto-picker-*` class family and custom properties so admin inventory
  * keeps zero raw spacing tokens and zero raw color declarations.
  */
+.wpphoto-picker-trigger.components-button.has-icon {
+  min-width: 36px;
+  height: 36px;
+  padding: var(--wenpai-space-1-5, 0.375rem);
+  color: inherit;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.wpphoto-picker-trigger.components-button.has-icon:hover {
+  color: var(--wp-admin-theme-color, currentColor);
+}
+
 .wpphoto-picker-backdrop {
-  --wpphoto-picker-overlay: rgba(15, 23, 42, 0.56);
+  --wpphoto-picker-overlay: rgba(15, 23, 42, 0.54);
   --wpphoto-picker-surface: var(--wenpai-card, rgb(255 255 255));
   --wpphoto-picker-soft: var(--wenpai-surface-soft, rgb(248 250 252));
   --wpphoto-picker-border: var(--wenpai-line-card, rgb(226 232 240));
   --wpphoto-picker-ink: var(--wenpai-ink, rgb(15 23 42));
   --wpphoto-picker-muted: var(--wenpai-ink-3, rgb(100 116 139));
   --wpphoto-picker-accent: var(--wenpai-accent, rgb(56 88 233));
-  --wpphoto-picker-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+  --wpphoto-picker-accent-soft: var(--wenpai-accent-soft, rgba(56, 88, 233, 0.08));
+  --wpphoto-picker-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+  --wpphoto-picker-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --wpphoto-picker-shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
   position: fixed;
   inset: 0;
   z-index: 160000;
@@ -30,8 +47,8 @@
 .wpphoto-picker-dialog {
   display: flex;
   flex-direction: column;
-  width: min(1080px, 100%);
-  height: min(760px, 90vh);
+  width: min(1120px, 100%);
+  height: min(780px, 90vh);
   overflow: hidden;
   background: var(--wpphoto-picker-surface);
   color: var(--wpphoto-picker-ink);
@@ -47,7 +64,14 @@
   gap: var(--wenpai-space-3, 0.75rem);
   padding: var(--wenpai-space-3-5, 0.875rem) var(--wenpai-space-5, 1.25rem);
   border-bottom: 1px solid var(--wpphoto-picker-border);
-  background: var(--wpphoto-picker-soft);
+  background: var(--wpphoto-picker-surface);
+}
+
+.wpphoto-picker-bar__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--wenpai-space-3, 0.75rem);
+  min-width: 0;
 }
 
 .wpphoto-picker-bar__title {
@@ -57,10 +81,60 @@
   color: var(--wpphoto-picker-ink);
 }
 
+.wpphoto-picker-bar__quota {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--wenpai-space-0-5, 0.125rem) var(--wenpai-space-2-5, 0.625rem);
+  border-radius: 999px;
+  background: var(--wpphoto-picker-soft);
+  border: 1px solid var(--wpphoto-picker-border);
+  font-size: 12px;
+  color: var(--wpphoto-picker-muted);
+}
+
 .wpphoto-picker-bar__actions {
   display: flex;
   align-items: center;
-  gap: var(--wenpai-space-2, 0.5rem);
+  gap: var(--wenpai-space-3, 0.75rem);
+}
+
+.wpphoto-picker-seg {
+  display: inline-flex;
+  padding: var(--wenpai-space-0-5, 0.125rem);
+  border-radius: var(--wenpai-radius-md, 8px);
+  background: var(--wpphoto-picker-soft);
+  border: 1px solid var(--wpphoto-picker-border);
+}
+
+.wpphoto-picker-seg__btn {
+  border: 0;
+  background: transparent;
+  color: var(--wpphoto-picker-muted);
+  font-size: 12px;
+  padding: var(--wenpai-space-1, 0.25rem) var(--wenpai-space-2-5, 0.625rem);
+  border-radius: var(--wenpai-radius-sm, 6px);
+  cursor: pointer;
+}
+
+.wpphoto-picker-seg__btn.is-active {
+  background: var(--wpphoto-picker-surface);
+  color: var(--wpphoto-picker-ink);
+  box-shadow: var(--wpphoto-picker-shadow-sm);
+}
+
+.wpphoto-picker-close {
+  border: 0;
+  background: transparent;
+  color: var(--wpphoto-picker-muted);
+  font-size: 13px;
+  padding: var(--wenpai-space-1-5, 0.375rem) var(--wenpai-space-2, 0.5rem);
+  border-radius: var(--wenpai-radius-sm, 6px);
+  cursor: pointer;
+}
+
+.wpphoto-picker-close:hover {
+  background: var(--wpphoto-picker-soft);
+  color: var(--wpphoto-picker-ink);
 }
 
 .wpphoto-picker-body {
@@ -70,6 +144,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  background: var(--wpphoto-picker-soft);
 }
 
 .wpphoto-picker-frame {
@@ -91,13 +166,43 @@
 
 .wpphoto-picker-search {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--wenpai-space-2, 0.5rem);
+  gap: var(--wenpai-space-2-5, 0.625rem);
 }
 
-.wpphoto-picker-search input[type="search"] {
-  flex: 1 1 auto;
+.wpphoto-picker-search__input {
+  flex: 1 1 260px;
   min-width: 0;
+  height: 36px;
+  padding: 0 var(--wenpai-space-3, 0.75rem);
+  border: 1px solid var(--wpphoto-picker-border);
+  border-radius: var(--wenpai-radius-md, 8px);
+  background: var(--wpphoto-picker-surface);
+  color: var(--wpphoto-picker-ink);
+}
+
+.wpphoto-picker-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wenpai-space-1, 0.25rem);
+}
+
+.wpphoto-picker-chip {
+  height: 32px;
+  padding: 0 var(--wenpai-space-2-5, 0.625rem);
+  border: 1px solid var(--wpphoto-picker-border);
+  border-radius: var(--wenpai-radius-md, 8px);
+  background: var(--wpphoto-picker-surface);
+  color: var(--wpphoto-picker-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wpphoto-picker-chip.is-active {
+  border-color: var(--wpphoto-picker-accent);
+  background: var(--wpphoto-picker-accent-soft);
+  color: var(--wpphoto-picker-accent);
 }
 
 .wpphoto-picker-status {
@@ -109,7 +214,7 @@
 .wpphoto-picker-results {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--wenpai-space-3-5, 0.875rem);
+  gap: var(--wenpai-space-4, 1rem);
 }
 
 .wpphoto-picker-tile {
@@ -119,6 +224,17 @@
   border: 1px solid var(--wpphoto-picker-border);
   border-radius: var(--wenpai-radius-md, 8px);
   background: var(--wpphoto-picker-surface);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.wpphoto-picker-tile:hover {
+  border-color: var(--wpphoto-picker-accent);
+  box-shadow: var(--wpphoto-picker-shadow-md);
+}
+
+.wpphoto-picker-tile__media {
+  overflow: hidden;
+  background: var(--wpphoto-picker-soft);
 }
 
 .wpphoto-picker-tile__img {
@@ -126,7 +242,21 @@
   aspect-ratio: 16 / 10;
   object-fit: cover;
   display: block;
-  background: var(--wpphoto-picker-soft);
+}
+
+.wpphoto-picker-tile__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wenpai-space-2, 0.5rem);
+  padding: var(--wenpai-space-2-5, 0.625rem) var(--wenpai-space-3, 0.75rem);
+}
+
+.wpphoto-picker-tile__title {
+  font-size: 13px;
+  color: var(--wpphoto-picker-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wpphoto-picker-tile__foot {
@@ -134,15 +264,33 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--wenpai-space-2, 0.5rem);
-  padding: var(--wenpai-space-2-5, 0.625rem) var(--wenpai-space-3, 0.75rem);
 }
 
-.wpphoto-picker-tile__name {
+.wpphoto-picker-tile__meta {
   font-size: 12px;
-  color: var(--wpphoto-picker-ink);
+  color: var(--wpphoto-picker-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.wpphoto-picker-tile__btns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wenpai-space-2, 0.5rem);
+  flex-shrink: 0;
+}
+
+.wpphoto-picker-tile__orig {
+  font-size: 12px;
+  color: var(--wpphoto-picker-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wpphoto-picker-tile__orig:hover {
+  color: var(--wpphoto-picker-accent);
+  text-decoration: underline;
 }
 
 @media (max-width: 782px) {

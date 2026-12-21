@@ -35,11 +35,6 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 		const MOTU_ICONS_WEB_URL  = 'https://icons.motucloud.com/?from=wpphoto';
 		const MOTU_ICONS_API_BASE = 'https://api.motucloud.com/api';
 
-		/**
-		 * Register WordPress hooks (`init` priority 20 after core default collections + shortcode fallback).
-		 *
-		 * @return void
-		 */
 		public static function register_hooks() {
 			add_action( 'init', array( __CLASS__, 'register_with_wp_core' ), 20 );
 			if ( function_exists( 'add_shortcode' ) ) {
@@ -47,11 +42,6 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			}
 		}
 
-		/**
-		 * Detect whether the current WordPress core provides the Icons API (WP 7.1+/7.2).
-		 *
-		 * @return bool
-		 */
 		public static function core_api_available() {
 			return function_exists( 'wp_register_icon_collection' )
 				&& function_exists( 'wp_register_icon' )
@@ -59,23 +49,10 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 				&& class_exists( 'WP_Icon_Collections_Registry', false );
 		}
 
-		/**
-		 * Return the curated commercial-safe icon packs available for one-click WP 7.2 registration.
-		 *
-		 * Every set is SPDX permissive-licensed (MIT / ISC / Apache-2.0) and mirrors
-		 * `api.motucloud.com/api/{set}/{icon}.svg`.
-		 *
-		 * @return array<string, array<string, mixed>>
-		 */
 		public static function curated_packs() {
 			return WPPhoto_Icons_Packs::curated_packs();
 		}
 
-		/**
-		 * Return current tier pack & icon limits (higher for WPCY or API key holders to keep editor fast).
-		 *
-		 * @return array{max_packs:int,max_icons:int,unlocked:bool}
-		 */
 		public static function get_limits() {
 			$has_key  = class_exists( 'WPPhoto_Motu_Client', false ) && '' !== WPPhoto_Motu_Client::get_api_key();
 			$unlocked = $has_key || ( function_exists( 'wpphoto_is_wpcy_active' ) && wpphoto_is_wpcy_active() );
@@ -86,16 +63,8 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			);
 		}
 
-		/**
-		 * Read persisted enabled packs and installed icons from options.
-		 *
-		 * @return array{packs:string[],icons:array<string,array<string,mixed>>}
-		 */
 		public static function get_state() {
-			$default = array(
-				'packs' => array(),
-				'icons' => array(),
-			);
+			$default = array( 'packs' => array(), 'icons' => array() );
 			if ( ! function_exists( 'get_option' ) ) {
 				return $default;
 			}
@@ -105,29 +74,15 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			}
 			$packs = isset( $raw['packs'] ) && is_array( $raw['packs'] ) ? array_values( array_unique( array_map( 'sanitize_key', $raw['packs'] ) ) ) : array();
 			$icons = isset( $raw['icons'] ) && is_array( $raw['icons'] ) ? $raw['icons'] : array();
-			return array(
-				'packs' => $packs,
-				'icons' => $icons,
-			);
+			return array( 'packs' => $packs, 'icons' => $icons );
 		}
 
-		/**
-		 * Persist icon library state cleanly.
-		 *
-		 * @param array{packs:string[],icons:array<string,array<string,mixed>>} $state State payload.
-		 * @return void
-		 */
 		public static function save_state( array $state ) {
 			if ( function_exists( 'update_option' ) ) {
 				update_option( self::OPTION_STATE, $state, false );
 			}
 		}
 
-		/**
-		 * Resolve local cache directory for WP 7.2 lazy-loaded SVG icon files.
-		 *
-		 * @return string Absolute directory path without trailing slash, or empty string if unavailable.
-		 */
 		public static function cache_dir() {
 			if ( function_exists( 'wp_upload_dir' ) ) {
 				$up = wp_upload_dir();
@@ -138,26 +93,10 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 			return '';
 		}
 
-		/**
-		 * Normalize SVG markup so it survives WordPress 7.2 `WP_Icons_Registry::sanitize_icon_content()`.
-		 *
-		 * WP 7.2 allows `<svg>`, `<path>`, `<polygon>`, `<rect>`, `<circle>` and stroke attributes,
-		 * while stripping `<line>`, `<polyline>`, `<ellipse>`, and `<g>`. Converting those basic
-		 * primitives to `<path>` preserves 100% of stroke icons in the core `core/icon` block.
-		 *
-		 * @param string $svg Raw SVG markup.
-		 * @return string Normalized SVG markup or empty string if invalid.
-		 */
 		public static function normalize_svg_for_wp_core( $svg ) {
 			return WPPhoto_Icons_Packs::normalize_svg_for_wp_core( $svg );
 		}
 
-		/**
-		 * Sanitize a MotuCloud icon set or icon slug into a WP 7.2 compliant lowercase slug.
-		 *
-		 * @param string $raw Raw slug.
-		 * @return string
-		 */
 		public static function clean_slug( $raw ) {
 			$slug = strtolower( trim( (string) $raw ) );
 			$slug = preg_replace( '/[^a-z0-9_-]+/', '-', $slug );
@@ -507,17 +446,24 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 		 * @return array{label:string,description:string}
 		 */
 		private static function collection_display_meta( $col, $set ) {
-			foreach ( self::curated_packs() as $pack ) {
-				if ( $pack['collection'] === $col ) {
-					return array(
-						'label'       => __( '墨图 · ', 'wpphoto' ) . $pack['label'],
-						'description' => (string) $pack['description'],
-					);
-				}
+			$short_labels = array(
+				'motu-lucide'    => 'Lucide',
+				'motu-remix'     => 'Remix',
+				'motu-tabler'    => 'Tabler',
+				'motu-phosphor'  => 'Phosphor',
+				'motu-heroicons' => 'Heroicons',
+				'motu-custom'    => __( '墨图图标', 'wpphoto' ),
+			);
+			if ( isset( $short_labels[ $col ] ) ) {
+				return array(
+					'label'       => $short_labels[ $col ],
+					'description' => __( '开源可商用矢量图标集。', 'wpphoto' ),
+				);
 			}
+			$clean_set = '' !== $set ? ucfirst( $set ) : __( '墨图图标', 'wpphoto' );
 			return array(
-				'label'       => __( '墨图图标 · ', 'wpphoto' ) . strtoupper( '' !== $set ? $set : 'CUSTOM' ),
-				'description' => __( '通过文派图库按需加入的开源可商用矢量图标。', 'wpphoto' ),
+				'label'       => $clean_set,
+				'description' => __( '按需加入的开源可商用矢量图标。', 'wpphoto' ),
 			);
 		}
 

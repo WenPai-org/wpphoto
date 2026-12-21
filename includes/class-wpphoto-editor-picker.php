@@ -56,6 +56,8 @@ if ( ! class_exists( 'WPPhoto_Editor_Picker', false ) ) {
 				'restNonce'      => function_exists( 'wp_create_nonce' ) ? wp_create_nonce( 'wp_rest' ) : '',
 				'defaultVariant' => (string) $gallery['default_variant'],
 				'commercialSafe' => ! empty( $gallery['commercial_safe_only'] ),
+				'hideLinks'      => ! empty( $display['hide_links'] ),
+				'quota'          => WPPhoto_Motu_Client::get_quota_snapshot(),
 				'brand'          => $display['brand'],
 				'buttonLabel'    => sprintf(
 					/* translators: %s: plugin display brand name. */

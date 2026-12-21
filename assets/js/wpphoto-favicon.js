@@ -1,380 +1,338 @@
 /**
- * WPPhoto (文派图库) Tab 2 (`图标`) Site Icon Studio controller.
+ * WPPhoto (文派图库) Tab 2 (`图标` -> `站点图标`) simplified ZIP importer & live preview controller.
+ *
+ * Accepts `motucloud_favicon_kit.zip` (parsed server-side via `/wpphoto/v1/package/inspect`)
+ * or a single PNG/SVG/WebP/JPEG image, updates browser-tab preview and theme color,
+ * and applies directly to WordPress site icon via `/wpphoto/v1/package/apply` or `/wpphoto/v1/site-icon`.
  */
 (function () {
   'use strict';
+
   var core = window.WPPhotoAdmin;
-  if (!core || !core.iconMath) { return; }
+  if (!core) {
+    return;
+  }
   var cfg = core.cfg;
-  var iconMath = core.iconMath;
 
-  function initFaviconStudio() {
+  function initFaviconImporter() {
     var studio = document.querySelector('[data-wpphoto-favicon-studio]');
-    if (!studio) { return; }
+    if (!studio) {
+      return;
+    }
 
-    var hero = document.getElementById('wpphoto-favicon-hero');
-    var mini = document.getElementById('wpphoto-favicon-mini');
-    var feedback = document.getElementById('wpphoto-favicon-feedback');
-    var applyBtn = document.getElementById('wpphoto-favicon-apply-btn');
-    var downloadBtn = document.getElementById('wpphoto-favicon-download-btn');
-    var textInput = document.getElementById('wpphoto-icon-text');
-    var iconGrid = document.getElementById('wpphoto-icon-grid');
-    var iconQuery = document.getElementById('wpphoto-icon-q');
-    var iconSearchBtn = document.getElementById('wpphoto-icon-search-btn');
-    var iconSearchStatus = document.getElementById('wpphoto-icon-search-status');
-    var uploadInput = document.getElementById('wpphoto-icon-upload');
-    var cravatarBtn = document.getElementById('wpphoto-cravatar-check-btn');
-    var cravatarDomain = document.getElementById('wpphoto-cravatar-domain');
+    var dropzone = document.getElementById('wpphoto-favicon-dropzone');
+    var fileInput = document.getElementById('wpphoto-favicon-file');
+    var parseStatus = document.getElementById('wpphoto-favicon-parse-status');
     var colorPicker = document.getElementById('wpphoto-favicon-color-picker');
     var colorHex = document.getElementById('wpphoto-favicon-color-hex');
-    var padSlider = document.getElementById('wpphoto-favicon-padding');
-    var padValEl = document.getElementById('wpphoto-favicon-padding-val');
-    var strokeBox = document.getElementById('wpphoto-favicon-stroke');
-    var contrastRatioEl = document.getElementById('wpphoto-favicon-contrast-ratio');
-    var contrastPillEl = document.getElementById('wpphoto-favicon-contrast-pill');
-    var foldDescEl = studio.querySelector('.wenpai-fold__desc');
-
-    var starterItems = [];
-    if (iconGrid) {
-      iconGrid.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (btn) {
-        var svg = btn.querySelector('svg');
-        starterItems.push({
-          id: btn.getAttribute('data-wpphoto-icon-id') || '',
-          label: btn.getAttribute('data-wpphoto-icon-label') || btn.getAttribute('data-wpphoto-icon-id') || '',
-          set: '内置矢量图标',
-          lic: btn.getAttribute('data-wpphoto-icon-lic') || 'ISC',
-          viewBox: (svg && svg.getAttribute('viewBox')) || '0 0 24 24',
-          svgHtml: svg ? svg.outerHTML : '',
-        });
-      });
-    }
-
-    var zhFallbackMap = {
-      '火箭': 'rocket', '指南针': 'compass', '图层': 'layers', '羽毛': 'feather',
-      '相机': 'camera', '安全': 'shield', '护盾': 'shield', '盾': 'shield',
-      '地球': 'globe', '星': 'sparkles', '星芒': 'sparkles',
-    };
+    var svgToggle = document.getElementById('wpphoto-favicon-svg-toggle');
+    var hero = document.getElementById('wpphoto-favicon-hero');
+    var mini = document.getElementById('wpphoto-favicon-mini');
+    var statusPill = document.getElementById('wpphoto-favicon-status-pill');
+    var feedback = document.getElementById('wpphoto-favicon-feedback');
+    var applyBtn = document.getElementById('wpphoto-favicon-apply-btn');
+    var cravatarBtn = document.getElementById('wpphoto-cravatar-check-btn');
+    var cravatarDomain = document.getElementById('wpphoto-cravatar-domain');
+    var cravatarResult = document.getElementById('wpphoto-cravatar-result');
 
     var state = {
-      mode: 'icon',
-      shape: 'rounded',
-      bgMode: 'solid',
-      bgColor: '#3858E9',
-      padPct: 18,
-      strokeOn: false,
-      svgMarkup: starterItems[0] ? starterItems[0].svgHtml : '',
-      viewBox: '0 0 24 24',
-      textChar: textInput ? textInput.value : '文',
-      imageUrl: '',
-      loadedImg: null,
+      mode: 'none', // 'zip' | 'single'
+      token: '',
+      pngDataUrl: '',
+      svgMarkup: '',
+      themeColor: (colorHex && colorHex.value) || '#3858E9',
+      sourceLabel: '',
     };
 
-    function updateContrastAndSummary() {
-      var info = iconMath.computeContrast(state.bgColor, state.bgMode);
-      if (contrastRatioEl) {
-        contrastRatioEl.textContent = info.ratio.toFixed(1) + ':1';
-      }
-      if (contrastPillEl) {
-        contrastPillEl.textContent = info.pill;
-        contrastPillEl.className = 'pill ' + info.state;
-      }
-      if (foldDescEl) {
-        foldDescEl.textContent = '主色 ' + state.bgColor + ' · 留白 ' + state.padPct + '% · ' + (state.strokeOn ? '细描边' : '无描边');
-      }
+    function normalizeHex(raw) {
+      var s = String(raw || '').trim();
+      return /^#[0-9A-Fa-f]{6}$/.test(s) ? s.toUpperCase() : '';
     }
 
-    function refreshPreview() {
-      updateContrastAndSummary();
-      if (!hero || !mini) {
+    function updateMetaList(sourceText, svgText, hexText) {
+      var list = document.getElementById('wpphoto-favicon-meta-list');
+      if (!list) {
         return;
       }
-      if (state.mode === 'image' && state.loadedImg) {
-        var url = iconMath.buildImageCanvasDataUrl(state);
-        hero.innerHTML = '<img src="' + core.escapeText(url) + '" alt="站点图标预览" width="96" height="96">';
-        mini.innerHTML = '<img src="' + core.escapeText(url) + '" alt="" width="16" height="16">';
+      var vals = list.querySelectorAll('.wenpai-status-list__val, dd');
+      if (vals[0] && sourceText) {
+        vals[0].textContent = sourceText;
+      }
+      if (vals[1] && svgText) {
+        vals[1].textContent = svgText;
+      }
+      if (vals[2] && hexText) {
+        vals[2].textContent = hexText;
+      }
+    }
+
+    function renderPreview(previewSrc) {
+      if (!previewSrc) {
         return;
       }
-      hero.innerHTML = iconMath.buildCompositeSvg(state, 96);
-      mini.innerHTML = iconMath.buildCompositeSvg(state, 16);
-    }
-
-    function updateSourceMeta(text) {
-      var metaList = document.getElementById('wpphoto-favicon-meta-list');
-      var firstVal = metaList ? metaList.querySelector('.wenpai-status-list__val, dd') : null;
-      if (firstVal && firstVal.firstChild) {
-        firstVal.firstChild.textContent = text + ' ';
+      if (hero) {
+        hero.innerHTML = '<img src="' + core.escapeText(previewSrc) + '" alt="站点图标预览" width="96" height="96">';
+      }
+      if (mini) {
+        mini.innerHTML = '<img src="' + core.escapeText(previewSrc) + '" alt="" width="16" height="16">';
+      }
+      if (applyBtn) {
+        applyBtn.disabled = false;
       }
     }
 
-    function sanitizeSvgPreview(rawSvg, viewBox) {
-      if (!rawSvg || typeof rawSvg !== 'string') {
-        return '';
-      }
-      var cleaned = rawSvg
-        .replace(/<(script|foreignObject|iframe|object|embed)\b[\s\S]*?<\/\1>/gi, '')
-        .replace(/<(script|foreignObject|iframe|object|embed)\b[^>]*\/?>/gi, '')
-        .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-        .replace(/javascript\s*:/gi, '');
-      if (cleaned.indexOf('<svg') === -1) {
-        cleaned = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + core.escapeText(viewBox || '0 0 24 24') + '" width="22" height="22">' + cleaned + '</svg>';
-      }
-      return cleaned;
-    }
-
-    function bindIconButtons() {
-      if (!iconGrid) {
-        return;
-      }
-      iconGrid.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          iconGrid.querySelectorAll('[data-wpphoto-icon-id]').forEach(function (b) {
-            b.classList.remove('is-selected');
-            b.setAttribute('aria-selected', 'false');
-          });
-          btn.classList.add('is-selected');
-          btn.setAttribute('aria-selected', 'true');
-          var label = btn.getAttribute('data-wpphoto-icon-label') || btn.getAttribute('data-wpphoto-icon-id') || '图标';
-          var iconSet = btn.getAttribute('data-wpphoto-icon-set') || '内置矢量图标';
-          var iconLic = btn.getAttribute('data-wpphoto-icon-lic') || 'ISC';
-          var svg = btn.querySelector('svg');
-          if (svg) {
-            state.mode = 'icon';
-            state.viewBox = svg.getAttribute('viewBox') || '0 0 24 24';
-            state.svgMarkup = svg.outerHTML;
-            updateSourceMeta(iconSet + ' ' + label + ' · ' + iconLic);
-            refreshPreview();
-          }
-        });
+    function rasterizeTo512Png(imgUrl) {
+      return new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          var canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          var ctx = canvas.getContext('2d');
+          var side = Math.min(img.naturalWidth || 512, img.naturalHeight || 512);
+          var sx = Math.max(0, Math.floor(((img.naturalWidth || side) - side) / 2));
+          var sy = Math.max(0, Math.floor(((img.naturalHeight || side) - side) / 2));
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, 512, 512);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = function () {
+          reject(new Error('暂时无法解析该图片文件，请更换清晰的 PNG 或 SVG 文件。'));
+        };
+        img.src = imgUrl;
       });
     }
 
-    function renderIconGrid(list) {
-      if (!iconGrid) {
-        return;
+    function handleZipFile(file) {
+      var fd = new FormData();
+      fd.append('file', file, file.name);
+      if (parseStatus) {
+        parseStatus.textContent = '正在识别墨图站点图标压缩包';
       }
-      if (!Array.isArray(list) || list.length === 0) {
-        iconGrid.innerHTML = '<p class="description">未找到匹配的矢量图标，请尝试其他关键词。</p>';
-        return;
-      }
-      iconGrid.innerHTML = list.map(function (item, idx) {
-        var cls = 'wpphoto-picker-grid__item' + (idx === 0 ? ' is-selected' : '');
-        var disp = item.label || item.name || item.id;
-        var safeSvg = sanitizeSvgPreview(item.svgHtml || item.body || '', item.viewBox || '0 0 24 24')
-          .replace(/width="[^"]*"/, 'width="22"')
-          .replace(/height="[^"]*"/, 'height="22"');
-        return '<button type="button" class="' + cls + '" data-wpphoto-icon-id="' + core.escapeText(item.id) +
-          '" data-wpphoto-icon-label="' + core.escapeText(disp) +
-          '" data-wpphoto-icon-set="' + core.escapeText(item.set || '商用图标库') +
-          '" data-wpphoto-icon-lic="' + core.escapeText(item.lic || 'MIT') +
-          '" aria-selected="' + (idx === 0 ? 'true' : 'false') + '">' +
-          safeSvg + '<span>' + core.escapeText(disp) + '</span>' +
-          '<span class="wpphoto-picker-grid__lic">' + core.escapeText(item.lic || 'MIT') + '</span></button>';
-      }).join('');
-      bindIconButtons();
-    }
-
-    function filterStarterIcons(rawQuery) {
-      var q = String(rawQuery || '').trim().toLowerCase();
-      if (!q) {
-        renderIconGrid(starterItems);
-        return starterItems.length;
-      }
-      var terms = [q];
-      Object.keys(zhFallbackMap).forEach(function (zh) {
-        if (q.indexOf(zh) !== -1) {
-          terms.push(zhFallbackMap[zh]);
-        }
-      });
-      var matched = starterItems.filter(function (it) {
-        var hay = (it.id + ' ' + it.label + ' ' + it.lic).toLowerCase();
-        return terms.some(function (t) { return hay.indexOf(t) !== -1; });
-      });
-      renderIconGrid(matched.length > 0 ? matched : starterItems);
-      return matched.length;
-    }
-
-    function runIconSearch() {
-      var q = iconQuery ? iconQuery.value.trim() : '';
-      var remoteAllowed = !cfg.offlineMode && cfg.apiMotuicons !== false;
-      if (!remoteAllowed || !q) {
-        var localCount = filterStarterIcons(q);
-        if (iconSearchStatus) {
-          iconSearchStatus.textContent = !remoteAllowed ? '离线状态下已匹配内置图标 ' + localCount + ' 枚' : '当前显示内置精选图标';
-        }
-        return;
-      }
-
-      if (iconSearchStatus) {
-        iconSearchStatus.textContent = '正在搜索商用矢量图标';
-      }
-      core.setButtonBusy(iconSearchBtn, true, '正在搜索');
-
-      var endpoint = (cfg.motuIconsApi || 'https://api.motucloud.com/api/v1/search') + '?q=' + encodeURIComponent(q) + '&palette=false&limit=16&include_svg=1';
-      var controller = typeof window.AbortController === 'function' ? new AbortController() : null;
-      var timer = controller ? window.setTimeout(function () { controller.abort(); }, 6000) : null;
-
-      window.fetch(endpoint, { mode: 'cors', credentials: 'omit', signal: controller ? controller.signal : undefined })
+      var base = (cfg.restBase || '/wp-json/wpphoto/v1').replace(/\/$/, '');
+      window
+        .fetch(base + '/package/inspect', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-WP-Nonce': cfg.restNonce || '' },
+          body: fd,
+        })
         .then(function (res) {
-          if (!res.ok) {
-            throw new Error('search-failed');
-          }
-          return res.json();
+          return res.json().then(function (data) {
+            if (!res.ok) {
+              throw new Error((data && data.message) || '压缩包识别失败。');
+            }
+            return data;
+          });
         })
         .then(function (data) {
-          var icons = (data && Array.isArray(data.icons) ? data.icons : [])
-            .filter(function (it) { return it && (it.svg || it.body); })
-            .map(function (it) {
-              var vb = it.viewBox || '0 0 ' + (it.width || 24) + ' ' + (it.height || 24);
-              return {
-                id: it.id || it.name,
-                label: it.name || it.id,
-                set: it.set || '商用图标库',
-                lic: (it.license && (it.license.spdx || it.license.title)) || 'MIT',
-                viewBox: vb,
-                svgHtml: it.svg || '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '" width="22" height="22">' + it.body + '</svg>',
-              };
-            });
-          if (icons.length > 0) {
-            renderIconGrid(icons);
-            if (iconSearchStatus) {
-              iconSearchStatus.textContent = '已找到 ' + icons.length + ' 枚可商用矢量图标';
-            }
-          } else {
-            var fbCount = filterStarterIcons(q);
-            if (iconSearchStatus) {
-              iconSearchStatus.textContent = '未找到在线匹配项，已显示内置图标（' + fbCount + ' 枚）';
-            }
+          if (!data || data.type !== 'favicon_kit' || !data.favicon || !data.favicon.png_preview) {
+            throw new Error('该压缩包未识别为站点图标套装，请确认包含 512px PNG 或前往「工具」页导入图片包。');
+          }
+          state.mode = 'zip';
+          state.token = data.token;
+          state.pngDataUrl = data.favicon.png_preview;
+          state.svgMarkup = data.favicon.svg_markup || '';
+          state.sourceLabel = '墨图图标包 · ' + file.name;
+          if (data.favicon.theme_color) {
+            state.themeColor = data.favicon.theme_color;
+            if (colorHex) { colorHex.value = state.themeColor; }
+            if (colorPicker) { colorPicker.value = state.themeColor.toLowerCase(); }
+          }
+          if (svgToggle) {
+            svgToggle.checked = Boolean(data.favicon.has_svg);
+          }
+          renderPreview(state.pngDataUrl);
+          updateMetaList(
+            state.sourceLabel,
+            data.favicon.has_svg ? '已识别矢量 SVG 图标' : '纯 PNG 图标包',
+            state.themeColor
+          );
+          if (parseStatus) {
+            parseStatus.textContent = '已识别完整图标套装（共 ' + data.file_count + ' 个文件），确认右侧预览后点击「设为站点图标」即可生效。';
+          }
+          if (feedback) {
+            feedback.textContent = '';
           }
         })
-        .catch(function () {
-          var fbCount = filterStarterIcons(q);
-          if (iconSearchStatus) {
-            iconSearchStatus.textContent = '暂时无法连接在线图标库，已回退内置图标（' + fbCount + ' 枚）';
+        .catch(function (err) {
+          if (parseStatus) {
+            parseStatus.textContent = (err && err.message) || '无法识别该压缩包。';
           }
-        })
-        .finally(function () {
-          if (timer) {
-            window.clearTimeout(timer);
-          }
-          core.setButtonBusy(iconSearchBtn, false, '', '搜索图标');
+          core.notify((err && err.message) || '无法识别该压缩包。', 'bad');
         });
     }
 
-    function loadUploadedImage(srcUrl, labelText) {
-      var img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = function () {
-        state.mode = 'image';
-        state.imageUrl = srcUrl;
-        state.loadedImg = img;
-        updateSourceMeta(labelText);
-        refreshPreview();
-      };
-      img.src = srcUrl;
-    }
+    function handleSingleImage(file) {
+      var isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
+      if (parseStatus) {
+        parseStatus.textContent = '正在读取并生成 512px 预览';
+      }
+      var loadPromise = isSvg
+        ? file.text().then(function (svgText) {
+            var dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+            return rasterizeTo512Png(dataUrl).then(function (png) {
+              return { png: png, svg: svgText };
+            });
+          })
+        : new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              var raw = ev.target && typeof ev.target.result === 'string' ? ev.target.result : '';
+              rasterizeTo512Png(raw).then(function (png) { resolve({ png: png, svg: '' }); }, reject);
+            };
+            reader.onerror = function () { reject(new Error('读取图片失败。')); };
+            reader.readAsDataURL(file);
+          });
 
-    bindIconButtons();
-    if (iconSearchBtn) {
-      iconSearchBtn.addEventListener('click', runIconSearch);
-    }
-    if (iconQuery) {
-      iconQuery.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter') {
-          ev.preventDefault();
-          runIconSearch();
-        }
-      });
-    }
-    if (uploadInput) {
-      uploadInput.addEventListener('change', function () {
-        var f = uploadInput.files && uploadInput.files[0];
-        if (!f) {
-          return;
-        }
-        var reader = new FileReader();
-        reader.onload = function (ev) {
-          var dataUrl = ev.target && typeof ev.target.result === 'string' ? ev.target.result : '';
-          if (dataUrl) {
-            loadUploadedImage(dataUrl, '本地上传图形 · ' + f.name);
+      loadPromise
+        .then(function (res) {
+          state.mode = 'single';
+          state.token = '';
+          state.pngDataUrl = res.png;
+          state.svgMarkup = res.svg;
+          state.sourceLabel = '本地图片 · ' + file.name;
+          if (svgToggle) {
+            svgToggle.checked = Boolean(res.svg);
           }
-        };
-        reader.readAsDataURL(f);
+          renderPreview(res.png);
+          updateMetaList(state.sourceLabel, res.svg ? '已包含矢量 SVG' : '位图 PNG', state.themeColor);
+          if (parseStatus) {
+            parseStatus.textContent = '已就绪，点击右侧「设为站点图标」即可应用到当前网站。';
+          }
+        })
+        .catch(function (err) {
+          if (parseStatus) {
+            parseStatus.textContent = (err && err.message) || '图片读取失败。';
+          }
+        });
+    }
+
+    function handleSelectedFile(file) {
+      if (!file) {
+        return;
+      }
+      if (/\.zip$/i.test(file.name) || file.type === 'application/zip') {
+        handleZipFile(file);
+      } else {
+        handleSingleImage(file);
+      }
+    }
+
+    if (fileInput) {
+      fileInput.addEventListener('change', function () {
+        if (fileInput.files && fileInput.files[0]) {
+          handleSelectedFile(fileInput.files[0]);
+        }
+        fileInput.value = '';
       });
     }
-    if (cfg.prefillAttachment) {
-      loadUploadedImage(cfg.prefillAttachment, '媒体库已选图片');
-    }
-    if (textInput) {
-      textInput.addEventListener('input', function () {
-        state.mode = 'text';
-        state.textChar = textInput.value || '文';
-        updateSourceMeta('系统无衬线字体原创生成');
-        refreshPreview();
+    if (dropzone) {
+      ['dragenter', 'dragover'].forEach(function (evName) {
+        dropzone.addEventListener(evName, function (ev) {
+          ev.preventDefault();
+          dropzone.classList.add('is-dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(function (evName) {
+        dropzone.addEventListener(evName, function (ev) {
+          ev.preventDefault();
+          dropzone.classList.remove('is-dragover');
+          if (evName === 'drop' && ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]) {
+            handleSelectedFile(ev.dataTransfer.files[0]);
+          }
+        });
       });
     }
 
-    studio.querySelectorAll('input[name="wpphoto_shape"]').forEach(function (r) {
-      r.addEventListener('change', function () {
-        state.shape = r.value;
-        refreshPreview();
-      });
-    });
-    studio.querySelectorAll('input[name="wpphoto_bg_mode"]').forEach(function (r) {
-      r.addEventListener('change', function () {
-        state.bgMode = r.value;
-        refreshPreview();
-      });
-    });
+    if (cfg.prefillAttachment) {
+      rasterizeTo512Png(cfg.prefillAttachment)
+        .then(function (png) {
+          state.mode = 'single';
+          state.pngDataUrl = png;
+          state.svgMarkup = '';
+          state.sourceLabel = '媒体库已选图片';
+          renderPreview(png);
+          updateMetaList(state.sourceLabel, '位图 PNG', state.themeColor);
+        })
+        .catch(function () {});
+    }
 
     if (colorPicker) {
       colorPicker.addEventListener('input', function () {
-        var hex = iconMath.normalizeHex(colorPicker.value);
+        var hex = normalizeHex(colorPicker.value);
         if (hex) {
-          state.bgColor = hex;
-          if (colorHex) {
-            colorHex.value = hex;
-          }
-          refreshPreview();
+          state.themeColor = hex;
+          if (colorHex) { colorHex.value = hex; }
+          updateMetaList('', '', hex);
         }
       });
     }
     if (colorHex) {
       colorHex.addEventListener('input', function () {
-        var hex = iconMath.normalizeHex(colorHex.value);
+        var hex = normalizeHex(colorHex.value);
         if (hex) {
-          state.bgColor = hex;
-          if (colorPicker) {
-            colorPicker.value = hex.toLowerCase();
-          }
-          refreshPreview();
+          state.themeColor = hex;
+          if (colorPicker) { colorPicker.value = hex.toLowerCase(); }
+          updateMetaList('', '', hex);
         }
       });
     }
-    if (padSlider) {
-      padSlider.addEventListener('input', function () {
-        state.padPct = Math.max(10, Math.min(30, Number(padSlider.value) || 18));
-        if (padValEl) {
-          padValEl.textContent = state.padPct + '%';
-        }
-        refreshPreview();
-      });
-    }
-    if (strokeBox) {
-      strokeBox.addEventListener('change', function () {
-        state.strokeOn = Boolean(strokeBox.checked);
-        refreshPreview();
+
+    if (applyBtn) {
+      applyBtn.addEventListener('click', function () {
+        var includeSvg = !svgToggle || Boolean(svgToggle.checked);
+        core.setButtonBusy(applyBtn, true, '正在保存');
+        var req =
+          state.mode === 'zip' && state.token
+            ? core.restFetch('/package/apply', {
+                method: 'POST',
+                body: JSON.stringify({
+                  token: state.token,
+                  target: 'favicon',
+                  theme_color: state.themeColor,
+                  include_svg: includeSvg,
+                }),
+              })
+            : core.restFetch('/site-icon', {
+                method: 'POST',
+                body: JSON.stringify({
+                  png_data_url: state.pngDataUrl,
+                  svg_markup: includeSvg ? state.svgMarkup : '',
+                  theme_color: state.themeColor,
+                }),
+              });
+
+        req
+          .then(function (res) {
+            core.setButtonBusy(applyBtn, false, '', '设为站点图标');
+            state.token = '';
+            if (statusPill) {
+              statusPill.textContent = '已设置';
+              statusPill.className = 'pill ok';
+            }
+            if (feedback) {
+              feedback.textContent = '站点图标已保存并应用到当前网站。';
+            }
+            if (res && res.attachment_id) {
+              updateMetaList('已绑定站点图标附件 #' + res.attachment_id, res.has_svg ? '已包含高清矢量图标' : '仅位图', state.themeColor);
+            }
+            core.notify('站点图标已更新生效。');
+          })
+          .catch(function (err) {
+            core.setButtonBusy(applyBtn, false, '', '设为站点图标');
+            if (feedback) {
+              feedback.textContent = (err && err.message) || '保存站点图标失败，请重试。';
+            }
+            core.notify((err && err.message) || '保存站点图标失败。', 'bad');
+          });
       });
     }
 
     if (cravatarBtn) {
       cravatarBtn.addEventListener('click', function () {
-        var statusList = document.getElementById('wpphoto-cravatar-status-list');
-        var vals = statusList ? statusList.querySelectorAll('.wenpai-status-list__val, dd') : [];
-        var targetEl = vals.length > 1 ? vals[1] : null;
         if (cfg.offlineMode || cfg.apiCravatarProbe === false) {
-          if (targetEl) {
-            targetEl.textContent = '当前处于离线模式或已停用在线检测。';
-          }
+          if (cravatarResult) { cravatarResult.textContent = '当前处于离线模式或已停用在线检测。'; }
           return;
         }
         var rawUrl = cravatarDomain ? cravatarDomain.value.trim() : cfg.siteUrl || '';
@@ -385,106 +343,29 @@
           host = rawUrl.replace(/^https?:\/\//i, '').split('/')[0];
         }
         if (!host) {
-          if (targetEl) {
-            targetEl.textContent = '请填写有效的网站域名后再试。';
-          }
+          if (cravatarResult) { cravatarResult.textContent = '请填写有效的网站域名后再试。'; }
           return;
         }
-        core.setButtonBusy(cravatarBtn, true, '正在检测');
+        core.setButtonBusy(cravatarBtn, true, '检测中');
         var probe = new Image();
-        var finish = function (ok) {
+        var done = function (ok) {
           core.setButtonBusy(cravatarBtn, false, '', '检测同步状态');
-          if (targetEl) {
-            targetEl.textContent = ok
-              ? '已同步：' + host + ' 图标镜像可正常访问'
-              : '暂未命中初认镜像缓存，本站本地站点图标不受影响';
+          if (cravatarResult) {
+            cravatarResult.textContent = ok
+              ? '已同步：' + host + ' 图标镜像可正常访问。'
+              : '暂未命中初认镜像缓存，本站本地站点图标不受影响。';
           }
         };
-        probe.onload = function () { finish(true); };
-        probe.onerror = function () { finish(false); };
+        probe.onload = function () { done(true); };
+        probe.onerror = function () { done(false); };
         probe.src = 'https://cravatar.com/favicon/' + encodeURIComponent(host) + '?s=64&t=' + Date.now();
       });
     }
-
-    function renderPngDataUrl(svgText) {
-      if (state.mode === 'image' && state.loadedImg) {
-        return Promise.resolve(iconMath.buildImageCanvasDataUrl(state));
-      }
-      return new Promise(function (resolve, reject) {
-        var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-        var blobUrl = URL.createObjectURL(blob);
-        var img = new Image();
-        img.onload = function () {
-          var canvas = document.createElement('canvas');
-          canvas.width = 512;
-          canvas.height = 512;
-          var ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, 512, 512);
-          URL.revokeObjectURL(blobUrl);
-          resolve(canvas.toDataURL('image/png'));
-        };
-        img.onerror = function () {
-          URL.revokeObjectURL(blobUrl);
-          reject(new Error('暂时无法生成 512px PNG 图标，请重试。'));
-        };
-        img.src = blobUrl;
-      });
-    }
-
-    if (applyBtn) {
-      applyBtn.addEventListener('click', function () {
-        var svgText = state.mode === 'image' ? '' : iconMath.buildCompositeSvg(state, 512);
-        core.setButtonBusy(applyBtn, true, '正在保存');
-        renderPngDataUrl(svgText)
-          .then(function (pngDataUrl) {
-            return core.restFetch('/site-icon', {
-              method: 'POST',
-              body: JSON.stringify({ png_data_url: pngDataUrl, svg_markup: svgText, theme_color: state.bgColor }),
-            });
-          })
-          .then(function () {
-            core.setButtonBusy(applyBtn, false, '', '设为站点图标');
-            if (feedback) {
-              feedback.textContent = '站点图标已保存并应用到当前网站。';
-            }
-            core.notify('站点图标已更新生效。');
-          })
-          .catch(function (err) {
-            core.setButtonBusy(applyBtn, false, '', '设为站点图标');
-            if (feedback) {
-              feedback.textContent = (err && err.message) || '暂时无法保存站点图标，请稍后重试。';
-            }
-          });
-      });
-    }
-
-    if (downloadBtn) {
-      downloadBtn.addEventListener('click', function () {
-        var svgText = state.mode === 'image' ? '' : iconMath.buildCompositeSvg(state, 512);
-        renderPngDataUrl(svgText).then(function (pngDataUrl) {
-          var aPng = document.createElement('a');
-          aPng.href = pngDataUrl;
-          aPng.download = 'site-icon-512.png';
-          aPng.click();
-
-          if (svgText) {
-            var blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-            var url = URL.createObjectURL(blob);
-            var aSvg = document.createElement('a');
-            aSvg.href = url;
-            aSvg.download = 'site-icon.svg';
-            aSvg.click();
-            window.setTimeout(function () { URL.revokeObjectURL(url); }, 500);
-          }
-          if (feedback) {
-            feedback.textContent = svgText ? '已下载 512px PNG 与矢量 SVG 图标文件。' : '已下载 512px PNG 图标文件。';
-          }
-        });
-      });
-    }
-
-    refreshPreview();
   }
 
-  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initFaviconStudio); } else { initFaviconStudio(); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initFaviconImporter);
+  } else {
+    initFaviconImporter();
+  }
 })();

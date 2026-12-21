@@ -43,7 +43,9 @@ require_once WPPHOTO_DIR . 'includes/class-wpphoto-cybercdn-reveal.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-preupload.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-editor-picker.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-icons-registry.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-package-importer.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-icons.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-package.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-site-icon.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-gallery.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-wpcy-bridge.php';
@@ -70,6 +72,7 @@ function wpphoto_boot() {
 	WPPhoto_Editor_Picker::register_hooks();
 	WPPhoto_Icons_Registry::register_hooks();
 	WPPhoto_REST_Icons::register_hooks();
+	WPPhoto_REST_Package::register_hooks();
 	WPPhoto_REST_Site_Icon::register_hooks();
 	WPPhoto_REST_Gallery::register_hooks();
 	WPPhoto_CyberCDN_Reveal::register_hooks();

@@ -108,12 +108,18 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 				return new WP_Error( 'wpphoto_license_restricted', __( '暂时无法导入该展示图片，请选用其他可商用图片。', 'wpphoto' ), array( 'status' => 403 ) );
 			}
 
-			$download_url   = '';
-			$quota_degraded = false;
-			$actual_variant = $variant;
-			$web_url        = WPPhoto_Motu_Client::base_url() . '/photos/' . rawurlencode( $clean ) . '?from=wpphoto';
-			$filename       = WPPhoto_Motu_Client::build_download_filename( $clean, 'webp', '1920' );
-			$quota_before   = WPPhoto_Motu_Client::get_quota_snapshot();
+			$download_url          = '';
+			$quota_degraded        = false;
+			$original_key_required = false;
+			$actual_variant        = $variant;
+			if ( 'original' === $variant && '' === WPPhoto_Motu_Client::get_api_key() ) {
+				$variant               = 'preview_1920';
+				$actual_variant        = 'preview_1920';
+				$original_key_required = true;
+			}
+			$web_url      = WPPhoto_Motu_Client::base_url() . '/photos/' . rawurlencode( $clean ) . '?from=wpphoto';
+			$filename     = WPPhoto_Motu_Client::build_download_filename( $clean, 'webp', '1920' );
+			$quota_before = WPPhoto_Motu_Client::get_quota_snapshot();
 
 			// If local daily HD quota is already exhausted, gracefully degrade straight to lightweight thumb_480.
 			if ( (int) $quota_before['daily_remaining'] <= 0 ) {
@@ -218,10 +224,11 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 			}
 
 			$response = self::format_attachment_response( (int) $attachment_id, false );
-			$response['variant']        = $actual_variant;
-			$response['quota_degraded'] = $quota_degraded;
-			$response['web_url']        = $web_url;
-			$response['quota']          = WPPhoto_Motu_Client::get_quota_snapshot();
+			$response['variant']               = $actual_variant;
+			$response['quota_degraded']        = $quota_degraded;
+			$response['original_key_required'] = $original_key_required;
+			$response['web_url']               = $web_url;
+			$response['quota']                 = WPPhoto_Motu_Client::get_quota_snapshot();
 
 			if ( function_exists( 'do_action' ) ) {
 				do_action( 'wpphoto_attachment_imported', (int) $attachment_id, $response );

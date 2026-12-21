@@ -5,7 +5,7 @@
  * Tiers:
  * - Standalone without API key: 5 HD imports/day
  * - With WP-China-Yes (WPCY) without API key: 15 HD imports/day
- * - With free `mp_live_` API key: 200+ HD imports/day
+ * - With free `mp_live_` API key: 50+ HD/4K imports/day
  * Beyond daily HD cap, imports gracefully degrade to lightweight 480px previews while
  * direct links to `photos.motucloud.com` remain completely unrestricted.
  *
@@ -27,7 +27,7 @@ if ( ! class_exists( 'WPPhoto_Quota', false ) ) {
 		const OPTION_QUOTA_STATE = 'wpphoto_daily_quota_v1';
 		const CAP_STANDALONE     = 5;
 		const CAP_WPCY           = 15;
-		const CAP_API_KEY        = 200;
+		const CAP_API_KEY        = 50;
 
 		/**
 		 * Resolve client identity tier header (`standalone`, `wpcy`, `wpcy_bound`).
@@ -76,14 +76,15 @@ if ( ! class_exists( 'WPPhoto_Quota', false ) ) {
 				: 'https://photos.motucloud.com';
 
 			return array(
-				'tier'            => $tier,
-				'has_key'         => $has_key,
-				'wpcy_active'     => $wpcy,
-				'daily_cap'       => $cap,
-				'daily_used'      => $used,
-				'daily_remaining' => max( 0, $cap - $used ),
-				'date'            => $today,
-				'developers_url'  => $base . '/developers?from=wpphoto',
+				'tier'             => $tier,
+				'has_key'          => $has_key,
+				'original_allowed' => $has_key,
+				'wpcy_active'      => $wpcy,
+				'daily_cap'        => $cap,
+				'daily_used'       => $used,
+				'daily_remaining'  => max( 0, $cap - $used ),
+				'date'             => $today,
+				'developers_url'   => $base . '/developers?from=wpphoto',
 			);
 		}
 
