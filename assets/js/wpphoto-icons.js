@@ -3,7 +3,7 @@
  *
  * Connects directly to live Motuicons REST v1 proxy endpoints:
  * - `GET /wpphoto/v1/icons/sets` (live commercial-safe icon sets for dropdown)
- * - `GET /wpphoto/v1/icons/search` (inline sanitized SVG search, 30 items = 5x6 seamless hairline grid)
+ * - `GET /wpphoto/v1/icons/search` (inline sanitized SVG search, 60 items = 10x6 seamless hairline grid)
  * - Click-cell direct toggle into WordPress 7.2 Core Icons API (`POST /icons/{install,remove}`)
  * - Unrestricted local SVG / web ZIP drag-and-drop import (0 API quota consumed)
  */
@@ -137,7 +137,7 @@
         core.setButtonBusy(searchBtn, true, '搜索中');
       }
       var params = new URLSearchParams();
-      params.set('limit', '30');
+      params.set('limit', '60');
       if (q) {
         params.set('q', q);
       }

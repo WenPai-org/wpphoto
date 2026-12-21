@@ -215,7 +215,7 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 			$set_filter  = WPPhoto_Icons_Registry::clean_slug( (string) $request->get_param( 'set' ) );
 			$stroke_mode = sanitize_key( (string) $request->get_param( 'style' ) );
 			$palette     = (string) $request->get_param( 'palette' );
-			$limit       = max( 1, min( 30, (int) $request->get_param( 'limit' ) ?: 30 ) );
+			$limit       = max( 1, min( 60, (int) $request->get_param( 'limit' ) ?: 60 ) );
 
 			if ( ! in_array( $stroke_mode, array( 'outline', 'solid', 'duotone' ), true ) ) {
 				$stroke_mode = '';
@@ -274,7 +274,7 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 		 * @param string $set_filter  Optional set slug.
 		 * @param string $stroke_mode Optional style (`outline`|`solid`|`duotone`).
 		 * @param string $palette     Optional palette flag.
-		 * @param int    $limit       Result limit (1..30).
+		 * @param int    $limit       Result limit (1..60).
 		 * @return array<int, array<string, mixed>>|WP_Error
 		 */
 		private static function fetch_query_icons( $q, $set_filter, $stroke_mode, $palette, $limit ) {
@@ -328,25 +328,25 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 		}
 
 		/**
-		 * Build a diverse 6h-cached default icon showcase across 6 everyday concepts (round-robin interleaved)
-		 * so the initial screen shows varied UI icons instead of 24 identical `home` variations.
+		 * Build a diverse 6h-cached default icon showcase across 10 everyday concepts (round-robin interleaved)
+		 * so the initial screen shows 60 varied UI icons (10 rows x 6 cols).
 		 *
 		 * @param string $set_filter  Optional set slug.
 		 * @param string $stroke_mode Optional style (`outline`|`solid`|`duotone`).
 		 * @param string $palette     Optional palette flag.
-		 * @param int    $limit       Target icon count (default 30 = 5 rows x 6 cols).
+		 * @param int    $limit       Target icon count (default 60 = 10 rows x 6 cols).
 		 * @return array<int, array<string, mixed>>|WP_Error
 		 */
 		private static function fetch_diverse_default_icons( $set_filter, $stroke_mode, $palette, $limit ) {
-			$cache_key = 'wpphoto_motu_idefault_' . md5( $set_filter . '|' . $stroke_mode . '|' . $palette . '|' . $limit );
+			$cache_key = 'wpphoto_motu_idefault_v2_' . md5( $set_filter . '|' . $stroke_mode . '|' . $palette . '|' . $limit );
 			$cached    = function_exists( 'get_transient' ) ? get_transient( $cache_key ) : false;
 			if ( is_array( $cached ) ) {
 				return $cached;
 			}
 
-			$concepts = array( 'home', 'search', 'user', 'mail', 'cloud', 'star' );
+			$concepts = array( 'home', 'search', 'user', 'mail', 'cloud', 'star', 'settings', 'image', 'shield', 'arrow' );
 			$buckets  = array();
-			$per_seed = max( 5, (int) ceil( $limit / count( $concepts ) ) + 2 );
+			$per_seed = max( 6, (int) ceil( $limit / count( $concepts ) ) + 2 );
 			$last_err = null;
 
 			foreach ( $concepts as $seed ) {

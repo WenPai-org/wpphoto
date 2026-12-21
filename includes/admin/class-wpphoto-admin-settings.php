@@ -219,8 +219,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title' => __( '上传前图片处理', 'wpphoto' ),
-					'tip'   => __( '图片上传前在当前浏览器执行缩放、转码、位置信息清理与水印绘制；关闭主开关时从属项自动收起并保留原配置。', 'wpphoto' ),
+					'title' => __( '压缩与隐私清理', 'wpphoto' ),
+					'tip'   => __( '图片上传前在当前浏览器本地执行缩放、转码与拍摄位置信息清理，不占用服务器算力。', 'wpphoto' ),
 					'tile'  => false,
 				)
 			);
@@ -229,6 +229,15 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 			$settings->render_field( 'max_edge_px' );
 			$settings->render_field( 'quality_pct' );
 			$settings->render_field( 'preupload_strip_exif' );
+			Wenpai_Admin_UI::card_close();
+
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title' => __( '防盗水印', 'wpphoto' ),
+					'tip'   => __( '开启后在浏览器本地为新上传图片叠加文字或图片 Logo 版权水印，并可实时预览效果。', 'wpphoto' ),
+					'tile'  => false,
+				)
+			);
 			$settings->render_field( 'preupload_watermark' );
 			$settings->render_field( 'watermark_type' );
 			$settings->render_field( 'watermark_text' );

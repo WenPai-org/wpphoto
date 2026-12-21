@@ -4,10 +4,29 @@
  */
 
 /* 站点图标预览画布（wpphoto-preview） */
+.wenpai-app .wpphoto-preview-split {
+  align-items: stretch;
+}
+
+.wenpai-app .wpphoto-preview-split__col {
+  height: 100%;
+}
+
+.wenpai-app .wpphoto-preview-split__fill {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
 .wenpai-app .wpphoto-preview-shell {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   gap: var(--wenpai-space-3-5);
+}
+
+.wenpai-app .wpphoto-preview-shell__foot {
+  margin-block-start: auto;
 }
 
 .wenpai-app .wpphoto-preview-shell__stage {
@@ -169,6 +188,12 @@
 /* 设置页实时水印预览（wpphoto-preview） */
 .wenpai-app .wpphoto-preview-wm[hidden] {
   display: none;
+}
+
+.wenpai-app .wpphoto-preview-wm .field-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wenpai-space-2);
 }
 
 .wenpai-app .wpphoto-preview-wm__stage {

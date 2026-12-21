@@ -100,10 +100,10 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 				);
 			}
 
-			echo '<div class="wenpai-split">';
+			echo '<div class="wenpai-split wpphoto-preview-split">';
 
 			// Left column: ZIP / Image Dropzone + Light Adjustments.
-			echo '<div class="wenpai-stack">';
+			echo '<div class="wenpai-stack wpphoto-preview-split__col">';
 
 			$head_btn = ! $hide_links
 				? Wenpai_Admin_UI::button_html(
@@ -141,6 +141,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 				array(
 					'title' => __( '显示与输出调整', 'wpphoto' ),
 					'tile'  => false,
+					'class' => 'wpphoto-preview-split__fill',
 				)
 			);
 			echo '<div class="wpphoto-icon-tuning">';
@@ -165,7 +166,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			echo '</div>';
 
 			// Right column: Live Preview & Apply.
-			echo '<div class="wenpai-stack">';
+			echo '<div class="wenpai-stack wpphoto-preview-split__col">';
 			$status_pill = Wenpai_Admin_UI::pill_html(
 				array(
 					'text'  => $icon_id > 0 ? __( '已设置', 'wpphoto' ) : __( '未设置', 'wpphoto' ),
@@ -173,7 +174,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 					'attrs' => array( 'id' => 'wpphoto-favicon-status-pill' ),
 				)
 			);
-			Wenpai_Admin_UI::card_open( array( 'title' => __( '实时预览', 'wpphoto' ), 'tile' => false, 'head_actions_html' => $status_pill ) );
+			Wenpai_Admin_UI::card_open( array( 'title' => __( '实时预览', 'wpphoto' ), 'tile' => false, 'class' => 'wpphoto-preview-split__fill', 'head_actions_html' => $status_pill ) );
 			echo '<div class="wpphoto-preview-shell"><div class="wpphoto-preview-shell__stage">';
 
 			$hero_inner = '' !== $icon_url
@@ -212,7 +213,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			);
 
 			echo '<p class="description" id="wpphoto-favicon-feedback" aria-live="polite"></p>';
-			echo '<div class="wenpai-stack wenpai-stack--xs">';
+			echo '<div class="wenpai-stack wenpai-stack--xs wpphoto-preview-shell__foot">';
 			echo Wenpai_Admin_UI::button_html(
 				array(
 					'label'   => __( '设为站点图标', 'wpphoto' ),
