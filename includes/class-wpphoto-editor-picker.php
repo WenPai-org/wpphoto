@@ -57,7 +57,11 @@ if ( ! class_exists( 'WPPhoto_Editor_Picker', false ) ) {
 				'defaultVariant' => (string) $gallery['default_variant'],
 				'commercialSafe' => ! empty( $gallery['commercial_safe_only'] ),
 				'brand'          => $display['brand'],
-				'buttonLabel'    => '从' . $display['brand'] . '选图',
+				'buttonLabel'    => sprintf(
+					/* translators: %s: plugin display brand name. */
+					__( '从%s选图', 'wpphoto' ),
+					$display['brand']
+				),
 			);
 		}
 

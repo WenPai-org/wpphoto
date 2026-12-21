@@ -1,9 +1,39 @@
 /**
  * 文派图库（WPPhoto）Tier A 后台补充样式（基于 wenpai-admin-ui v0.15.0）。
- * 严格使用 --wenpai-* 令牌，零 :root 污染，零裸色，零内联样式，严格 400 字重，类族 <= 4。
+ * 严格使用 --wenpai-* 令牌，零 :root 污染，零裸色，零裸间距，零内联样式，严格 400 字重，自造类族 <= 6。
  */
 
-/* 1. 底部轻量状态条（站点图标 + 本地预处理 + 生态协同单行摘要） */
+/* 共享正文与说明排版收敛 */
+.wenpai-app .wpphoto-site-badge__title,
+.wenpai-app .wpphoto-picker-grid__title,
+.wenpai-app .wpphoto-picker-lightbox__title,
+.wenpai-app .wpphoto-icon-stage__title,
+.wenpai-app .wpphoto-icon-tuning__label,
+.wenpai-app .wpphoto-batch-dropzone__title {
+  margin: 0;
+  font-size: var(--wenpai-text-body);
+  line-height: var(--wenpai-leading-body);
+  font-weight: var(--wenpai-weight-regular);
+  color: var(--wenpai-ink);
+}
+
+.wenpai-app .wpphoto-site-badge__sub,
+.wenpai-app .wpphoto-picker-grid__lic,
+.wenpai-app .wpphoto-picker-grid__meta,
+.wenpai-app .wpphoto-batch-dropzone__sub {
+  font-size: var(--wenpai-text-caption);
+  line-height: var(--wenpai-leading-caption);
+  color: var(--wenpai-ink-3);
+}
+
+.wenpai-app .wpphoto-picker-grid__daily[hidden],
+.wenpai-app .wpphoto-picker-more[hidden],
+.wenpai-app .wpphoto-batch-params[hidden],
+.wenpai-app .wpphoto-batch-list[hidden] {
+  display: none;
+}
+
+/* 1. 底部轻量状态条（wpphoto-site） */
 .wenpai-app .wpphoto-site-badge {
   display: flex;
   flex-wrap: wrap;
@@ -16,7 +46,8 @@
   border-radius: var(--wenpai-radius-lg);
 }
 
-.wenpai-app .wpphoto-site-badge__lead {
+.wenpai-app .wpphoto-site-badge__lead,
+.wenpai-app .wpphoto-batch-list__lead {
   display: flex;
   align-items: center;
   gap: var(--wenpai-space-3);
@@ -41,27 +72,15 @@
   border: 1px dashed var(--wenpai-line-strong);
 }
 
-.wenpai-app .wpphoto-site-badge__meta {
+.wenpai-app .wpphoto-site-badge__meta,
+.wenpai-app .wpphoto-picker-lightbox__info {
   display: flex;
   flex-direction: column;
   gap: var(--wenpai-space-0-5);
   min-width: 0;
 }
 
-.wenpai-app .wpphoto-site-badge__title {
-  font-size: var(--wenpai-text-body);
-  line-height: var(--wenpai-leading-body);
-  font-weight: var(--wenpai-weight-regular);
-  color: var(--wenpai-ink);
-}
-
-.wenpai-app .wpphoto-site-badge__sub {
-  font-size: var(--wenpai-text-caption);
-  line-height: var(--wenpai-leading-caption);
-  color: var(--wenpai-ink-3);
-}
-
-/* 2. 选择器与图库网格（图标工坊 4 列矢量 + 图库 3 列实拍 + 今日一图精选横幅） */
+/* 2. 图库网格、分页与原生 <dialog> 大图轻预览（wpphoto-picker） */
 .wenpai-app .wpphoto-picker-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -83,13 +102,19 @@
 }
 
 .wenpai-app .wpphoto-picker-grid__daily-media {
-  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
   min-height: 220px;
   background: var(--wenpai-surface-soft);
   overflow: hidden;
+  cursor: zoom-in;
 }
 
-.wenpai-app .wpphoto-picker-grid__daily-media img {
+.wenpai-app .wpphoto-picker-grid__daily-media img,
+.wenpai-app .wpphoto-picker-grid__thumb img {
   display: block;
   width: 100%;
   height: 100%;
@@ -148,11 +173,6 @@
   color: var(--wenpai-accent);
 }
 
-.wenpai-app .wpphoto-picker-grid__lic {
-  font-size: var(--wenpai-text-caption);
-  color: var(--wenpai-ink-3);
-}
-
 .wenpai-app .wpphoto-picker-grid__card {
   display: flex;
   flex-direction: column;
@@ -165,16 +185,13 @@
 .wenpai-app .wpphoto-picker-grid__thumb {
   display: block;
   width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
   aspect-ratio: 16 / 10;
   background: var(--wenpai-surface-soft);
   overflow: hidden;
-}
-
-.wenpai-app .wpphoto-picker-grid__thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  cursor: zoom-in;
 }
 
 .wenpai-app .wpphoto-picker-grid__thumb.is-contain img {
@@ -186,8 +203,10 @@
 .wenpai-app .wpphoto-picker-grid__body {
   display: flex;
   flex-direction: column;
-  gap: var(--wenpai-space-2);
-  padding: var(--wenpai-space-3-5);
+  justify-content: space-between;
+  flex: 1 1 auto;
+  gap: var(--wenpai-space-2-5);
+  padding: var(--wenpai-space-3-5) var(--wenpai-space-4);
 }
 
 .wenpai-app .wpphoto-picker-grid__head {
@@ -197,29 +216,60 @@
   gap: var(--wenpai-space-2);
 }
 
-.wenpai-app .wpphoto-picker-grid__title {
-  font-size: var(--wenpai-text-body);
-  line-height: var(--wenpai-leading-body);
-  font-weight: var(--wenpai-weight-regular);
-  color: var(--wenpai-ink);
-}
-
-.wenpai-app .wpphoto-picker-grid__meta {
-  font-size: var(--wenpai-text-caption);
-  line-height: var(--wenpai-leading-caption);
-  color: var(--wenpai-ink-3);
-}
-
 .wenpai-app .wpphoto-picker-grid__foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--wenpai-space-2);
-  padding-top: var(--wenpai-space-2);
+  padding-top: var(--wenpai-space-2-5);
   border-top: 1px solid var(--wenpai-line-soft);
 }
 
-/* 3. 站点图标工坊：右侧实时预览画布与浏览器标签模拟 */
+.wenpai-app .wpphoto-picker-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--wenpai-space-2) 0;
+}
+
+.wenpai-app .wpphoto-picker-lightbox {
+  width: min(860px, 92vw);
+  max-width: 860px;
+  padding: var(--wenpai-space-5);
+  border: 1px solid var(--wenpai-line-card);
+  border-radius: var(--wenpai-radius-lg);
+  background: var(--wenpai-card);
+  color: var(--wenpai-ink);
+}
+
+.wenpai-app .wpphoto-picker-lightbox__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 68vh;
+  background: var(--wenpai-surface-soft);
+  border-radius: var(--wenpai-radius-md);
+  overflow: hidden;
+}
+
+.wenpai-app .wpphoto-picker-lightbox__media img {
+  display: block;
+  max-width: 100%;
+  max-height: 68vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.wenpai-app .wpphoto-picker-lightbox__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wenpai-space-3);
+  padding-top: var(--wenpai-space-4);
+}
+
+/* 3. 站点图标工坊右侧实时预览画布（wpphoto-preview） */
 .wenpai-app .wpphoto-preview-shell {
   display: flex;
   flex-direction: column;
@@ -244,27 +294,15 @@
   justify-content: center;
   width: calc(var(--wenpai-space-12) * 2);
   height: calc(var(--wenpai-space-12) * 2);
-  background: var(--wenpai-accent);
-  color: var(--wenpai-on-accent);
-  border-radius: var(--wenpai-radius-xl);
-  box-shadow: var(--wenpai-shadow);
-  font-size: var(--wenpai-text-h1);
-  font-weight: var(--wenpai-weight-regular);
 }
 
-.wenpai-app .wpphoto-preview-shell__hero.is-circle {
-  border-radius: 50%;
-}
-
-.wenpai-app .wpphoto-preview-shell__hero.is-square {
-  border-radius: 0;
-}
-
-.wenpai-app .wpphoto-preview-shell__hero.is-transparent {
-  background: transparent;
-  color: var(--wenpai-accent);
-  box-shadow: none;
-  border: 1px dashed var(--wenpai-line-strong);
+.wenpai-app .wpphoto-preview-shell__hero svg,
+.wenpai-app .wpphoto-preview-shell__hero img,
+.wenpai-app .wpphoto-preview-shell__mini svg,
+.wenpai-app .wpphoto-preview-shell__mini img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .wenpai-app .wpphoto-preview-shell__tabbar {
@@ -286,9 +324,6 @@
   justify-content: center;
   width: var(--wenpai-space-4);
   height: var(--wenpai-space-4);
-  border-radius: var(--wenpai-space-1);
-  background: var(--wenpai-accent);
-  color: var(--wenpai-on-accent);
   flex-shrink: 0;
 }
 
@@ -302,7 +337,7 @@
   color: var(--wenpai-ink-3);
 }
 
-/* 4. 上传与离线批处理轻量提示区 */
+/* 4. 图标上传与外观微调控件行（wpphoto-icon） */
 .wenpai-app .wpphoto-icon-stage {
   display: flex;
   flex-wrap: wrap;
@@ -317,17 +352,106 @@
 
 .wenpai-app .wpphoto-icon-stage__title {
   display: block;
-  font-size: var(--wenpai-text-body);
-  line-height: var(--wenpai-leading-body);
-  font-weight: var(--wenpai-weight-regular);
-  color: var(--wenpai-ink);
+}
+
+.wenpai-app .wpphoto-icon-tuning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wenpai-space-3);
+}
+
+.wenpai-app .wpphoto-icon-tuning__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wenpai-space-3);
+}
+
+.wenpai-app .wpphoto-icon-tuning__val {
+  min-width: 40px;
+  font-family: var(--wenpai-font-mono);
+  font-size: var(--wenpai-text-meta);
+  color: var(--wenpai-ink-2);
+  text-align: right;
+}
+
+.wenpai-app .wpphoto-icon-range {
+  width: 140px;
+  accent-color: var(--wenpai-accent);
+  cursor: pointer;
+}
+
+/* 5. 工具箱本地图片批处理工作台（wpphoto-batch） */
+.wenpai-app .wpphoto-batch-params {
+  padding: var(--wenpai-space-2-5) var(--wenpai-space-3-5);
+  background: var(--wenpai-surface-soft);
+  border: 1px solid var(--wenpai-line-soft);
+  border-radius: var(--wenpai-radius-md);
+}
+
+.wenpai-app .wpphoto-batch-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wenpai-space-1-5);
+  padding: var(--wenpai-space-6) var(--wenpai-space-4);
+  background: var(--wenpai-surface-soft);
+  border: 1px dashed var(--wenpai-line-strong);
+  border-radius: var(--wenpai-radius-md);
+  text-align: center;
+  cursor: pointer;
+}
+
+.wenpai-app .wpphoto-batch-dropzone:hover,
+.wenpai-app .wpphoto-batch-dropzone.is-dragover {
+  border-color: var(--wenpai-accent);
+  background: var(--wenpai-accent-soft);
+}
+
+.wenpai-app .wpphoto-batch-dropzone__icon {
+  display: inline-flex;
+  color: var(--wenpai-ink-2);
+}
+
+.wenpai-app .wpphoto-batch-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--wenpai-line-card);
+  border-radius: var(--wenpai-radius-md);
+  background: var(--wenpai-card);
+  overflow: hidden;
+}
+
+.wenpai-app .wpphoto-batch-list__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wenpai-space-3);
+  padding: var(--wenpai-space-3) var(--wenpai-space-4);
+  border-top: 1px solid var(--wenpai-line-soft);
+}
+
+.wenpai-app .wpphoto-batch-list__row:first-child {
+  border-top: 0;
+}
+
+.wenpai-app .wpphoto-batch-list__thumb {
+  width: var(--wenpai-space-10);
+  height: var(--wenpai-space-10);
+  border-radius: var(--wenpai-radius-sm);
+  border: 1px solid var(--wenpai-line-soft);
+  background: var(--wenpai-surface-soft);
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 @media (max-width: 960px) {
   .wenpai-app .wpphoto-picker-grid--media {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
   .wenpai-app .wpphoto-picker-grid__daily {
     grid-template-columns: minmax(0, 1fr);
   }

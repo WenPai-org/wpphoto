@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 文派图库（WPPhoto）
  * Plugin URI: https://wpcy.com/photo
- * Description: 可商用高清图库零外链入库、CyberCDN 渐进显影、站点图标工坊、上传前本地预处理与 SVG 双闸安全净化。
+ * Description: 提供可商用高清配图检索入库、大图渐进加载、站点图标制作、上传前图片预处理与 SVG 安全过滤。
  * Version: 0.3.0-alpha
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -35,6 +35,7 @@ if ( file_exists( WPPHOTO_DIR . 'lib/wenpai-admin-ui/php/load.php' ) ) {
 require_once WPPHOTO_DIR . 'includes/api.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-svg-sanitizer.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-svg-upload.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-motu-mapper.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-motu-client.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-media-importer.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-cybercdn-reveal.php';
@@ -43,6 +44,7 @@ require_once WPPHOTO_DIR . 'includes/class-wpphoto-editor-picker.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-site-icon.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-gallery.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-wpcy-bridge.php';
+require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-schema.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-gallery.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-favicon.php';
@@ -55,6 +57,9 @@ require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-toolbox.php';
  * @return void
  */
 function wpphoto_boot() {
+	if ( function_exists( 'load_plugin_textdomain' ) ) {
+		load_plugin_textdomain( 'wpphoto', false, dirname( WPPHOTO_BASENAME ) . '/languages' );
+	}
 	WPPhoto_SVG_Upload::register_hooks();
 	WPPhoto_Preupload::register_hooks();
 	WPPhoto_Editor_Picker::register_hooks();

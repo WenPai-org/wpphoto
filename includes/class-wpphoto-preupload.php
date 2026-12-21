@@ -112,18 +112,23 @@ if ( ! class_exists( 'WPPhoto_Preupload', false ) ) {
 			$cfg   = self::build_client_config( $options );
 			$parts = array();
 			if ( ! empty( $cfg['webp'] ) ) {
-				$parts[] = '自动转 WebP';
+				$parts[] = __( '自动转 WebP', 'wpphoto' );
 			}
 			if ( ! empty( $cfg['maxEdge'] ) ) {
-				$parts[] = sprintf( '长边上限 %dpx（画质 %d%%）', (int) $cfg['maxEdgePx'], (int) $cfg['qualityPct'] );
+				$parts[] = sprintf(
+					/* translators: 1: max edge pixels, 2: compression quality percent. */
+					__( '长边上限 %1$dpx · 画质 %2$d%%', 'wpphoto' ),
+					(int) $cfg['maxEdgePx'],
+					(int) $cfg['qualityPct']
+				);
 			}
 			if ( ! empty( $cfg['stripExif'] ) ) {
-				$parts[] = '清除 GPS / EXIF';
+				$parts[] = __( '清除拍摄位置信息', 'wpphoto' );
 			}
 			if ( ! empty( $cfg['watermark'] ) ) {
-				$parts[] = '叠加水印';
+				$parts[] = __( '添加水印', 'wpphoto' );
 			}
-			return empty( $parts ) ? '当前未启用上传前本地预处理' : implode( ' · ', $parts );
+			return empty( $parts ) ? __( '当前未开启上传前图片处理', 'wpphoto' ) : implode( ' · ', $parts );
 		}
 
 		/**

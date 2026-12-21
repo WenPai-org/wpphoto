@@ -194,7 +194,7 @@ if ( ! class_exists( 'WPPhoto_SVG_Sanitizer', false ) ) {
 				if ( class_exists( 'WP_Error', false ) ) {
 					return new WP_Error(
 						'wpphoto_invalid_svg',
-						'无效的 SVG 内容或包含不允许的结构。',
+						__( '暂时无法通过 SVG 安全检查，请移除脚本或异常结构后重试。', 'wpphoto' ),
 						array( 'status' => 400 )
 					);
 				}

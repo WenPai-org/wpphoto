@@ -73,7 +73,7 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 		public static function import_by_slug( $slug, $args = array() ) {
 			$clean = WPPhoto_Motu_Client::sanitize_slug( $slug );
 			if ( '' === $clean ) {
-				return new WP_Error( 'wpphoto_invalid_slug', '无效的墨图素材标识。', array( 'status' => 400 ) );
+				return new WP_Error( 'wpphoto_invalid_slug', __( '暂时无法识别该图片标识，请重新选择图片。', 'wpphoto' ), array( 'status' => 400 ) );
 			}
 
 			$defaults         = WPPhoto_Motu_Client::get_settings();
@@ -102,10 +102,10 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 			}
 			$asset = isset( $detail['asset'] ) && is_array( $detail['asset'] ) ? $detail['asset'] : null;
 			if ( null === $asset ) {
-				return new WP_Error( 'wpphoto_not_found', '未找到对应的墨图素材。', array( 'status' => 404 ) );
+				return new WP_Error( 'wpphoto_not_found', __( '暂时无法找到对应的图片记录，请刷新后重试。', 'wpphoto' ), array( 'status' => 404 ) );
 			}
 			if ( isset( $asset['licenseTier'] ) && 'SHOWCASE_ONLY' === $asset['licenseTier'] ) {
-				return new WP_Error( 'wpphoto_license_restricted', '该素材仅限展示，不支持站点入库。', array( 'status' => 403 ) );
+				return new WP_Error( 'wpphoto_license_restricted', __( '暂时无法导入该展示图片，请选用其他可商用图片。', 'wpphoto' ), array( 'status' => 403 ) );
 			}
 
 			$download_url = '';
@@ -134,7 +134,7 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 			}
 
 			if ( '' === $download_url || ! WPPhoto_Motu_Client::is_allowed_download_host( $download_url ) ) {
-				return new WP_Error( 'wpphoto_disallowed_url', '下载地址不在受信任的墨图域名白名单内。', array( 'status' => 400 ) );
+				return new WP_Error( 'wpphoto_disallowed_url', __( '暂时无法下载该图片地址，域名不在允许名单内。', 'wpphoto' ), array( 'status' => 400 ) );
 			}
 
 			if ( ! function_exists( 'download_url' ) && defined( 'ABSPATH' ) ) {
@@ -143,7 +143,7 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 				require_once ABSPATH . 'wp-admin/includes/image.php';
 			}
 			if ( ! function_exists( 'download_url' ) || ! function_exists( 'media_handle_sideload' ) ) {
-				return new WP_Error( 'wpphoto_media_api_missing', 'WordPress 媒体入库模块不可用。', array( 'status' => 500 ) );
+				return new WP_Error( 'wpphoto_media_api_missing', __( '暂时无法调用媒体库组件，请检查站点目录权限。', 'wpphoto' ), array( 'status' => 500 ) );
 			}
 
 			$tmp_file = download_url( $download_url, WPPhoto_Motu_Client::REQUEST_TIMEOUT_S );

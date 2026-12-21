@@ -35,7 +35,7 @@
     return window.fetch(base + path, opts).then(function (res) {
       return res.json().then(function (data) {
         if (!res.ok) {
-          throw new Error((data && data.message) || '请求失败（HTTP ' + res.status + '）');
+          throw new Error((data && data.message) || '暂时无法完成请求，请稍后重试。');
         }
         return data;
       });
@@ -134,9 +134,10 @@
     var origLabel = btn ? btn.textContent : '';
     if (btn) {
       btn.disabled = true;
-      btn.textContent = '导入中…';
+      btn.setAttribute('aria-busy', 'true');
+      btn.textContent = '正在导入';
     }
-    setStatus('正在零外链导入本站媒体库…');
+    setStatus('正在保存图片到本站媒体库');
 
     restFetch('/import', {
       method: 'POST',
@@ -146,15 +147,16 @@
       }),
     })
       .then(function (data) {
-        setStatus(data && data.reused ? '已复用媒体库已有附件，正在插入…' : '已零外链入库，正在插入…');
+        setStatus(data && data.reused ? '已复用媒体库已有附件，正在插入图片' : '已保存到本站媒体库，正在插入图片');
         applyImportedAttachment(data);
       })
       .catch(function (err) {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = origLabel || '导入并选用';
+          btn.removeAttribute('aria-busy');
+          btn.textContent = origLabel || '导入选用';
         }
-        setStatus((err && err.message) || '导入失败，请稍后重试。');
+        setStatus((err && err.message) || '暂时无法导入图片，请稍后重试。');
       });
   }
 
@@ -177,17 +179,17 @@
       params.set('commercialSafe', '1');
     }
 
-    setStatus('正在检索可商用高清实拍…');
+    setStatus('正在搜索可商用高清配图');
     restFetch('/search?' + params.toString(), { method: 'GET' })
       .then(function (data) {
         lastSearchLoaded = true;
         var items = (data && data.items) || [];
         if (items.length === 0) {
           grid.innerHTML = '';
-          setStatus('未找到匹配素材，请尝试更换关键词。');
+          setStatus('未找到匹配图片，请尝试更换关键词。');
           return;
         }
-        setStatus('已加载 ' + items.length + ' 项可商用高清素材，点击即可零外链入库并选用。');
+        setStatus('已加载 ' + items.length + ' 张可商用高清配图，点击即可导入本站媒体库并插入。');
         grid.innerHTML = items
           .map(function (it) {
             var slug = it.slug || '';
@@ -211,7 +213,7 @@
         });
       })
       .catch(function (err) {
-        setStatus((err && err.message) || '暂时无法连接图库接口。');
+        setStatus((err && err.message) || '暂时无法连接在线图库服务，请稍后重试。');
       });
   }
 
