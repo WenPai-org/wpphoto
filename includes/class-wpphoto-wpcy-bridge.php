@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WPPHOTO_TESTING' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/class-wpphoto-admin-shortcuts.php';
+
 if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 
 	/**
@@ -43,17 +45,9 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai suite service status contract.
 			add_filter( 'wpcy_service_status', array( __CLASS__, 'filter_wpcy_service_status' ), 10, 2 );
 
-			// Quiet contextual shortcut under Settings -> General (Site Icon row).
-			add_action( 'admin_footer-options-general.php', array( __CLASS__, 'render_general_site_icon_shortcut' ) );
-
-			// Quiet single-line pre-upload rule summary bar on Media -> Add New (`media-new.php`).
-			add_action( 'pre-upload-ui', array( __CLASS__, 'render_media_preupload_bar' ) );
-
-			// Quiet `设为站点图标` row action on Media Library list table (`upload.php`).
-			add_filter( 'media_row_actions', array( __CLASS__, 'filter_media_row_actions' ), 10, 2 );
-
-			// Opt-in quiet admin bar shortcut (default false).
-			add_action( 'admin_bar_menu', array( __CLASS__, 'register_admin_bar_menu' ), 90 );
+			// Shared WenPai suite quota card contract (consumed by WP-China-Yes 4.0 Overview).
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai suite quota summary contract.
+			add_filter( 'wpcy_quota_items', array( __CLASS__, 'filter_wpcy_quota_items' ), 10, 2 );
 		}
 
 		/**
@@ -276,6 +270,29 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 		}
 
 		/**
+		 * Report WPPhoto daily HD import quota to WPCY 4.0 Overview (`wpcy_quota_items`).
+		 *
+		 * @param mixed $items   Existing quota rows.
+		 * @param mixed $context Optional WPCY overview context.
+		 * @return array<int, array<string, mixed>>
+		 */
+		public static function filter_wpcy_quota_items( $items, $context = array() ) {
+			unset( $context );
+			if ( ! is_array( $items ) ) {
+				$items = array();
+			}
+			$quota = WPPhoto_Motu_Client::get_quota_snapshot();
+			$items[] = array(
+				'slug'  => 'wpphoto',
+				'label' => __( '文派图库每日高清导入', 'wpphoto' ),
+				'value' => sprintf( '%d / %d', (int) $quota['daily_remaining'], (int) $quota['daily_cap'] ),
+				'tone'  => (int) $quota['daily_remaining'] > 0 ? 'ok' : 'warn',
+				'url'   => class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::tab_url( 'gallery' ) : '',
+			);
+			return $items;
+		}
+
+		/**
 		 * Build clean privacy-preserving MotuCloud free web tool URL (`?from=wpphoto`).
 		 *
 		 * @param string $tool Tool slug (`tuya`|`webp`|`mark`|`resize`|`svg`|`favicon`).
@@ -288,199 +305,144 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 		}
 
 		/**
-		 * Return structured WPSSS (文派智储) synergy status using `Wenpai_Admin_Menu::plugin_url()`.
+		 * Return structured 3-state WPSSS (文派智储) synergy status using real `wpsss_is_available()` & options.
 		 *
-		 * @return array<string, mixed>
+		 * @return array{state:string,active:bool,ready:bool,driver_label:string,keep_local:bool,label:string,settings_url:string,offload_url:string,install_url:string}
 		 */
 		public static function wpsss_status() {
 			$active       = wpphoto_is_wpsss_active();
-			$settings_url = ( $active && class_exists( 'Wenpai_Admin_Menu', false ) )
-				? Wenpai_Admin_Menu::plugin_url( 'wpsss' )
-				: '';
+			$ready        = wpphoto_is_wpsss_ready();
+			$driver_label = __( '对象存储', 'wpphoto' );
+			$keep_local   = true;
+
+			if ( $active && class_exists( 'Wpsss_Options', false ) && method_exists( 'Wpsss_Options', 'get' ) ) {
+				$opts         = Wpsss_Options::get();
+				$driver_id    = isset( $opts['driver'] ) ? (string) $opts['driver'] : '';
+				$keep_local   = ! array_key_exists( 'keep_local', $opts ) || '1' === (string) $opts['keep_local'];
+				$driver_names = method_exists( 'Wpsss_Options', 'driver_ids' ) ? Wpsss_Options::driver_ids() : array();
+				if ( '' !== $driver_id && isset( $driver_names[ $driver_id ] ) ) {
+					$driver_label = (string) $driver_names[ $driver_id ];
+				}
+			}
+
+			$settings_url = '';
+			$offload_url  = '';
+			if ( $active ) {
+				if ( class_exists( 'Wenpai_Admin_Menu', false ) ) {
+					$settings_url = (string) Wenpai_Admin_Menu::plugin_url( 'wpsss', array( 'tab' => 'settings' ) );
+					$offload_url  = (string) Wenpai_Admin_Menu::plugin_url( 'wpsss', array( 'tab' => 'library' ) );
+				} elseif ( function_exists( 'admin_url' ) ) {
+					$settings_url = (string) admin_url( 'options-general.php?page=wpsss&tab=settings' );
+					$offload_url  = (string) admin_url( 'options-general.php?page=wpsss&tab=library' );
+				}
+			}
+
+			$state = 'uninstalled';
+			$label = __( '未安装文派智储', 'wpphoto' );
+			if ( $ready ) {
+				$state = 'connected';
+				$label = sprintf(
+					/* translators: %s: WPSSS storage driver display name. */
+					__( '已连接 %s，新导入图片自动同步至云存储', 'wpphoto' ),
+					$driver_label
+				);
+			} elseif ( $active ) {
+				$state = 'unconfigured';
+				$label = __( '文派智储已启用，完成存储桶配置后即可自动同步', 'wpphoto' );
+			}
+
 			return array(
+				'state'        => $state,
 				'active'       => $active,
-				'label'        => $active ? __( '已协同，导入图片自动同步至对象存储', 'wpphoto' ) : __( '未安装文派智储', 'wpphoto' ),
+				'ready'        => $ready,
+				'driver_label' => $driver_label,
+				'keep_local'   => $keep_local,
+				'label'        => $label,
 				'settings_url' => $settings_url,
+				'offload_url'  => $offload_url,
 				'install_url'  => 'https://wpcy.com/wpsss',
 			);
 		}
 
 		/**
-		 * Inject a quiet contextual shortcut link next to Site Icon on `options-general.php`.
+		 * Inspect real WPSSS offload metadata for a local media attachment.
+		 *
+		 * @param int $attachment_id Attachment ID.
+		 * @return array{offloaded:bool,key:string}
+		 */
+		public static function attachment_wpsss_state( $attachment_id ) {
+			$att_id = (int) $attachment_id;
+			if ( $att_id <= 0 || ! function_exists( 'get_post_meta' ) ) {
+				return array( 'offloaded' => false, 'key' => '' );
+			}
+			$key       = (string) get_post_meta( $att_id, '_wpsss_key', true );
+			$offloaded = '1' === (string) get_post_meta( $att_id, '_wpsss_offloaded', true ) || '' !== $key;
+			return array(
+				'offloaded' => $offloaded,
+				'key'       => $key,
+			);
+		}
+
+		/**
+		 * Resolve site brand accent color from shared `wenpai_brand_kit` or Bisheng settings.
+		 *
+		 * @return string `#RRGGBB` hex color.
+		 */
+		public static function brand_accent_color() {
+			$color = '';
+			if ( function_exists( 'apply_filters' ) ) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai suite brand kit filter.
+				$kit = apply_filters( 'wenpai_brand_kit', array() );
+				if ( is_array( $kit ) && ! empty( $kit['color'] ) && is_string( $kit['color'] ) ) {
+					$color = trim( $kit['color'] );
+				}
+			}
+			if ( '' === $color && function_exists( 'get_option' ) ) {
+				$bs = get_option( 'bisheng_settings', array() );
+				if ( is_array( $bs ) && ! empty( $bs['brand_color'] ) && is_string( $bs['brand_color'] ) ) {
+					$color = trim( $bs['brand_color'] );
+				}
+			}
+			return preg_match( '/^#[0-9A-Fa-f]{6}$/', $color ) ? strtoupper( $color ) : '#3858E9';
+		}
+
+		/**
+		 * Proxy shortcut callbacks to `WPPhoto_Admin_Shortcuts` for backwards compatibility.
 		 *
 		 * @return void
 		 */
 		public static function render_general_site_icon_shortcut() {
-			if ( ! current_user_can( 'manage_options' ) ) {
-				return;
-			}
-
-			$opts    = class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::get_all_options() : array();
-			$default = ! array_key_exists( 'shortcut_general', $opts ) || ! empty( $opts['shortcut_general'] );
-			$enabled = (bool) apply_filters( 'wpphoto_shortcut_general_site_icon', $default );
-			if ( ! $enabled ) {
-				return;
-			}
-
-			$display = self::display_meta();
-			$url     = class_exists( 'WPPhoto_Admin', false )
-				? WPPhoto_Admin::tab_url( 'favicon' )
-				: admin_url( 'upload.php?page=wpphoto&tab=favicon' );
-			$label   = sprintf(
-				/* translators: %s: plugin display brand name. */
-				__( '使用%s制作站点图标', 'wpphoto' ),
-				$display['brand']
-			);
-			?>
-			<script>
-			(function(){
-				var row = document.querySelector('.site-icon-section, #site_icon_hidden_field');
-				if (!row) { return; }
-				var container = row.closest('td') || row.parentElement;
-				if (!container || container.querySelector('.wpphoto-general-shortcut')) { return; }
-				var p = document.createElement('p');
-				p.className = 'description wpphoto-general-shortcut';
-				var a = document.createElement('a');
-				a.href = <?php echo wp_json_encode( esc_url_raw( $url ) ); ?>;
-				a.textContent = <?php echo wp_json_encode( $label ); ?>;
-				p.appendChild(a);
-				container.appendChild(p);
-			})();
-			</script>
-			<?php
+			WPPhoto_Admin_Shortcuts::render_general_site_icon_shortcut();
 		}
 
 		/**
-		 * Render a quiet single-line pre-upload rule summary bar on `pre-upload-ui` (`media-new.php`).
+		 * Proxy media pre-upload bar callback to `WPPhoto_Admin_Shortcuts`.
 		 *
 		 * @return void
 		 */
 		public static function render_media_preupload_bar() {
-			if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'upload_files' ) ) {
-				return;
-			}
-
-			$opts    = class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::get_all_options() : array();
-			$enabled = ! array_key_exists( 'shortcut_media_bar', $opts ) || ! empty( $opts['shortcut_media_bar'] );
-			if ( ! $enabled ) {
-				return;
-			}
-
-			$display = self::display_meta();
-			$summary = class_exists( 'WPPhoto_Preupload', false )
-				? WPPhoto_Preupload::summary_text( $opts )
-				: __( '上传前图片处理已就绪', 'wpphoto' );
-			$set_url = class_exists( 'WPPhoto_Admin', false )
-				? WPPhoto_Admin::tab_url( 'settings' )
-				: admin_url( 'upload.php?page=wpphoto&tab=settings' );
-
-			echo '<p class="description wpphoto-media-bar" id="wpphoto-media-preupload-bar">';
-			echo '<strong>' . esc_html( $display['brand'] ) . esc_html__( '图片处理：', 'wpphoto' ) . '</strong>';
-			echo '<span id="wpphoto-media-preupload-summary">' . esc_html( $summary ) . '</span>';
-			echo ' · <label><input type="checkbox" id="wpphoto-preupload-active" checked> ' . esc_html__( '本次上传生效', 'wpphoto' ) . '</label>';
-			if ( current_user_can( 'manage_options' ) ) {
-				echo ' · <a href="' . esc_url( $set_url ) . '">' . esc_html__( '修改设置', 'wpphoto' ) . '</a>';
-			}
-			echo '</p>';
+			WPPhoto_Admin_Shortcuts::render_media_preupload_bar();
 		}
 
 		/**
-		 * Add quiet `设为站点图标` row action on Media Library list table for image attachments.
+		 * Proxy media row actions filter to `WPPhoto_Admin_Shortcuts`.
 		 *
 		 * @param array<string, string> $actions Existing row actions.
-		 * @param WP_Post|object        $post    Current attachment post object.
+		 * @param WP_Post|object        $post    Attachment post object.
 		 * @return array<string, string>
 		 */
 		public static function filter_media_row_actions( $actions, $post ) {
-			if ( ! is_array( $actions ) ) {
-				$actions = array();
-			}
-			if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'manage_options' ) ) {
-				return $actions;
-			}
-
-			$opts    = class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::get_all_options() : array();
-			$enabled = ! array_key_exists( 'shortcut_media_row', $opts ) || ! empty( $opts['shortcut_media_row'] );
-			if ( ! $enabled ) {
-				return $actions;
-			}
-
-			$post_id = is_object( $post ) && isset( $post->ID ) ? (int) $post->ID : 0;
-			$mime    = is_object( $post ) && isset( $post->post_mime_type ) ? (string) $post->post_mime_type : '';
-			if ( $post_id <= 0 || 0 !== strpos( $mime, 'image/' ) ) {
-				return $actions;
-			}
-
-			$url = class_exists( 'WPPhoto_Admin', false )
-				? WPPhoto_Admin::tab_url( 'favicon', array( 'attachment_id' => (string) $post_id ) )
-				: admin_url( 'upload.php?page=wpphoto&tab=favicon&attachment_id=' . $post_id );
-
-			$actions['wpphoto_set_favicon'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( '设为站点图标', 'wpphoto' ) . '</a>';
-			return $actions;
+			return WPPhoto_Admin_Shortcuts::filter_media_row_actions( $actions, $post );
 		}
 
 		/**
-		 * Register quiet top Admin Bar node only when `shortcut_admin_bar` is explicitly enabled.
+		 * Proxy admin bar menu registration to `WPPhoto_Admin_Shortcuts`.
 		 *
 		 * @param WP_Admin_Bar $wp_admin_bar Admin bar instance.
 		 * @return void
 		 */
 		public static function register_admin_bar_menu( $wp_admin_bar ) {
-			if ( ! is_object( $wp_admin_bar ) || ! method_exists( $wp_admin_bar, 'add_node' ) ) {
-				return;
-			}
-			if ( function_exists( 'is_admin_bar_showing' ) && ! is_admin_bar_showing() ) {
-				return;
-			}
-			if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'manage_options' ) ) {
-				return;
-			}
-
-			$opts = class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::get_all_options() : array();
-			if ( empty( $opts['shortcut_admin_bar'] ) ) {
-				return;
-			}
-
-			$display = self::display_meta();
-			$wp_admin_bar->add_node(
-				array(
-					'id'    => 'wpphoto',
-					'title' => esc_html( $display['brand'] ),
-					'href'  => class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::tab_url( 'gallery' ) : admin_url( 'upload.php?page=wpphoto' ),
-				)
-			);
-			$wp_admin_bar->add_node(
-				array(
-					'id'     => 'wpphoto-gallery',
-					'parent' => 'wpphoto',
-					'title'  => esc_html__( '图库选图', 'wpphoto' ),
-					'href'   => class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::tab_url( 'gallery' ) : admin_url( 'upload.php?page=wpphoto' ),
-				)
-			);
-			$wp_admin_bar->add_node(
-				array(
-					'id'     => 'wpphoto-favicon',
-					'parent' => 'wpphoto',
-					'title'  => esc_html__( '站点图标', 'wpphoto' ),
-					'href'   => class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::tab_url( 'favicon' ) : admin_url( 'upload.php?page=wpphoto&tab=favicon' ),
-				)
-			);
-			$wp_admin_bar->add_node(
-				array(
-					'id'     => 'wpphoto-toolbox',
-					'parent' => 'wpphoto',
-					'title'  => esc_html__( '图片工具', 'wpphoto' ),
-					'href'   => class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::tab_url( 'toolbox' ) : admin_url( 'upload.php?page=wpphoto&tab=toolbox' ),
-				)
-			);
-			$wp_admin_bar->add_node(
-				array(
-					'id'     => 'wpphoto-settings',
-					'parent' => 'wpphoto',
-					'title'  => esc_html__( '设置', 'wpphoto' ),
-					'href'   => class_exists( 'WPPhoto_Admin', false ) ? WPPhoto_Admin::tab_url( 'settings' ) : admin_url( 'upload.php?page=wpphoto&tab=settings' ),
-				)
-			);
+			WPPhoto_Admin_Shortcuts::register_admin_bar_menu( $wp_admin_bar );
 		}
 	}
 }

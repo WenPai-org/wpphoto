@@ -138,18 +138,52 @@ if ( ! function_exists( 'wpphoto_host_supports_webp' ) ) {
 
 if ( ! function_exists( 'wpphoto_is_wpsss_active' ) ) {
 	/**
-	 * Detect whether WPSSS (文派智储) is active for storage synergy.
+	 * Detect whether WPSSS (文派智储) is installed and active for storage synergy.
 	 *
 	 * @return bool
 	 */
 	function wpphoto_is_wpsss_active() {
 		$active = defined( 'WPSSS_VERSION' )
 			|| function_exists( 'wpsss_is_available' )
+			|| class_exists( 'Wpsss_Plugin', false )
 			|| class_exists( 'WPSSS_Ops', false )
 			|| class_exists( '\\WPSSS\\Plugin', false );
 
 		if ( function_exists( 'apply_filters' ) ) {
 			$active = (bool) apply_filters( 'wpphoto_is_wpsss_active', $active );
+		}
+		return $active;
+	}
+}
+
+if ( ! function_exists( 'wpphoto_is_wpsss_ready' ) ) {
+	/**
+	 * Detect whether WPSSS (文派智储) is both active and fully configured with a bucket.
+	 *
+	 * @return bool
+	 */
+	function wpphoto_is_wpsss_ready() {
+		$ready = function_exists( 'wpsss_is_available' ) && (bool) wpsss_is_available();
+		if ( function_exists( 'apply_filters' ) ) {
+			$ready = (bool) apply_filters( 'wpphoto_is_wpsss_ready', $ready );
+		}
+		return $ready;
+	}
+}
+
+if ( ! function_exists( 'wpphoto_is_bisheng_active' ) ) {
+	/**
+	 * Detect whether Bisheng Editor (笔笙编辑器) is active on this site.
+	 *
+	 * @return bool
+	 */
+	function wpphoto_is_bisheng_active() {
+		$active = defined( 'BISHENG_VERSION' )
+			|| defined( 'BISHENG_HTML_VERSION' )
+			|| class_exists( 'Bisheng_Plugin', false )
+			|| class_exists( 'Bisheng_Settings', false );
+		if ( function_exists( 'apply_filters' ) ) {
+			$active = (bool) apply_filters( 'wpphoto_is_bisheng_active', $active );
 		}
 		return $active;
 	}
@@ -196,7 +230,12 @@ if ( ! function_exists( 'wpphoto_supports' ) ) {
 			case 'wpcy_bridge':
 			case 'wpsss_synergy':
 			case 'local_batch_workbench':
+			case 'bisheng_urn_localize':
 				$supported = true;
+				break;
+
+			case 'wp_core_icons_api':
+				$supported = class_exists( 'WPPhoto_Icons_Registry', false ) && WPPhoto_Icons_Registry::core_api_available();
 				break;
 
 			case 'offline_toolbox':
@@ -254,5 +293,47 @@ if ( ! function_exists( 'wpphoto_wrap_cybercdn_reveal' ) ) {
 		}
 		WPPhoto_CyberCDN_Reveal::enqueue_assets();
 		return WPPhoto_CyberCDN_Reveal::wrap_image_html( $img_html, $args );
+	}
+}
+
+if ( ! function_exists( 'wpphoto_get_icon' ) ) {
+	/**
+	 * Public helper to retrieve SVG markup for a Motu icon registered in WordPress 7.2 Icons API
+	 * (or local cache fallback on WP 6.x).
+	 *
+	 * @param string               $name Namespaced icon name (e.g. `motu-lucide/rocket`).
+	 * @param array<string, mixed> $args Optional rendering arguments (`size`, `class`, `label`).
+	 * @return string
+	 */
+	function wpphoto_get_icon( $name, $args = array() ) {
+		if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
+			return '';
+		}
+		return WPPhoto_Icons_Registry::get_icon_svg( (string) $name, is_array( $args ) ? $args : array() );
+	}
+}
+
+if ( ! function_exists( 'wpphoto_resolve_motu_urn' ) ) {
+	/**
+	 * Public interop helper for Bisheng Editor and companion themes to localize
+	 * `urn:wenpai:motu:<slug>` or `urn:wenpai:motuicons:<set>/<icon>` into local
+	 * Media Library attachments / WP 7.2 registered icons.
+	 *
+	 * @param string               $urn  Ecosystem URN string.
+	 * @param array<string, mixed> $args Optional import parameters.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	function wpphoto_resolve_motu_urn( $urn, $args = array() ) {
+		$raw = trim( (string) $urn );
+		if ( preg_match( '/^urn:wenpai:motuicons:([a-z0-9_-]+)\/([a-z0-9_-]+)$/i', $raw, $m ) ) {
+			if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
+				return new WP_Error( 'wpphoto_icons_unavailable', __( '图标库模块未就绪。', 'wpphoto' ), array( 'status' => 500 ) );
+			}
+			return WPPhoto_Icons_Registry::install_icon( $m[1], $m[2] );
+		}
+		if ( preg_match( '/^urn:wenpai:motu:(?:photo\/)?([a-z0-9-]+)(?:\.[a-z0-9]+)?$/i', $raw, $m ) ) {
+			return wpphoto_import_from_motu( $m[1], is_array( $args ) ? $args : array() );
+		}
+		return new WP_Error( 'wpphoto_invalid_urn', __( '暂不支持该生态资源标识格式。', 'wpphoto' ), array( 'status' => 400 ) );
 	}
 }

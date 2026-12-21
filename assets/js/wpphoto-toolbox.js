@@ -161,9 +161,16 @@
     var resultsEl = document.getElementById('wpphoto-tool-results');
     var actionsEl = document.getElementById('wpphoto-tool-actions');
     var uploadAllBtn = document.getElementById('wpphoto-tool-upload-all');
+    var reprocessBtn = document.getElementById('wpphoto-tool-reprocess');
     var downloadAllBtn = document.getElementById('wpphoto-tool-download-all');
     var clearBtn = document.getElementById('wpphoto-tool-clear');
+    var lbDialog = document.getElementById('wpphoto-batch-lightbox');
+    var lbImg = document.getElementById('wpphoto-batch-lb-img');
+    var lbTitle = document.getElementById('wpphoto-batch-lb-title');
+    var lbMeta = document.getElementById('wpphoto-batch-lb-meta');
+    var lbClose = document.getElementById('wpphoto-batch-lb-close');
 
+    var sourceFiles = [];
     var processedItems = [];
 
     function currentMode() {
@@ -297,13 +304,14 @@
       return core.restFetch('/upload-local', {
         method: 'POST',
         body: JSON.stringify({ filename: item.name, data_url: item.dataUrl || '', svg_markup: item.svgMarkup || '' }),
-      }).then(function () {
+      }).then(function (res) {
         item.uploaded = true;
         if (btn) {
           core.setButtonBusy(btn, false, '', '已存媒体库');
           btn.className = 'btn btn-ghost btn-sm';
           btn.disabled = true;
         }
+        return res;
       }).catch(function (err) {
         core.setButtonBusy(btn, false, '', '存入媒体库');
         core.notify((err && err.message) || '暂时无法存入媒体库，请稍后重试。', 'bad');
@@ -311,10 +319,32 @@
       });
     }
 
-    function renderResults() {
-      if (!resultsEl || !actionsEl) {
+    function openBatchPreview(item) {
+      if (!lbDialog || !lbImg || !item) {
         return;
       }
+      lbImg.src = item.previewUrl;
+      lbImg.alt = item.name;
+      if (lbTitle) { lbTitle.textContent = item.name; }
+      if (lbMeta) { lbMeta.textContent = core.formatBytes(item.origBytes) + ' → ' + core.formatBytes(item.outBytes) + ' · ' + item.note; }
+      if (typeof lbDialog.showModal === 'function') {
+        if (!lbDialog.open) { lbDialog.showModal(); }
+      } else {
+        lbDialog.setAttribute('open', 'open');
+      }
+    }
+
+    function closeBatchDialog() {
+      if (!lbDialog) { return; }
+      if (typeof lbDialog.close === 'function' && lbDialog.open) { lbDialog.close(); } else { lbDialog.removeAttribute('open'); }
+    }
+    if (lbClose && lbDialog) {
+      lbClose.addEventListener('click', closeBatchDialog);
+      lbDialog.addEventListener('click', function (ev) { if (ev.target === lbDialog) { closeBatchDialog(); } });
+    }
+
+    function renderResults() {
+      if (!resultsEl || !actionsEl) { return; }
       if (processedItems.length === 0) {
         resultsEl.hidden = true;
         actionsEl.hidden = true;
@@ -326,71 +356,59 @@
       resultsEl.innerHTML = processedItems.map(function (it, idx) {
         var sizeLine = core.formatBytes(it.origBytes) + ' → ' + core.formatBytes(it.outBytes) + ' · ' + it.note;
         return '<div class="wpphoto-batch-list__row"><div class="wpphoto-batch-list__lead">' +
-          '<img class="wpphoto-batch-list__thumb" src="' + core.escapeText(it.previewUrl) + '" alt="">' +
+          '<button type="button" class="wpphoto-batch-list__thumb-btn" data-wpphoto-batch-preview="' + idx + '" aria-label="点击查看大图预览">' +
+          '<img class="wpphoto-batch-list__thumb" src="' + core.escapeText(it.previewUrl) + '" alt="' + core.escapeText(it.name) + '"></button>' +
           '<div><span class="wpphoto-picker-grid__title">' + core.escapeText(it.name) + '</span>' +
-          '<div class="wpphoto-picker-grid__meta">' + core.escapeText(sizeLine) + '</div></div></div>' +
-          '<div class="wenpai-row">' +
-          '<button type="button" class="btn btn-secondary btn-sm" data-wpphoto-batch-dl="' + idx + '">下载文件</button>' +
-          '<button type="button" class="btn btn-primary btn-sm" data-wpphoto-batch-up="' + idx + '">存入媒体库</button>' +
-          '</div></div>';
+          '<div class="wpphoto-picker-grid__meta">' + core.escapeText(sizeLine) + ' · 点击缩略图看全图</div></div></div>' +
+          '<div class="wenpai-row"><button type="button" class="btn btn-secondary btn-sm" data-wpphoto-batch-dl="' + idx + '">下载文件</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-wpphoto-batch-up="' + idx + '">存入媒体库</button></div></div>';
       }).join('');
     }
-
-    function handleFiles(fileList) {
-      var list = Array.prototype.slice.call(fileList || []).slice(0, MAX_BATCH);
-      if (list.length === 0) {
-        return;
-      }
-      if (statusEl) {
-        statusEl.textContent = '正在本地处理 ' + list.length + ' 个文件';
-      }
+    function runBatch(files, replaceAll) {
+      var list = Array.prototype.slice.call(files || []).slice(0, MAX_BATCH);
+      if (list.length === 0) { return; }
+      if (statusEl) { statusEl.textContent = '正在本地处理 ' + list.length + ' 个文件'; }
       Promise.all(list.map(function (f) {
         return processSingleFile(f).catch(function (err) {
           core.notify((err && err.message) || '部分文件无法处理，已自动跳过。', 'bad');
           return null;
         });
       })).then(function (items) {
-        processedItems = processedItems.concat(items.filter(Boolean)).slice(0, MAX_BATCH);
+        var valid = items.filter(Boolean);
+        processedItems = replaceAll ? valid : processedItems.concat(valid).slice(0, MAX_BATCH);
         renderResults();
-        if (statusEl) {
-          statusEl.textContent = '已完成本地处理，当前队列共 ' + processedItems.length + ' 个文件。';
-        }
+        if (statusEl) { statusEl.textContent = '已完成本地处理，当前队列共 ' + processedItems.length + ' 个文件（点击缩略图可看完整效果）。'; }
       });
     }
-
-    box.querySelectorAll('input[name="wpphoto_tool_mode"]').forEach(function (r) {
-      r.addEventListener('change', syncModePanels);
-    });
-    if (qualityInput) {
-      qualityInput.addEventListener('input', function () {
-        if (qualityVal) { qualityVal.textContent = qualityInput.value + '%'; }
-      });
+    function handleFiles(fileList) {
+      var incoming = Array.prototype.slice.call(fileList || []).slice(0, MAX_BATCH);
+      if (incoming.length === 0) { return; }
+      sourceFiles = sourceFiles.concat(incoming).slice(0, MAX_BATCH);
+      runBatch(incoming, false);
     }
-    if (fileInput) {
-      fileInput.addEventListener('change', function () {
-        handleFiles(fileInput.files);
-        fileInput.value = '';
-      });
-    }
+    box.querySelectorAll('input[name="wpphoto_tool_mode"]').forEach(function (r) { r.addEventListener('change', syncModePanels); });
+    if (qualityInput) { qualityInput.addEventListener('input', function () { if (qualityVal) { qualityVal.textContent = qualityInput.value + '%'; } }); }
+    if (fileInput) { fileInput.addEventListener('change', function () { handleFiles(fileInput.files); fileInput.value = ''; }); }
     if (dropzone) {
       ['dragenter', 'dragover'].forEach(function (evName) {
-        dropzone.addEventListener(evName, function (ev) {
-          ev.preventDefault();
-          dropzone.classList.add('is-dragover');
-        });
+        dropzone.addEventListener(evName, function (ev) { ev.preventDefault(); dropzone.classList.add('is-dragover'); });
       });
       ['dragleave', 'drop'].forEach(function (evName) {
         dropzone.addEventListener(evName, function (ev) {
           ev.preventDefault();
           dropzone.classList.remove('is-dragover');
-          if (evName === 'drop' && ev.dataTransfer && ev.dataTransfer.files) {
-            handleFiles(ev.dataTransfer.files);
-          }
+          if (evName === 'drop' && ev.dataTransfer && ev.dataTransfer.files) { handleFiles(ev.dataTransfer.files); }
         });
       });
     }
 
     resultsEl.addEventListener('click', function (ev) {
+      var pvBtn = ev.target.closest('[data-wpphoto-batch-preview]');
+      if (pvBtn) {
+        var pvIt = processedItems[Number(pvBtn.getAttribute('data-wpphoto-batch-preview'))];
+        if (pvIt) { openBatchPreview(pvIt); }
+        return;
+      }
       var dlBtn = ev.target.closest('[data-wpphoto-batch-dl]');
       if (dlBtn) {
         var it = processedItems[Number(dlBtn.getAttribute('data-wpphoto-batch-dl'))];
@@ -401,11 +419,24 @@
       if (upBtn) {
         var upIt = processedItems[Number(upBtn.getAttribute('data-wpphoto-batch-up'))];
         if (upIt) {
-          uploadItem(upIt, upBtn).then(function () { core.notify('已存入本站媒体库：' + upIt.name); });
+          uploadItem(upIt, upBtn).then(function (res) {
+            if (res && res.wpsss_offloaded) {
+              core.notify('已存入媒体库并同步至云存储（' + (res.wpsss_driver || '对象存储') + '）：' + upIt.name);
+            } else {
+              core.notify('已存入本站媒体库：' + upIt.name);
+            }
+          });
         }
       }
     });
 
+    if (reprocessBtn) {
+      reprocessBtn.addEventListener('click', function () {
+        if (sourceFiles.length > 0) {
+          runBatch(sourceFiles, true);
+        }
+      });
+    }
     if (downloadAllBtn) {
       downloadAllBtn.addEventListener('click', function () { processedItems.forEach(downloadItem); });
     }
@@ -423,6 +454,7 @@
     }
     if (clearBtn) {
       clearBtn.addEventListener('click', function () {
+        sourceFiles = [];
         processedItems = [];
         renderResults();
         if (statusEl) { statusEl.textContent = ''; }

@@ -27,6 +27,7 @@
     var metaEl = document.getElementById('wpphoto-lightbox-meta');
     var actBtn = document.getElementById('wpphoto-lightbox-action');
     var editLink = document.getElementById('wpphoto-lightbox-edit');
+    var webLink = document.getElementById('wpphoto-lightbox-web');
     var closeBtn = document.getElementById('wpphoto-lightbox-close');
     var lastTrigger = null;
     var activeSlug = '';
@@ -73,6 +74,13 @@
           editLink.href = editUrl;
         }
       }
+      if (webLink) {
+        var webUrl = activeSlug && cfg.motuBaseUrl ? cfg.motuBaseUrl + '/photos/' + encodeURIComponent(activeSlug) + '?from=wpphoto' : '';
+        webLink.hidden = !webUrl;
+        if (webUrl) {
+          webLink.href = webUrl;
+        }
+      }
 
       if (typeof dialog.showModal === 'function') {
         if (!dialog.open) {
@@ -111,6 +119,36 @@
     });
   }
 
+  function updateQuotaBanner(quota, degraded) {
+    var notice = document.getElementById('wpphoto-quota-notice');
+    if (!notice || !quota) {
+      return;
+    }
+    var rem = Number(quota.daily_remaining || 0);
+    var cap = Number(quota.daily_cap || 5);
+    var span = notice.querySelector('span');
+    notice.classList.remove('info', 'warn', 'ok');
+    notice.classList.add(rem <= 0 || degraded ? 'warn' : 'info');
+    if (!span) {
+      return;
+    }
+    var text = '';
+    if (degraded || rem <= 0) {
+      text = '今日高清导入额度已用完（' + cap + '/' + cap + '），已自动导入 480px 轻量预览图；前往官网查看原图不限次数，或免费领取 API 密钥解锁每日 200 张高清。';
+    } else if (quota.has_key) {
+      text = '已启用 API 密钥：今日剩余 ' + rem + ' / ' + cap + ' 张高清导入额度；超出后自动导入 480px 轻量预览图。';
+    } else if (quota.wpcy_active) {
+      text = '已联动文派叶子：今日免费高清额度剩余 ' + rem + ' / ' + cap + ' 张（超出自动导入 480px 轻量预览图，访问官网原图不限）。';
+    } else {
+      text = '免密钥试用模式：今日高清额度剩余 ' + rem + ' / ' + cap + ' 张（装文派叶子可升至 15 张/日，超出自动导入 480px 轻量预览图，访问官网不限）。';
+    }
+    var devLink = !cfg.hideLinks && quota.developers_url
+      ? ' <a href="' + core.escapeText(quota.developers_url) + '" target="_blank" rel="noopener noreferrer">免费获取 200 张/日密钥 ↗</a>'
+      : '';
+    var keyToggle = ' · <a href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box">' + (quota.has_key ? '更换密钥' : '填写密钥') + '</a>';
+    span.innerHTML = core.escapeText(text) + devLink + keyToggle;
+  }
+
   function importPhoto(slug, btn) {
     if (!slug || !btn) {
       return;
@@ -128,6 +166,9 @@
       })
       .then(function (data) {
         var reused = Boolean(data && data.reused);
+        var degraded = Boolean(data && data.quota_degraded);
+        var offloaded = Boolean(data && data.wpsss_offloaded);
+        var driver = (data && data.wpsss_driver) || '对象存储';
         var attId = data && data.attachment_id ? Number(data.attachment_id) : 0;
         var editUrl = attId > 0 && cfg.mediaEditBase ? cfg.mediaEditBase + String(attId) : '';
         if (editUrl && btn.id === 'wpphoto-lightbox-action') {
@@ -150,12 +191,75 @@
           core.setButtonBusy(btn, false, '', reused ? '查看媒体' : '已导入');
           btn.className = 'btn btn-ghost btn-sm';
         }
-        core.notify(reused ? '媒体库已有该图片，可直接点击查看媒体。' : '图片已保存到本站媒体库。');
+        if (data && data.quota) {
+          updateQuotaBanner(data.quota, degraded);
+        }
+        if (degraded) {
+          core.notify('今日高清额度已用完，已为你导入 480px 轻量预览图；点击预览可前往官网免费下载原图。', 'warn');
+        } else if (reused) {
+          core.notify('媒体库已有该图片，可直接点击查看媒体。');
+        } else if (offloaded) {
+          core.notify('图片已存入媒体库并同步至云存储（' + driver + '）。');
+        } else {
+          core.notify('图片已保存到本站媒体库。');
+        }
       })
       .catch(function (err) {
         core.setButtonBusy(btn, false, '', origLabel);
         core.notify((err && err.message) || '暂时无法导入图片，请稍后重试。', 'bad');
       });
+  }
+
+  function initInlineKeyBox() {
+    var box = document.getElementById('wpphoto-inline-key-box');
+    var input = document.getElementById('wpphoto-inline-key-input');
+    var saveBtn = document.getElementById('wpphoto-inline-key-save');
+    var stEl = document.getElementById('wpphoto-inline-key-status');
+    if (!box) {
+      return;
+    }
+    document.addEventListener('click', function (ev) {
+      var toggle = ev.target && ev.target.closest ? ev.target.closest('#wpphoto-toggle-key-box') : null;
+      if (!toggle) {
+        return;
+      }
+      ev.preventDefault();
+      box.hidden = !box.hidden;
+      if (!box.hidden && input) {
+        input.focus();
+      }
+    });
+    if (saveBtn && input) {
+      saveBtn.addEventListener('click', function () {
+        var val = input.value.trim();
+        core.setButtonBusy(saveBtn, true, '校验中');
+        if (stEl) {
+          stEl.textContent = '正在保存并校验密钥';
+        }
+        core
+          .restFetch('/quota', {
+            method: 'POST',
+            body: JSON.stringify({ api_key: val }),
+          })
+          .then(function (data) {
+            core.setButtonBusy(saveBtn, false, '', '保存并校验');
+            updateQuotaBanner(data, false);
+            if (val && data && data.key_valid === false) {
+              if (stEl) { stEl.textContent = '密钥格式已保存，但在线校验未通过，请确认密钥有效。'; }
+              core.notify('密钥在线校验未通过，请确认密钥是否已失效。', 'warn');
+            } else {
+              if (stEl) { stEl.textContent = val ? '密钥校验通过，已解锁每日 ' + (data.daily_cap || 200) + ' 张高清额度。' : '已清除密钥并切回免费模式。'; }
+              box.hidden = true;
+              core.notify(val ? 'API 密钥已生效，每日高清额度已提升。' : '已清除 API 密钥。');
+            }
+          })
+          .catch(function (err) {
+            core.setButtonBusy(saveBtn, false, '', '保存并校验');
+            if (stEl) { stEl.textContent = (err && err.message) || '校验失败，请检查密钥格式。'; }
+            core.notify((err && err.message) || '密钥保存失败。', 'bad');
+          });
+      });
+    }
   }
 
   function initDiscover() {
@@ -168,7 +272,6 @@
     var qInput = document.getElementById('wpphoto-gallery-q');
     var searchBtn = document.getElementById('wpphoto-gallery-search-btn');
     var statusEl = document.getElementById('wpphoto-gallery-status');
-    var dailyEl = document.getElementById('wpphoto-daily-banner');
     var errorEl = document.getElementById('wpphoto-gallery-error');
     var moreWrap = document.getElementById('wpphoto-gallery-more-wrap');
     var moreBtn = document.getElementById('wpphoto-gallery-more-btn');
@@ -180,63 +283,6 @@
       var checked = root.querySelector('input[name="wpphoto_gallery_use"]:checked');
       var val = checked ? checked.value : 'all';
       return val === 'all' ? '' : val;
-    }
-
-    function renderDaily(data) {
-      var today = data && data.today ? data.today : null;
-      var p = (today && today.asset) || (data && data.photo) || null;
-      if (!dailyEl || !p || !p.slug) {
-        return;
-      }
-      var preview = core.resolveAssetUrl(p.previewUrl || p.thumbUrl || '');
-      var slug = p.slug || '';
-      var title = p.titleZh || p.title || p.titleEn || '今日精选配图';
-      var desc =
-        (p.aiMeta && p.aiMeta.descriptionZh) ||
-        (today && today.curatorNote) ||
-        p.description ||
-        '可商用高清实拍配图，支持一键保存到本站媒体库。';
-      var license = core.formatLicense(p.license);
-      var dim = p.width && p.height ? p.width + '×' + p.height : '1920px';
-      var meta = dim + ' · ' + license;
-
-      dailyEl.innerHTML =
-        '<button type="button" class="wpphoto-picker-grid__daily-media" data-wpphoto-preview="' +
-        core.escapeText(preview) +
-        '" data-wpphoto-title="' +
-        core.escapeText(title) +
-        '" data-wpphoto-meta="' +
-        core.escapeText(meta) +
-        '" data-wpphoto-slug="' +
-        core.escapeText(slug) +
-        '" aria-label="' +
-        core.escapeText(title) +
-        '">' +
-        (preview ? '<img src="' + core.escapeText(preview) + '" alt="' + core.escapeText(title) + '">' : '') +
-        '</button>' +
-        '<div class="wpphoto-picker-grid__daily-body">' +
-        '<div>' +
-        '<div class="wenpai-row">' +
-        (cfg.pillDailyHtml || '') +
-        '<span class="wpphoto-picker-grid__meta">' +
-        core.escapeText(license) +
-        '</span></div>' +
-        '<h2 class="wpphoto-picker-grid__daily-title">' +
-        core.escapeText(title) +
-        '</h2>' +
-        '<p class="wpphoto-picker-grid__daily-desc">' +
-        core.escapeText(desc) +
-        '</p>' +
-        '</div>' +
-        '<div class="wpphoto-picker-grid__foot">' +
-        '<span class="wpphoto-picker-grid__meta">' +
-        core.escapeText(dim) +
-        '</span>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-wpphoto-import="' +
-        core.escapeText(slug) +
-        '">导入图片</button>' +
-        '</div></div>';
-      dailyEl.hidden = false;
     }
 
     function cardHtml(item) {
@@ -397,15 +443,12 @@
       });
     }
 
-    core
-      .restFetch('/daily', { method: 'GET' })
-      .then(renderDaily)
-      .catch(function () {});
     runSearch(false);
   }
 
   function boot() {
     initLightbox(importPhoto);
+    initInlineKeyBox();
     initDiscover();
   }
 

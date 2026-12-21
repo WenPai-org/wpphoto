@@ -13,10 +13,12 @@ if ( ! defined( 'WPPHOTO_TESTING' ) ) {
 	exit;
 }
 
+require_once dirname( __DIR__ ) . '/includes/class-wpphoto-icons-registry.php';
 require_once dirname( __DIR__ ) . '/includes/class-wpphoto-wpcy-bridge.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-schema.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-gallery.php';
+require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-icons.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-favicon.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-settings.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-toolbox.php';
@@ -279,14 +281,15 @@ wpphoto_smoke_assert(
 );
 
 $render_cases  = array(
-	array( 'tab' => 'gallery', 'mode' => '', 'section' => '' ),
-	array( 'tab' => 'favicon', 'mode' => '', 'section' => '' ),
-	array( 'tab' => 'settings', 'mode' => 'simple', 'section' => '' ),
-	array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'gallery' ),
-	array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'preupload' ),
-	array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'security' ),
-	array( 'tab' => 'toolbox', 'mode' => '', 'section' => '' ),
-	array( 'tab' => 'help', 'mode' => '', 'section' => '' ),
+	array( 'tab' => 'gallery', 'mode' => '', 'section' => '', 'view' => '' ),
+	array( 'tab' => 'favicon', 'mode' => '', 'section' => '', 'view' => 'library' ),
+	array( 'tab' => 'favicon', 'mode' => '', 'section' => '', 'view' => 'favicon' ),
+	array( 'tab' => 'settings', 'mode' => 'simple', 'section' => '', 'view' => '' ),
+	array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'gallery', 'view' => '' ),
+	array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'preupload', 'view' => '' ),
+	array( 'tab' => 'settings', 'mode' => 'advanced', 'section' => 'security', 'view' => '' ),
+	array( 'tab' => 'toolbox', 'mode' => '', 'section' => '', 'view' => '' ),
+	array( 'tab' => 'help', 'mode' => '', 'section' => '', 'view' => '' ),
 );
 $banned_tokens = array(
 	'wp_head',
@@ -312,6 +315,11 @@ foreach ( $render_cases as $rc ) {
 		$_GET['section'] = $rc['section'];
 	} else {
 		unset( $_GET['section'] );
+	}
+	if ( '' !== $rc['view'] ) {
+		$_GET['view'] = $rc['view'];
+	} else {
+		unset( $_GET['view'] );
 	}
 
 	ob_start();
@@ -366,12 +374,19 @@ foreach ( $render_cases as $rc ) {
 		"Rendered view '{$label}' passes zero inline style=, zero banned jargon, zero 'A · B' titles, and 2-4 char pills"
 	);
 
-	if ( 'favicon' === $rc['tab'] ) {
+	if ( 'favicon' === $rc['tab'] && 'favicon' === $rc['view'] ) {
 		wpphoto_smoke_assert(
 			false !== strpos( $rendered, 'wenpai-color-capsule' )
 				&& false !== strpos( $rendered, 'wpphoto-favicon-padding' )
 				&& false !== strpos( $rendered, '5.6:1' ),
-			'Favicon tab renders standard .wenpai-color-capsule, padding slider, and live 5.6:1 WCAG ratio'
+			'Favicon studio subview renders standard .wenpai-color-capsule, padding slider, and live 5.6:1 WCAG ratio'
+		);
+	}
+	if ( 'favicon' === $rc['tab'] && 'library' === $rc['view'] ) {
+		wpphoto_smoke_assert(
+			false !== strpos( $rendered, 'data-wpphoto-icons-library' )
+				&& false !== strpos( $rendered, 'data-wpphoto-pack="lucide"' ),
+			'Icons library subview renders WP 7.2 pack registry and on-demand icon search'
 		);
 	}
 	if ( 'settings' === $rc['tab'] && 'advanced' === $rc['mode'] && 'preupload' === $rc['section'] ) {
@@ -384,9 +399,9 @@ foreach ( $render_cases as $rc ) {
 	}
 	if ( 'toolbox' === $rc['tab'] ) {
 		wpphoto_smoke_assert(
-			false !== strpos( $rendered, 'data-wpphoto-toolbox' )
-				&& false !== strpos( $rendered, 'wpphoto-tool-dropzone' ),
-			'Toolbox tab renders genuine browser-local batch image & SVG workbench'
+			false === strpos( $rendered, 'data-wpphoto-toolbox' )
+				&& false !== strpos( $rendered, 'https://motucloud.com/tuya/?from=wpphoto' ),
+			'Toolbox tab acts as WPCY traffic gate with direct motucloud.com links when WPCY is inactive'
 		);
 	}
 }
@@ -439,4 +454,51 @@ wpphoto_smoke_assert(
 		&& true === (bool) $saved_gal['shortcut_admin_bar']
 		&& array( 'administrator', 'editor' ) === $saved_gal['svg_allowed_roles'],
 	'Saving advanced ?section=gallery preserves all preupload and security settings without resetting to defaults'
+);
+
+// 25. WP 7.2 Icons API SVG normalizer (`<g>`, `<line>`, `<polyline>`, `<ellipse>` -> `<path>`).
+$raw_wp72_svg  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><g stroke-width="2"><line x1="2" y1="2" x2="22" y2="22"/><polyline points="4 12 10 18 20 6"/><ellipse cx="12" cy="12" rx="6" ry="4"/></g></svg>';
+$norm_wp72_svg = WPPhoto_Icons_Registry::normalize_svg_for_wp_core( $raw_wp72_svg );
+wpphoto_smoke_assert(
+	'' !== $norm_wp72_svg
+		&& false === stripos( $norm_wp72_svg, '<line' )
+		&& false === stripos( $norm_wp72_svg, '<polyline' )
+		&& false === stripos( $norm_wp72_svg, '<ellipse' )
+		&& false === stripos( $norm_wp72_svg, '<g' )
+		&& substr_count( $norm_wp72_svg, '<path' ) >= 3,
+	'WP 7.2 SVG normalizer flattens <g> and converts <line>/<polyline>/<ellipse> to <path>'
+);
+
+// 26. Tiered daily quota (5 standalone / 15 WPCY / 200 API key), WPCY unlocked toolbox, and WPSSS 3-state synergy.
+delete_option( WPPhoto_Motu_Client::OPTION_API_KEY );
+delete_option( WPPhoto_Quota::OPTION_QUOTA_STATE );
+$q_free = WPPhoto_Motu_Client::get_quota_snapshot();
+$wpcy_on_cb = static function () {
+	return true;
+};
+add_filter( 'wpphoto_is_wpcy_active', $wpcy_on_cb );
+$q_wpcy = WPPhoto_Motu_Client::get_quota_snapshot();
+$_GET['tab'] = 'toolbox';
+ob_start();
+WPPhoto_Admin::render_page();
+$tb_wpcy_html = (string) ob_get_clean();
+unset( $_GET['tab'] );
+remove_filter( 'wpphoto_is_wpcy_active', $wpcy_on_cb );
+
+update_option( WPPhoto_Motu_Client::OPTION_API_KEY, 'mp_live_1234567890abcdef12345678' );
+$q_key = WPPhoto_Motu_Client::get_quota_snapshot();
+delete_option( WPPhoto_Motu_Client::OPTION_API_KEY );
+
+$wpsss_st  = WPPhoto_WPCY_Bridge::wpsss_status();
+$quota_row = WPPhoto_WPCY_Bridge::filter_wpcy_quota_items( array() );
+wpphoto_smoke_assert(
+	5 === (int) $q_free['daily_cap']
+		&& 15 === (int) $q_wpcy['daily_cap']
+		&& 200 === (int) $q_key['daily_cap']
+		&& false !== strpos( $tb_wpcy_html, 'data-wpphoto-toolbox' )
+		&& false !== strpos( $tb_wpcy_html, 'https://motucloud.com/tuya/?from=wpphoto' )
+		&& 'uninstalled' === $wpsss_st['state']
+		&& ! empty( $quota_row[0]['slug'] )
+		&& 'wpphoto' === $quota_row[0]['slug'],
+	'Tiered 5/15/200 quota, WPCY unlocked toolbox with online links, WPSSS 3-state status, and wpcy_quota_items all work'
 );

@@ -199,17 +199,28 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 		}
 
 		/**
-		 * Render Tab 2 (`图标`).
+		 * Render Tab 2 (`图标`) standalone fallback wrapper.
 		 *
 		 * @return void
 		 */
 		public static function render() {
+			Wenpai_Admin_Shell::page_head( __( '站点图标', 'wpphoto' ) );
+			self::render_studio();
+		}
+
+		/**
+		 * Render the Site Icon Studio (`站点图标`) 2-column workbench body.
+		 *
+		 * @return void
+		 */
+		public static function render_studio() {
 			$icons     = self::starter_icons();
 			$site_name = function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'name' ) : '';
 			$site_url  = function_exists( 'home_url' ) ? (string) home_url( '/' ) : 'https://wpcy.com/';
 			$icon_id   = function_exists( 'get_option' ) ? (int) get_option( 'site_icon', 0 ) : 0;
 			$first_chr = function_exists( 'mb_substr' ) ? mb_substr( '' !== $site_name ? $site_name : __( '文', 'wpphoto' ), 0, 1 ) : __( '文', 'wpphoto' );
-			$contrast  = self::wcag_contrast_summary( '#3858E9' );
+			$brand_hex = class_exists( 'WPPhoto_WPCY_Bridge', false ) ? WPPhoto_WPCY_Bridge::brand_accent_color() : '#3858E9';
+			$contrast  = self::wcag_contrast_summary( $brand_hex );
 
 			$motu_pane  = '<div class="wenpai-stack wenpai-stack--sm">';
 			$motu_pane .= '<div class="wenpai-row">' . Wenpai_Admin_UI::pill_html( array( 'text' => __( '可商用', 'wpphoto' ), 'state' => 'ok' ) );
@@ -269,8 +280,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 
 			$advanced_visual  = '<div class="wpphoto-icon-tuning">';
 			$advanced_visual .= '<div class="wpphoto-icon-tuning__row"><label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-color-hex">' . esc_html__( '图标主色', 'wpphoto' ) . '</label>';
-			$advanced_visual .= '<div class="wenpai-color-capsule"><span class="wenpai-color-capsule__swatch"><input type="color" id="wpphoto-favicon-color-picker" value="#3858e9" aria-label="' . esc_attr__( '选择图标主色', 'wpphoto' ) . '"></span>';
-			$advanced_visual .= '<span class="wenpai-row-sep" aria-hidden="true"></span><input type="text" id="wpphoto-favicon-color-hex" value="#3858E9" maxlength="7" aria-label="' . esc_attr__( '主色十六进制色值', 'wpphoto' ) . '"></div></div>';
+			$advanced_visual .= '<div class="wenpai-color-capsule"><span class="wenpai-color-capsule__swatch"><input type="color" id="wpphoto-favicon-color-picker" value="' . esc_attr( strtolower( $brand_hex ) ) . '" aria-label="' . esc_attr__( '选择图标主色', 'wpphoto' ) . '"></span>';
+			$advanced_visual .= '<span class="wenpai-row-sep" aria-hidden="true"></span><input type="text" id="wpphoto-favicon-color-hex" value="' . esc_attr( $brand_hex ) . '" maxlength="7" aria-label="' . esc_attr__( '主色十六进制色值', 'wpphoto' ) . '"></div></div>';
 
 			$advanced_visual .= '<div class="wpphoto-icon-tuning__row"><label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-padding">' . esc_html__( '图形留白比例', 'wpphoto' ) . '</label>';
 			$advanced_visual .= '<div class="wenpai-row"><input type="range" class="wpphoto-icon-range" id="wpphoto-favicon-padding" min="10" max="30" step="1" value="18">';
@@ -279,8 +290,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			$advanced_visual .= '<div class="wpphoto-icon-tuning__row"><label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-stroke">' . esc_html__( '外框细描边', 'wpphoto' ) . '</label>';
 			$advanced_visual .= '<label class="wenpai-switch"><input type="checkbox" role="switch" class="wenpai-switch__input" id="wpphoto-favicon-stroke" value="1"><span class="wenpai-switch__track" aria-hidden="true"></span><span class="wenpai-switch__state" aria-hidden="true"><span class="wenpai-switch__on">' . esc_html__( '已开启', 'wpphoto' ) . '</span><span class="wenpai-switch__off">' . esc_html__( '未开启', 'wpphoto' ) . '</span></span></label></div>';
 			$advanced_visual .= '</div>';
-
-			Wenpai_Admin_Shell::page_head( __( '站点图标', 'wpphoto' ) );
 
 			echo '<div class="wenpai-split" data-wpphoto-favicon-studio>';
 			echo '<div class="wenpai-stack">';
@@ -362,8 +371,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 
 			Wenpai_Admin_UI::card_open( array( 'title' => __( '实时预览', 'wpphoto' ), 'tile' => false, 'head_actions_html' => $contrast_head ) );
 			echo '<div class="wpphoto-preview-shell"><div class="wpphoto-preview-shell__stage">';
-			echo '<div class="wpphoto-preview-shell__hero" id="wpphoto-favicon-hero" role="img" aria-label="' . esc_attr__( '站点图标 512px 预览', 'wpphoto' ) . '">' . self::build_composite_svg( $icons[0]['path'], 'rounded', 'solid', '#3858E9', 18, false, 96 ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<div class="wpphoto-preview-shell__tabbar"><span class="wpphoto-preview-shell__mini" id="wpphoto-favicon-mini">' . self::build_composite_svg( $icons[0]['path'], 'rounded', 'solid', '#3858E9', 18, false, 16 ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<div class="wpphoto-preview-shell__hero" id="wpphoto-favicon-hero" role="img" aria-label="' . esc_attr__( '站点图标 512px 预览', 'wpphoto' ) . '">' . self::build_composite_svg( $icons[0]['path'], 'rounded', 'solid', $brand_hex, 18, false, 96 ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<div class="wpphoto-preview-shell__tabbar"><span class="wpphoto-preview-shell__mini" id="wpphoto-favicon-mini">' . self::build_composite_svg( $icons[0]['path'], 'rounded', 'solid', $brand_hex, 18, false, 16 ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<span>' . esc_html( '' !== $site_name ? $site_name : __( '当前网站', 'wpphoto' ) ) . ' · ' . esc_html__( '浏览器标签预览', 'wpphoto' ) . '</span></div>';
 			echo '<div class="wpphoto-preview-shell__sizes"><span>' . esc_html__( '16×16 浏览器标签', 'wpphoto' ) . '</span><span>·</span><span>' . esc_html__( '180×180 手机桌面', 'wpphoto' ) . '</span><span>·</span><span>' . esc_html__( '512×512 站点图标', 'wpphoto' ) . '</span></div>';
 			echo '</div>';

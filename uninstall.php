@@ -18,6 +18,8 @@ $wpphoto_option_keys = array(
 	'wpphoto_gallery_settings',
 	'wpphoto_motu_api_key',
 	'wpphoto_site_icon_meta',
+	'wpphoto_daily_quota_v1',
+	'wpphoto_icons_library_v1',
 );
 
 foreach ( $wpphoto_option_keys as $wpphoto_opt ) {

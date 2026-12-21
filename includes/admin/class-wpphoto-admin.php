@@ -292,6 +292,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			if ( 'gallery' === $tab ) {
 				wp_enqueue_script( 'wpphoto-gallery', $url . '/assets/js/wpphoto-gallery.js', array( 'wpphoto-admin' ), $ver, true );
 			} elseif ( 'favicon' === $tab ) {
+				wp_enqueue_script( 'wpphoto-icons', $url . '/assets/js/wpphoto-icons.js', array( 'wpphoto-admin' ), $ver, true );
 				wp_enqueue_script( 'wpphoto-favicon', $url . '/assets/js/wpphoto-favicon.js', array( 'wpphoto-admin' ), $ver, true );
 			} elseif ( 'toolbox' === $tab ) {
 				wp_enqueue_script( 'wpphoto-toolbox', $url . '/assets/js/wpphoto-toolbox.js', array( 'wpphoto-admin' ), $ver, true );
@@ -326,6 +327,11 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'motuIconsApi'      => 'https://api.motucloud.com/api/v1/search',
 					'motuBaseUrl'       => WPPhoto_Motu_Client::base_url(),
 					'prefillAttachment' => $prefill_att_url,
+					'wpcyActive'        => wpphoto_is_wpcy_active(),
+					'wpsssStatus'       => WPPhoto_WPCY_Bridge::wpsss_status(),
+					'quota'             => WPPhoto_Motu_Client::get_quota_snapshot(),
+					'brandColor'        => WPPhoto_WPCY_Bridge::brand_accent_color(),
+					'hideLinks'         => ! empty( WPPhoto_WPCY_Bridge::display_meta()['hide_links'] ),
 					'pillDailyHtml'     => class_exists( 'Wenpai_Admin_UI', false )
 						? Wenpai_Admin_UI::pill_html( array( 'text' => __( '今日一图', 'wpphoto' ), 'state' => 'ok' ) )
 						: '',
@@ -447,7 +453,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			Wenpai_Admin_Shell::open( $shell );
 			switch ( $current ) {
 				case 'favicon':
-					WPPhoto_Admin_Favicon::render();
+					WPPhoto_Admin_Icons::render();
 					break;
 				case 'settings':
 					WPPhoto_Admin_Settings::render( $settings );

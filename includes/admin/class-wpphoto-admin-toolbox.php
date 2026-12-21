@@ -76,8 +76,32 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				return;
 			}
 
-			self::render_batch_workbench();
-			self::render_tool_cards( $display, $offline );
+			$wpcy_active = wpphoto_is_wpcy_active();
+			if ( $wpcy_active ) {
+				self::render_batch_workbench();
+			} elseif ( empty( $display['hide_links'] ) ) {
+				$wpcy_url    = function_exists( 'admin_url' ) ? admin_url( 'plugin-install.php?s=wp-china-yes&tab=search&type=term' ) : 'https://wpcy.com';
+				$gate_notice = esc_html__( '以下工具可免费跳转墨图云集在线版使用；安装并启用「文派叶子（WPCY）」后，将在当前页面直接解锁 6 合 1 站内批量处理（处理后一键存入媒体库），并将图库免密钥额度提升至每日 15 张。', 'wpphoto' )
+					. ' <a href="' . esc_url( $wpcy_url ) . '">' . esc_html__( '安装文派叶子', 'wpphoto' ) . '</a>'
+					. ' · <a href="https://wpcy.com" target="_blank" rel="noopener noreferrer">' . esc_html__( '了解文派叶子 ↗', 'wpphoto' ) . '</a>';
+				Wenpai_Admin_UI::notice(
+					array(
+						'level'     => 'info',
+						'native'    => true,
+						'text_html' => $gate_notice,
+					)
+				);
+			}
+			self::render_tool_cards( $display, $offline, $wpcy_active );
+
+			if ( $wpcy_active ) {
+				echo '<dialog class="wenpai-dialog wpphoto-picker-lightbox" id="wpphoto-batch-lightbox" aria-labelledby="wpphoto-batch-lb-title">';
+				echo '<div class="wpphoto-picker-lightbox__media"><img id="wpphoto-batch-lb-img" src="" alt=""></div>';
+				echo '<div class="wpphoto-picker-lightbox__bar">';
+				echo '<div class="wpphoto-picker-lightbox__info"><h3 class="wpphoto-picker-lightbox__title" id="wpphoto-batch-lb-title"></h3><span class="wpphoto-picker-grid__meta" id="wpphoto-batch-lb-meta"></span></div>';
+				echo '<button type="button" class="btn btn-ghost btn-sm" id="wpphoto-batch-lb-close">' . esc_html__( '关闭预览', 'wpphoto' ) . '</button>';
+				echo '</div></dialog>';
+			}
 
 			echo '</div>';
 		}
@@ -188,6 +212,14 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			);
 			echo Wenpai_Admin_UI::button_html(
 				array(
+					'label'   => __( '按当前参数重算', 'wpphoto' ),
+					'variant' => 'secondary',
+					'type'    => 'button',
+					'attrs'   => array( 'id' => 'wpphoto-tool-reprocess' ),
+				)
+			);
+			echo Wenpai_Admin_UI::button_html(
+				array(
 					'label'   => __( '全部下载本地', 'wpphoto' ),
 					'variant' => 'secondary',
 					'type'    => 'button',
@@ -209,86 +241,88 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 		}
 
 		/**
-		 * Render 6 capability quick-switch cards (`18–26` char descriptions, honest in-admin actions)
-		 * plus optional honest external web tool disclosure respecting `hide_links`.
+		 * Render 6 tool cards as a WPCY traffic & promotion gate:
+		 * - Without WPCY: direct external links to `motucloud.com/{tuya,webp,mark,resize,svg,favicon}/?from=wpphoto`
+		 * - With WPCY: switch in-admin batch mode AND preserve direct online tool link
 		 *
-		 * @param array<string, mixed> $display White-label display metadata.
-		 * @param bool                 $offline Whether offline mode is active.
+		 * @param array<string, mixed> $display     White-label display metadata.
+		 * @param bool                 $offline     Whether offline mode is active.
+		 * @param bool                 $wpcy_active Whether WP-China-Yes is active.
 		 * @return void
 		 */
-		private static function render_tool_cards( array $display, $offline ) {
+		private static function render_tool_cards( array $display, $offline, $wpcy_active = false ) {
 			$tools = array(
-				array(
-					'mode'  => 'compress',
-					'web'   => 'tuya',
-					'icon'  => 'flash',
-					'tone'  => 'accent',
-					'title' => __( '图片压缩', 'wpphoto' ),
-					'desc'  => __( '在当前浏览器批量压缩常见图片格式，明显缩减文件体积。', 'wpphoto' ),
-				),
-				array(
-					'mode'  => 'webp',
-					'web'   => 'webp',
-					'icon'  => 'image',
-					'tone'  => 'ok',
-					'title' => __( 'WebP 转换', 'wpphoto' ),
-					'desc'  => __( '批量将图片转为高压缩比 WebP 格式，加快前台页面加载。', 'wpphoto' ),
-				),
-				array(
-					'mode'  => 'watermark',
-					'web'   => 'mark',
-					'icon'  => 'feather',
-					'tone'  => 'accent',
-					'title' => __( '图片水印', 'wpphoto' ),
-					'desc'  => __( '为文章配图与产品照片批量添加角标、居中或斜向平铺水印。', 'wpphoto' ),
-				),
-				array(
-					'mode'  => 'resize',
-					'web'   => 'resize',
-					'icon'  => 'equalizer',
-					'tone'  => 'accent',
-					'title' => __( '尺寸缩放', 'wpphoto' ),
-					'desc'  => __( '按最大边长批量等比缩放图片，同步清除拍摄位置信息。', 'wpphoto' ),
-				),
-				array(
-					'mode'  => 'svg',
-					'web'   => 'svg',
-					'icon'  => 'shield-check',
-					'tone'  => 'ok',
-					'title' => __( 'SVG 净化', 'wpphoto' ),
-					'desc'  => __( '清理矢量图中的风险脚本与多余属性，支持批量替换单色。', 'wpphoto' ),
-				),
-				array(
-					'mode'  => 'favicon',
-					'web'   => 'favicon',
-					'icon'  => 'sparkle',
-					'tone'  => 'accent',
-					'title' => __( '站点图标', 'wpphoto' ),
-					'desc'  => __( '制作多尺寸站点图标与矢量徽标，直接应用到当前网站。', 'wpphoto' ),
-				),
+				array( 'mode' => 'compress', 'web' => 'tuya', 'icon' => 'flash', 'tone' => 'accent', 'title' => __( '图片压缩', 'wpphoto' ), 'desc' => __( '批量压缩常见图片格式，明显缩减文件体积并保留清晰细节。', 'wpphoto' ) ),
+				array( 'mode' => 'webp', 'web' => 'webp', 'icon' => 'image', 'tone' => 'ok', 'title' => __( 'WebP 转换', 'wpphoto' ), 'desc' => __( '批量将图片转为高压缩比 WebP 格式，加快前台页面加载。', 'wpphoto' ) ),
+				array( 'mode' => 'watermark', 'web' => 'mark', 'icon' => 'feather', 'tone' => 'accent', 'title' => __( '图片水印', 'wpphoto' ), 'desc' => __( '为文章配图与产品照片批量添加角标、居中或斜向平铺水印。', 'wpphoto' ) ),
+				array( 'mode' => 'resize', 'web' => 'resize', 'icon' => 'equalizer', 'tone' => 'accent', 'title' => __( '尺寸缩放', 'wpphoto' ), 'desc' => __( '按最大边长批量等比缩放图片，同步清除拍摄位置信息。', 'wpphoto' ) ),
+				array( 'mode' => 'svg', 'web' => 'svg', 'icon' => 'shield-check', 'tone' => 'ok', 'title' => __( 'SVG 净化', 'wpphoto' ), 'desc' => __( '清理矢量图中的风险脚本与多余属性，支持批量替换单色。', 'wpphoto' ) ),
+				array( 'mode' => 'favicon', 'web' => 'favicon', 'icon' => 'sparkle', 'tone' => 'accent', 'title' => __( '站点图标', 'wpphoto' ), 'desc' => __( '制作多尺寸站点图标与矢量徽标，直接应用到当前网站。', 'wpphoto' ) ),
 			);
 
+			$hide_links = ! empty( $display['hide_links'] ) || $offline;
 			$grid_items = array();
 			foreach ( $tools as $t ) {
-				$is_fav       = 'favicon' === $t['mode'];
-				$grid_items[] = array(
-					'title'          => $t['title'],
-					'desc'           => $t['desc'],
-					'icon'           => $t['icon'],
-					'tone'           => $t['tone'],
-					'icon_style'     => 'bare',
-					'pill'           => array(
-						'label' => __( '站内可用', 'wpphoto' ),
-						'tone'  => 'ok',
-					),
-					'status'         => $is_fav ? __( '直达图标制作页', 'wpphoto' ) : __( '浏览器本地处理', 'wpphoto' ),
-					'status_tone'    => 'mute',
-					'action_label'   => $is_fav ? __( '制作图标', 'wpphoto' ) : __( '切换模式', 'wpphoto' ),
-					'action_url'     => $is_fav
-						? WPPhoto_Admin::tab_url( 'favicon' )
-						: '#wpphoto-tool-mode-' . $t['mode'],
-					'action_variant' => 'ghost',
-				);
+				$is_fav  = 'favicon' === $t['mode'];
+				$web_url = WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['web'] );
+				if ( $wpcy_active ) {
+					$primary_href = $is_fav
+						? WPPhoto_Admin::tab_url( 'favicon', array( 'view' => 'favicon' ) )
+						: '#wpphoto-tool-mode-' . $t['mode'];
+					$act_html     = '<span class="wenpai-row">';
+					$act_html    .= Wenpai_Admin_UI::button_html(
+						array(
+							'label'   => $is_fav ? __( '制作图标', 'wpphoto' ) : __( '站内处理', 'wpphoto' ),
+							'href'    => $primary_href,
+							'variant' => 'ghost',
+							'size'    => 'sm',
+						)
+					);
+					if ( ! $hide_links ) {
+						$act_html .= Wenpai_Admin_UI::button_html(
+							array(
+								'label'   => __( '在线版', 'wpphoto' ),
+								'href'    => $web_url,
+								'target'  => '_blank',
+								'variant' => 'ghost',
+								'size'    => 'sm',
+							)
+						);
+					}
+					$act_html    .= '</span>';
+					$grid_items[] = array(
+						'title'       => $t['title'],
+						'desc'        => $t['desc'],
+						'icon'        => $t['icon'],
+						'tone'        => $t['tone'],
+						'icon_style'  => 'bare',
+						'pill'        => array(
+							'label' => __( '站内可用', 'wpphoto' ),
+							'tone'  => 'ok',
+						),
+						'status'      => $is_fav ? __( '直达图标制作页', 'wpphoto' ) : __( '站内本地批处理', 'wpphoto' ),
+						'status_tone' => 'mute',
+						'action_html' => $act_html,
+					);
+				} else {
+					$grid_items[] = array(
+						'title'          => $t['title'],
+						'desc'           => $t['desc'],
+						'icon'           => $t['icon'],
+						'tone'           => $t['tone'],
+						'icon_style'     => 'bare',
+						'pill'           => array(
+							'label' => $is_fav ? __( '站内可用', 'wpphoto' ) : __( '在线工具', 'wpphoto' ),
+							'tone'  => $is_fav ? 'ok' : 'mute',
+						),
+						'status'         => $is_fav ? __( '也可前往墨图在线制作', 'wpphoto' ) : __( '装文派叶子可解锁站内版', 'wpphoto' ),
+						'status_tone'    => 'mute',
+						'action_label'   => $hide_links ? ( $is_fav ? __( '制作图标', 'wpphoto' ) : __( '需启用叶子', 'wpphoto' ) ) : __( '在线使用 ↗', 'wpphoto' ),
+						'action_url'     => $hide_links ? ( $is_fav ? WPPhoto_Admin::tab_url( 'favicon', array( 'view' => 'favicon' ) ) : '' ) : $web_url,
+						'action_target'  => $hide_links ? '' : '_blank',
+						'action_variant' => 'secondary',
+					);
+				}
 			}
 
 			Wenpai_Admin_UI::module_grid(
@@ -297,23 +331,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 					'items' => $grid_items,
 				)
 			);
-
-			if ( empty( $display['hide_links'] ) && ! $offline ) {
-				$web_links = array();
-				foreach ( $tools as $t ) {
-					$web_links[] = '<a href="' . esc_url( WPPhoto_WPCY_Bridge::motucloud_tool_url( $t['web'] ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $t['title'] ) . '</a>';
-				}
-				Wenpai_Admin_UI::disclosure(
-					array(
-						'icon'      => 'external',
-						'title'     => __( '外部独立网页版工具', 'wpphoto' ),
-						'desc'      => __( '需要在未登录后台的设备上单独处理图片时，可打开墨图独立网页版（新窗口打开，不携带本站信息）', 'wpphoto' ),
-						'meta'      => __( '外部网站', 'wpphoto' ),
-						'open'      => false,
-						'body_html' => '<div class="wenpai-row">' . implode( '<span>·</span>', $web_links ) . '</div>',
-					)
-				);
-			}
 		}
 
 		/**

@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WPPHOTO_TESTING' ) ) {
 }
 
 require_once __DIR__ . '/class-wpphoto-motu-mapper.php';
+require_once __DIR__ . '/class-wpphoto-quota.php';
 
 if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 
@@ -174,58 +175,18 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			return false;
 		}
 
-		/**
-		 * Delegate download filename construction to `WPPhoto_Motu_Mapper`.
-		 *
-		 * @param string $slug   Clean asset slug.
-		 * @param string $ext    File extension.
-		 * @param string $suffix Optional size suffix.
-		 * @return string
-		 */
 		public static function build_download_filename( $slug, $ext = 'webp', $suffix = '' ) {
 			return WPPhoto_Motu_Mapper::build_download_filename( $slug, $ext, $suffix );
 		}
-
-		/**
-		 * Delegate preview URL variant resolution to `WPPhoto_Motu_Mapper`.
-		 *
-		 * @param string $preview_url Base preview URL.
-		 * @param string $variant     Variant identifier.
-		 * @return string
-		 */
 		public static function resolve_preview_url( $preview_url, $variant = 'preview_1920' ) {
 			return WPPhoto_Motu_Mapper::resolve_preview_url( $preview_url, $variant );
 		}
-
-		/**
-		 * Delegate embed picker configuration to `WPPhoto_Motu_Mapper`.
-		 *
-		 * @param array<string, mixed> $args Optional overrides.
-		 * @param string               $base Optional base URL override.
-		 * @return array<string, mixed>
-		 */
 		public static function build_picker_config( $args = array(), $base = '' ) {
 			return WPPhoto_Motu_Mapper::build_picker_config( $args, $base );
 		}
-
-		/**
-		 * Delegate search URL construction to `WPPhoto_Motu_Mapper`.
-		 *
-		 * @param array<string, mixed> $args Search filters.
-		 * @param string               $base Optional base URL override.
-		 * @return string
-		 */
 		public static function build_search_url( $args = array(), $base = '' ) {
 			return WPPhoto_Motu_Mapper::build_search_url( $args, $base );
 		}
-
-		/**
-		 * Delegate attachment metadata extraction to `WPPhoto_Motu_Mapper`.
-		 *
-		 * @param array<string, mixed> $asset   Asset record.
-		 * @param array<string, mixed> $options Import options.
-		 * @return array<string, mixed>
-		 */
 		public static function extract_attachment_metadata( $asset, $options = array() ) {
 			return WPPhoto_Motu_Mapper::extract_attachment_metadata( $asset, $options );
 		}
@@ -321,18 +282,65 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		}
 
 		/**
+		 * Delegate client tier header resolution to `WPPhoto_Quota`.
+		 *
+		 * @return string
+		 */
+		public static function client_tier_header() {
+			return WPPhoto_Quota::client_tier_header();
+		}
+
+		/**
+		 * Delegate quota snapshot retrieval to `WPPhoto_Quota`.
+		 *
+		 * @return array<string, mixed>
+		 */
+		public static function get_quota_snapshot() {
+			return WPPhoto_Quota::get_snapshot();
+		}
+
+		/**
+		 * Delegate HD usage recording to `WPPhoto_Quota`.
+		 *
+		 * @param int|null $server_cap       Optional authoritative daily limit.
+		 * @param int|null $server_remaining Optional authoritative remaining count.
+		 * @return array<string, mixed>
+		 */
+		public static function record_hd_usage( $server_cap = null, $server_remaining = null ) {
+			return WPPhoto_Quota::record_usage( $server_cap, $server_remaining );
+		}
+
+		/**
+		 * Query live quota & API key validity from `GET /api/v1/quota`.
+		 *
+		 * @return array<string, mixed>|WP_Error
+		 */
+		public static function fetch_remote_quota() {
+			$url  = self::base_url() . '/api/v1/quota?_t=' . time();
+			$data = self::request_json( 'GET', $url );
+			if ( is_wp_error( $data ) ) {
+				return $data;
+			}
+			if ( isset( $data['dailyCap'], $data['dailyRemaining'] ) ) {
+				self::record_hd_usage( (int) $data['dailyCap'], (int) $data['dailyRemaining'] );
+			}
+			return $data;
+		}
+
+		/**
 		 * Request a short-lived signed download ticket (`POST /api/v1/downloads`).
 		 *
 		 * @param string $slug    Photo slug.
-		 * @param string $variant Download variant (`original` | `preview_1280`).
+		 * @param string $variant Download variant (`original` | `preview_1920` | `preview_1280` | `thumb_480`).
 		 * @return array<string, mixed>|WP_Error
 		 */
-		public static function request_download_ticket( $slug, $variant = 'original' ) {
+		public static function request_download_ticket( $slug, $variant = 'preview_1920' ) {
 			$clean = self::sanitize_slug( $slug );
 			if ( '' === $clean ) {
 				return new WP_Error( 'wpphoto_invalid_slug', __( '暂时无法识别该图片标识，请重新选择图片。', 'wpphoto' ), array( 'status' => 400 ) );
 			}
-			$safe_variant = in_array( $variant, array( 'preview_1280', 'original' ), true ) ? $variant : 'preview_1280';
+			$allowed      = array( 'thumb_480', 'preview_1280', 'preview_1920', 'original' );
+			$safe_variant = in_array( $variant, $allowed, true ) ? $variant : 'preview_1920';
 			$url          = self::base_url() . '/api/v1/downloads';
 			return self::request_json(
 				'POST',
@@ -399,12 +407,27 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 				);
 			}
 			$headers = array(
-				'Accept'     => 'application/json',
-				'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ) . ' (WordPress; +https://wpcy.com/photo)',
+				'Accept'           => 'application/json',
+				'User-Agent'       => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ) . ' (WordPress; +https://wpcy.com/photo)',
+				'X-WPPhoto-Client' => self::client_tier_header(),
 			);
 			$api_key = self::get_api_key();
 			if ( '' !== $api_key ) {
 				$headers['X-Motu-Api-Key'] = $api_key;
+			} elseif ( function_exists( 'apply_filters' ) ) {
+				// Reserved WenPai Passport derived short-lived signer (`wenpai_sign_cloud_request`).
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai suite cloud signing contract.
+				$cloud_token = apply_filters(
+					'wenpai_sign_cloud_request',
+					'',
+					array(
+						'scope'  => 'motu:photos',
+						'target' => self::base_url(),
+					)
+				);
+				if ( is_string( $cloud_token ) && '' !== trim( $cloud_token ) ) {
+					$headers['X-Wenpai-Cloud-Token'] = trim( $cloud_token );
+				}
 			}
 
 			$req_args = array(
@@ -424,11 +447,26 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			$code = (int) wp_remote_retrieve_response_code( $response );
 			$raw  = (string) wp_remote_retrieve_body( $response );
 			$json = json_decode( $raw, true );
+
+			$hdr_limit = wp_remote_retrieve_header( $response, 'x-motu-quota-daily-limit' );
+			$hdr_rem   = wp_remote_retrieve_header( $response, 'x-motu-quota-daily-remaining' );
+			if ( '' !== (string) $hdr_limit && '' !== (string) $hdr_rem ) {
+				self::record_hd_usage( (int) $hdr_limit, (int) $hdr_rem );
+			}
+
 			if ( $code < 200 || $code >= 300 ) {
-				$msg = is_array( $json ) && ! empty( $json['error'] )
+				$msg  = is_array( $json ) && ! empty( $json['error'] )
 					? sanitize_text_field( (string) $json['error'] )
 					: __( '暂时无法连接在线图库服务，请稍后重试。', 'wpphoto' );
-				return new WP_Error( 'wpphoto_upstream_error', $msg, array( 'status' => $code > 0 ? $code : 502 ) );
+				$data = array( 'status' => $code > 0 ? $code : 502 );
+				if ( is_array( $json ) && ! empty( $json['quotaExceeded'] ) ) {
+					$data['quotaExceeded']    = true;
+					$data['fallbackThumbUrl'] = isset( $json['fallbackThumbUrl'] ) ? (string) $json['fallbackThumbUrl'] : '';
+					$data['webUrl']           = isset( $json['webUrl'] ) ? (string) $json['webUrl'] : '';
+					$data['dailyCap']         = isset( $json['dailyCap'] ) ? (int) $json['dailyCap'] : 0;
+					$data['dailyRemaining']   = isset( $json['dailyRemaining'] ) ? (int) $json['dailyRemaining'] : 0;
+				}
+				return new WP_Error( 'wpphoto_upstream_error', $msg, $data );
 			}
 			if ( ! is_array( $json ) ) {
 				return new WP_Error(

@@ -388,13 +388,17 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 				}
 			}
 
+			$wpsss_state = WPPhoto_WPCY_Bridge::attachment_wpsss_state( (int) $attachment_id );
+			$wpsss_info  = WPPhoto_WPCY_Bridge::wpsss_status();
 			return new WP_REST_Response(
 				array(
-					'ok'            => true,
-					'attachment_id' => (int) $attachment_id,
-					'url'           => esc_url_raw( (string) $upload['url'] ),
-					'edit_url'      => function_exists( 'get_edit_post_link' ) ? esc_url_raw( (string) get_edit_post_link( (int) $attachment_id, 'raw' ) ) : '',
-					'filename'      => $filename,
+					'ok'              => true,
+					'attachment_id'   => (int) $attachment_id,
+					'url'             => esc_url_raw( (string) $upload['url'] ),
+					'edit_url'        => function_exists( 'get_edit_post_link' ) ? esc_url_raw( (string) get_edit_post_link( (int) $attachment_id, 'raw' ) ) : '',
+					'filename'        => $filename,
+					'wpsss_offloaded' => ! empty( $wpsss_state['offloaded'] ),
+					'wpsss_driver'    => (string) $wpsss_info['driver_label'],
 				),
 				201
 			);
