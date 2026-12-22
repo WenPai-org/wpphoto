@@ -90,30 +90,38 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 		public static function render() {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only subview toggle.
 			$view        = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'discover';
+			$mind_status = class_exists( 'WPPhoto_Mind_Bridge', false ) ? WPPhoto_Mind_Bridge::status_snapshot() : array( 'installed' => false, 'ready' => false );
 			$is_imported = 'imported' === $view;
+			$is_rec      = 'recommended' === $view;
 			$offline     = WPPhoto_Motu_Client::is_offline_mode();
 			$gallery_cfg = WPPhoto_Motu_Client::get_settings();
 			$imported    = self::get_imported_items( 24 );
-			$imp_count   = count( $imported );
 
 			Wenpai_Admin_Shell::page_head( __( '图库', 'wpphoto' ) );
 
+			// P-1: Always keep the discovery entry visible in subnav (`发现精选` | `智能荐图` | `本站已入库`).
+			$subnav_items = array(
+				array(
+					'id'    => 'discover',
+					'label' => __( '发现精选', 'wpphoto' ),
+					'url'   => WPPhoto_Admin::tab_url( 'gallery' ),
+				),
+				array(
+					'id'    => 'recommended',
+					'label' => __( '智能荐图', 'wpphoto' ),
+					'url'   => WPPhoto_Admin::tab_url( 'gallery', array( 'view' => 'recommended' ) ),
+				),
+				array(
+					'id'    => 'imported',
+					'label' => __( '本站已入库', 'wpphoto' ),
+					'url'   => WPPhoto_Admin::tab_url( 'gallery', array( 'view' => 'imported' ) ),
+				),
+			);
+
 			Wenpai_Admin_UI::subnav(
 				array(
-					'current' => $is_imported ? 'imported' : 'discover',
-					'items'   => array(
-						array(
-							'id'    => 'discover',
-							'label' => __( '发现精选', 'wpphoto' ),
-							'url'   => WPPhoto_Admin::tab_url( 'gallery' ),
-						),
-						array(
-							'id'    => 'imported',
-							'label' => __( '本站已入库', 'wpphoto' ),
-							'badge' => $imp_count > 0 ? (string) $imp_count : '',
-							'url'   => WPPhoto_Admin::tab_url( 'gallery', array( 'view' => 'imported' ) ),
-						),
-					),
+					'current' => $is_imported ? 'imported' : ( $is_rec ? 'recommended' : 'discover' ),
+					'items'   => $subnav_items,
 				)
 			);
 
@@ -132,6 +140,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 				self::render_offline_card();
 			} elseif ( $is_imported ) {
 				self::render_imported_view( $imported );
+			} elseif ( $is_rec ) {
+				self::render_recommended_view( $mind_status );
 			} else {
 				self::render_discover_view( $gallery_cfg );
 			}
@@ -236,10 +246,10 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 					'name'  => 'wpphoto_gallery_use',
 					'value' => 'all',
 					'items' => array(
-						'all'     => __( '全部', 'wpphoto' ),
-						'hero'    => __( '首屏', 'wpphoto' ),
-						'article' => __( '配图', 'wpphoto' ),
-						'dark'    => __( '深色', 'wpphoto' ),
+						'all'        => __( '全部', 'wpphoto' ),
+						'web_hero'   => __( '首屏', 'wpphoto' ),
+						'web_inline' => __( '配图', 'wpphoto' ),
+						'dark'       => __( '深色', 'wpphoto' ),
 					),
 				)
 			);
@@ -280,6 +290,47 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 				)
 			);
 			echo '</div>';
+		}
+
+		private static function render_recommended_view( array $mind_status ) {
+			if ( empty( $mind_status['ready'] ) ) {
+				$spec = WPPhoto_Mind_Bridge::capability_spec( 'wpphoto-wpmind-recommend' );
+				WPPhoto_Mind_Bridge::render_capability_card( $spec, __( '文派心思', 'wpphoto' ) );
+				return;
+			}
+
+			$profile = WPPhoto_Mind_Bridge::get_site_profile( false, false );
+			$kw_text = ! empty( $profile['keywords'] ) ? implode( ' · ', (array) $profile['keywords'] ) : '';
+			$summary = ! empty( $profile['summary'] ) ? (string) $profile['summary'] : __( '按当前站点风格与内容主题推荐高清配图', 'wpphoto' );
+
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title'             => __( '智能荐图', 'wpphoto' ),
+					'tip'               => __( '根据本站内容与常用风格自动推荐高清配图，导入仍按本站当日额度计算。', 'wpphoto' ),
+					'tile'              => false,
+					'head_actions_html' => '<button type="button" class="btn btn-ghost btn-sm" id="wpphoto-rec-refresh-profile">' . esc_html__( '刷新推荐', 'wpphoto' ) . '</button>',
+				)
+			);
+			echo '<div class="wenpai-stack wenpai-stack--sm" data-wpphoto-recommended-root><div class="wenpai-row">';
+			Wenpai_Admin_UI::seg_radio(
+				array(
+					'name'  => 'wpphoto_rec_use',
+					'value' => 'all',
+					'items' => array(
+						'all'            => __( '全部版位', 'wpphoto' ),
+						'web_hero'       => __( '首屏大图', 'wpphoto' ),
+						'web_blog_cover' => __( '文章题图', 'wpphoto' ),
+						'web_inline'     => __( '正文配图', 'wpphoto' ),
+						'dark'           => __( '深色区', 'wpphoto' ),
+					),
+				)
+			);
+			echo '</div><p class="description" id="wpphoto-site-profile-meta">' . esc_html( $summary . ( '' !== $kw_text ? '（' . $kw_text . '）' : '' ) ) . '</p></div>';
+			Wenpai_Admin_UI::card_close();
+
+			echo '<div class="wpphoto-picker-grid wpphoto-picker-grid--media" id="wpphoto-gallery-grid" aria-live="polite">';
+			echo '<article class="wpphoto-picker-grid__card"><div class="wpphoto-picker-grid__body"><span class="wpphoto-picker-grid__title">' . esc_html__( '正在加载智能荐图', 'wpphoto' ) . '</span><span class="wpphoto-picker-grid__meta">' . esc_html__( '按当前站点风格挑选高清配图。', 'wpphoto' ) . '</span></div></article></div>';
+			echo '<div class="wpphoto-picker-more" id="wpphoto-gallery-more-wrap" hidden>' . Wenpai_Admin_UI::button_html( array( 'label' => __( '加载更多推荐', 'wpphoto' ), 'variant' => 'secondary', 'type' => 'button', 'attrs' => array( 'id' => 'wpphoto-gallery-more-btn' ) ) ) . '</div>';
 		}
 
 		/**

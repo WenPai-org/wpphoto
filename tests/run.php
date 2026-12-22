@@ -11,6 +11,7 @@ $suites = array(
 	__DIR__ . '/smoke.php',
 	__DIR__ . '/smoke-plugincore-abilities.php',
 	__DIR__ . '/smoke-release-v030.php',
+	__DIR__ . '/smoke-intelligence.php',
 	__DIR__ . '/unit-golden-template-v0162.php',
 );
 

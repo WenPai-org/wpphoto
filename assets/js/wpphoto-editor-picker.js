@@ -310,8 +310,8 @@
       '<input type="search" class="wpphoto-picker-search__input" id="wpphoto-picker-q" placeholder="搜索可商用高清实拍，如 极简 / 建筑 / 办公桌面 / 山脉">' +
       '<div class="wpphoto-picker-chips" id="wpphoto-picker-chips">' +
       '<button type="button" class="wpphoto-picker-chip is-active" data-use="">精选</button>' +
-      '<button type="button" class="wpphoto-picker-chip" data-use="hero">首屏</button>' +
-      '<button type="button" class="wpphoto-picker-chip" data-use="article">配图</button>' +
+      '<button type="button" class="wpphoto-picker-chip" data-use="web_hero">首屏</button>' +
+      '<button type="button" class="wpphoto-picker-chip" data-use="web_inline">配图</button>' +
       '<button type="button" class="wpphoto-picker-chip" data-use="dark">深色</button>' +
       '</div>' +
       '<button type="button" class="button button-primary" id="wpphoto-picker-go">搜索</button>' +
@@ -460,6 +460,17 @@
   }
 
   window.wpphotoOpenPicker = openModal;
+  window.wpphotoPickerInternal = {
+    cfg: cfg,
+    restFetch: restFetch,
+    escapeHtml: escapeHtml,
+    importAndInsert: importAndInsert,
+    setStatus: setStatus,
+    ensureModal: ensureModal,
+    getModal: function () { return modalEl; },
+    getContext: function () { return activeContext; },
+    switchModalMode: switchModalMode,
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);

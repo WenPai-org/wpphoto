@@ -58,6 +58,7 @@ if ( ! class_exists( 'WPPhoto_Editor_Picker', false ) ) {
 				'commercialSafe' => ! empty( $gallery['commercial_safe_only'] ),
 				'hideLinks'      => ! empty( $display['hide_links'] ),
 				'quota'          => WPPhoto_Motu_Client::get_quota_snapshot(),
+				'wpmind'         => class_exists( 'WPPhoto_Mind_Bridge', false ) ? WPPhoto_Mind_Bridge::status_snapshot() : array( 'ready' => false, 'installed' => false ),
 				'brand'          => $display['brand'],
 				'buttonLabel'    => sprintf(
 					/* translators: %s: plugin display brand name. */
@@ -141,6 +142,15 @@ if ( ! class_exists( 'WPPhoto_Editor_Picker', false ) ) {
 				true
 			);
 			wp_localize_script( 'wpphoto-editor-picker', 'wpphotoPickerConfig', self::build_config() );
+			if ( class_exists( 'WPPhoto_Mind_Bridge', false ) && wpphoto_is_wpmind_active() ) {
+				wp_enqueue_script(
+					'wpphoto-editor-ai',
+					$url . '/assets/js/wpphoto-editor-ai.js',
+					array( 'wpphoto-editor-picker' ),
+					$ver,
+					true
+				);
+			}
 			self::$enqueued = true;
 		}
 	}

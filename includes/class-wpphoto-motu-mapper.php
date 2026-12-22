@@ -94,6 +94,42 @@ if ( ! class_exists( 'WPPhoto_Motu_Mapper', false ) ) {
 		}
 
 		/**
+		 * Normalize legacy shorthand or canonical placement slot keys for MotuPhotos API.
+		 *
+		 * @since 0.4.0-alpha
+		 * @param string $raw Raw use/slot input.
+		 * @return string Canonical slot/scene key or empty string.
+		 */
+		public static function normalize_use_slot( $raw ) {
+			$clean = strtolower( trim( (string) $raw ) );
+			if ( '' === $clean || 'all' === $clean || 'dark' === $clean ) {
+				return '';
+			}
+			$aliases = array(
+				'hero'     => 'web_hero',
+				'article'  => 'web_inline',
+				'cover'    => 'web_blog_cover',
+				'banner'   => 'web_banner',
+				'card'     => 'web_card',
+				'split'    => 'web_split',
+				'dark_cta' => 'web_dark_cta',
+				'texture'  => 'web_texture',
+			);
+			if ( isset( $aliases[ $clean ] ) ) {
+				return $aliases[ $clean ];
+			}
+			$allowed = array(
+				'web', 'social', 'slides', 'wallpaper', 'print', 'video', 'ecommerce', 'app', 'email',
+				'web_hero', 'web_banner', 'web_split', 'web_blog_cover', 'web_inline', 'web_card', 'web_dark_cta', 'web_texture',
+				'wechat_cover', 'xhs_cover', 'short_video', 'video_cover', 'square_post',
+				'ppt_cover', 'ppt_fullbg', 'ppt_half',
+				'desktop_4k', 'desktop_5k', 'phone_lock', 'tablet',
+				'ecom_hero', 'ecom_scene', 'app_login_bg', 'app_splash', 'email_header',
+			);
+			return in_array( $clean, $allowed, true ) ? $clean : '';
+		}
+
+		/**
 		 * Build canonical MotuPhotos search URL from query args.
 		 *
 		 * @param array<string, mixed> $args Search filters.
@@ -104,10 +140,32 @@ if ( ! class_exists( 'WPPhoto_Motu_Mapper', false ) ) {
 			$root   = '' !== $base ? rtrim( $base, '/' ) : WPPhoto_Motu_Client::base_url();
 			$params = array();
 
-			$allowed_keys = array( 'q', 'category', 'aspect', 'tone', 'color', 'collection', 'season', 'timeOfDay', 'use', 'sort' );
+			// Handle legacy `use=dark` cleanly as `tone=dark`.
+			if ( isset( $args['use'] ) && 'dark' === strtolower( trim( (string) $args['use'] ) ) ) {
+				if ( empty( $args['tone'] ) ) {
+					$args['tone'] = 'dark';
+				}
+				unset( $args['use'] );
+			}
+			if ( isset( $args['use'] ) ) {
+				$normalized_use = self::normalize_use_slot( (string) $args['use'] );
+				if ( '' !== $normalized_use ) {
+					$args['use'] = $normalized_use;
+				} else {
+					unset( $args['use'] );
+				}
+			}
+
+			$allowed_keys = array( 'q', 'category', 'aspect', 'tone', 'color', 'collection', 'season', 'timeOfDay', 'use', 'safeZone', 'textColor', 'sort' );
 			foreach ( $allowed_keys as $key ) {
 				if ( isset( $args[ $key ] ) && '' !== trim( (string) $args[ $key ] ) ) {
 					$params[ $key ] = trim( (string) $args[ $key ] );
+				}
+			}
+			if ( isset( $args['useMin'] ) && is_numeric( $args['useMin'] ) ) {
+				$um = max( 0, min( 100, (int) $args['useMin'] ) );
+				if ( $um > 0 ) {
+					$params['useMin'] = (string) $um;
 				}
 			}
 			if ( isset( $args['commercialSafe'] ) ) {
@@ -127,7 +185,9 @@ if ( ! class_exists( 'WPPhoto_Motu_Mapper', false ) ) {
 			$params['limit'] = $limit;
 			$params['page']  = $page;
 
-			$endpoint = ! empty( $params['q'] ) ? '/api/v1/photos/semantic-search' : '/api/v1/photos';
+			// Use `/api/v1/photos/semantic-search` for semantic `q` queries without pagination or catalog-only filters (`color`, `safeZone`, `textColor`).
+			$needs_catalog = ! empty( $params['color'] ) || ! empty( $params['safeZone'] ) || ! empty( $params['textColor'] ) || $page > 1;
+			$endpoint      = ( ! empty( $params['q'] ) && ! $needs_catalog ) ? '/api/v1/photos/semantic-search' : '/api/v1/photos';
 			return $root . $endpoint . '?' . http_build_query( $params, '', '&', PHP_QUERY_RFC3986 );
 		}
 

@@ -189,6 +189,42 @@ if ( ! function_exists( 'wpphoto_is_bisheng_active' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wpphoto_is_wpmind_installed' ) ) {
+	/**
+	 * Detect whether WPMind (文派心思) plugin is active on this site (even if no model is configured yet).
+	 *
+	 * @since 0.4.0-alpha
+	 * @return bool
+	 */
+	function wpphoto_is_wpmind_installed() {
+		$installed = defined( 'WPMIND_VERSION' )
+			|| function_exists( 'wpmind_is_available' )
+			|| class_exists( '\\WPMind\\API\\PublicAPI', false );
+		if ( function_exists( 'apply_filters' ) ) {
+			$installed = (bool) apply_filters( 'wpphoto_is_wpmind_installed', $installed );
+		}
+		return $installed;
+	}
+}
+
+if ( ! function_exists( 'wpphoto_is_wpmind_active' ) ) {
+	/**
+	 * Detect whether WPMind (文派心思) is active and has at least one ready AI provider.
+	 *
+	 * Strict soft dependency: WPPhoto never declares `Requires Plugins: wpmind`.
+	 *
+	 * @since 0.4.0-alpha
+	 * @return bool
+	 */
+	function wpphoto_is_wpmind_active() {
+		$active = function_exists( 'wpmind_is_available' ) && (bool) wpmind_is_available();
+		if ( function_exists( 'apply_filters' ) ) {
+			$active = (bool) apply_filters( 'wpphoto_is_wpmind_active', $active );
+		}
+		return $active;
+	}
+}
+
 if ( ! function_exists( 'wpphoto_has_pro' ) ) {
 	/**
 	 * Reserved Pro entitlement hook (PRD §6; license-server v2 integration slot).
@@ -239,7 +275,12 @@ if ( ! function_exists( 'wpphoto_supports' ) ) {
 				break;
 
 			case 'offline_toolbox':
+			case 'site_media_audit':
 				$supported = wpphoto_is_toolbox_active();
+				break;
+
+			case 'wpmind_intelligence':
+				$supported = wpphoto_is_wpmind_active();
 				break;
 
 			case 'webp_host':

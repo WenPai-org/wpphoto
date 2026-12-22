@@ -234,9 +234,128 @@
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initPackageImporter);
-  } else {
+  function initSiteAudit() {
+    var root = document.querySelector('[data-wpphoto-site-audit]');
+    var runBtn = document.getElementById('wpphoto-audit-run');
+    var statusEl = document.getElementById('wpphoto-audit-status');
+    var resEl = document.getElementById('wpphoto-audit-results');
+    if (!root || !runBtn || !resEl) {
+      return;
+    }
+
+    function renderGroup(title, items, rowRenderer) {
+      var html = '<div class="wenpai-stack wenpai-stack--xs"><div class="wpphoto-picker-grid__title">' + core.escapeText(title) + '（' + items.length + '）</div>';
+      if (!items.length) {
+        html += '<p class="description">未发现异常项。</p></div>';
+        return html;
+      }
+      html += '<div class="wpphoto-batch-list">' + items.map(rowRenderer).join('') + '</div></div>';
+      return html;
+    }
+
+    runBtn.addEventListener('click', function () {
+      core.setButtonBusy(runBtn, true, '体检中');
+      if (statusEl) {
+        statusEl.textContent = '正在扫描最近已发布内容与本地大图，请稍候';
+      }
+      core
+        .restFetch('/audit/scan', { method: 'POST', body: JSON.stringify({}) })
+        .then(function (data) {
+          core.setButtonBusy(runBtn, false, '', '重新体检');
+          var counts = (data && data.counts) || {};
+          if (statusEl) {
+            statusEl.textContent =
+              '已扫描 ' +
+              ((data && data.scanned_posts) || 0) +
+              ' 篇内容与 ' +
+              ((data && data.scanned_media) || 0) +
+              ' 张图片：缺特色图 ' +
+              (counts.missing_featured || 0) +
+              ' 篇 · 外部热链 ' +
+              (counts.external_hotlinks || 0) +
+              ' 篇 · 本地大图 ' +
+              (counts.oversized_local || 0) +
+              ' 张。';
+          }
+
+          var blocks = [];
+          blocks.push(
+            renderGroup('缺少特色图的内容', (data && data.missing_featured) || [], function (it) {
+              var act = it.edit_url
+                ? '<a class="btn btn-ghost btn-sm" href="' + core.escapeText(it.edit_url) + '" target="_blank" rel="noopener">去配图</a>'
+                : '';
+              return (
+                '<div class="wpphoto-batch-list__row">' +
+                '<span class="wpphoto-picker-grid__title">' + core.escapeText(it.title) + '</span>' +
+                act +
+                '</div>'
+              );
+            })
+          );
+          blocks.push(
+            renderGroup('含外部热链图片的内容', (data && data.external_hotlinks) || [], function (it) {
+              var act = it.edit_url
+                ? '<a class="btn btn-ghost btn-sm" href="' + core.escapeText(it.edit_url) + '" target="_blank" rel="noopener">查看文章</a>'
+                : '';
+              return (
+                '<div class="wpphoto-batch-list__row">' +
+                '<div><span class="wpphoto-picker-grid__title">' + core.escapeText(it.title) + '</span>' +
+                '<div class="wpphoto-picker-grid__meta">' + core.escapeText((it.count || 1) + ' 处外链 · 示例域名 ' + (it.sampleHost || '-')) + '</div></div>' +
+                act +
+                '</div>'
+              );
+            })
+          );
+          blocks.push(
+            renderGroup('体积较大的本地图片', (data && data.oversized_local) || [], function (it) {
+              var act = it.edit_url
+                ? '<a class="btn btn-ghost btn-sm" href="' + core.escapeText(it.edit_url) + '" target="_blank" rel="noopener">查看媒体</a>'
+                : '';
+              var tag = it.offloaded ? '已上云' : '仅本地';
+              return (
+                '<div class="wpphoto-batch-list__row">' +
+                '<div><span class="wpphoto-picker-grid__title">' + core.escapeText(it.title || '本地图片') + '</span>' +
+                '<div class="wpphoto-picker-grid__meta">' + core.escapeText((it.size_text || '') + ' · ' + tag) + '</div></div>' +
+                act +
+                '</div>'
+              );
+            })
+          );
+
+          var wpsss = (data && data.wpsss) || {};
+          if ((counts.oversized_local || 0) > 0 && wpsss.state !== 'connected') {
+            var wpsssHref = wpsss.settings_url || wpsss.install_url || '';
+            var wpsssCta = wpsssHref
+              ? ' <a href="' + core.escapeText(wpsssHref) + '" target="_blank" rel="noopener noreferrer">' +
+                (wpsss.state === 'unconfigured' ? '打开文派智储设置' : '了解文派智储 ↗') +
+                '</a>'
+              : '';
+            blocks.push(
+              '<p class="description">发现较多本地大图，建议搭配「文派智储（WPSSS）」自动同步至对象存储以减轻服务器带宽压力。' + wpsssCta + '</p>'
+            );
+          }
+
+          resEl.innerHTML = '<div class="wenpai-stack">' + blocks.join('') + '</div>';
+          resEl.hidden = false;
+        })
+        .catch(function (err) {
+          core.setButtonBusy(runBtn, false, '', '开始体检');
+          if (statusEl) {
+            statusEl.textContent = (err && err.message) || '暂时无法完成体检，请稍后重试。';
+          }
+          core.notify((err && err.message) || '体检失败。', 'bad');
+        });
+    });
+  }
+
+  function bootToolbox() {
     initPackageImporter();
+    initSiteAudit();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootToolbox);
+  } else {
+    bootToolbox();
   }
 })();
