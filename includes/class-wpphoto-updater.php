@@ -2,13 +2,9 @@
 /**
  * WPPhoto Self-Hosted Plugin Updater (`updates.wenpai.net` Cloud Bridge).
  *
- * Uses WordPress 5.8+ `Update URI: https://updates.wenpai.net` filter mechanism
- * (`update_plugins_updates.wenpai.net`) and `plugins_api` modal metadata when
- * running standalone without `wp-china-yes`.
- *
- * Automatically yields when `wp-china-yes` or `wpbridge` takes over updates via
- * `wenpai_updater_override` / `wpphoto_updater_override` or when another handler
- * already populated the update payload, and skips outbound requests in offline mode.
+ * Thin adapter delegating runtime update checks, plugin modal metadata, and
+ * package integrity verification to `\WenPai\PluginCore\Updater\UpdaterClient`
+ * while preserving the `WPPhoto_Updater` class signature and offline test hooks.
  *
  * @package WPPhoto
  * @since   0.3.0-alpha
@@ -21,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WPPHOTO_TESTING' ) ) {
 if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 
 	/**
-	 * Lightweight standalone updater for `updates.wenpai.net/api/v1` with WPCY yield.
+	 * Thin adapter wrapping `WenPai\PluginCore\Updater\UpdaterClient`.
 	 */
 	class WPPhoto_Updater {
 
@@ -42,11 +38,14 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 		/** @var callable|null */
 		private $http_client;
 
+		/** @var \WenPai\PluginCore\Updater\UpdaterClient|null */
+		private $client = null;
+
 		/** @var bool */
 		private $hooks_registered = false;
 
 		/**
-		 * Boot singleton updater on `plugins_loaded@20` (after WPCY hooks `wenpai_updater_override`).
+		 * Boot singleton updater on `plugins_loaded@20` (after PluginCore and WPCY hooks).
 		 *
 		 * @return self
 		 */
@@ -57,7 +56,7 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 		}
 
 		/**
-		 * Constructor. Registers Update URI hooks unless overridden by WPCY / WPBridge.
+		 * Constructor. Delegates to UpdaterClient unless yielded via override filters.
 		 *
 		 * @param string        $plugin_file Plugin basename (e.g. `wpphoto/wpphoto.php`).
 		 * @param string        $version     Current installed plugin version.
@@ -70,18 +69,21 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 			$this->version     = (string) $version;
 			$this->http_client = is_callable( $http_client ) ? $http_client : null;
 
-			$is_overridden = false;
-			if ( function_exists( 'apply_filters' ) ) {
-				$is_overridden = (bool) apply_filters( 'wpphoto_updater_override', false, $this->slug );
-				if ( ! $is_overridden ) {
-					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai updater takeover hook.
-					$is_overridden = (bool) apply_filters( 'wenpai_updater_override', false, $this->slug );
-				}
-			}
+			$this->ensure_core_loaded();
+			$this->client = $this->build_core_client();
 
-			if ( ! $is_overridden ) {
+			if ( ! $this->is_overridden() ) {
 				$this->register_hooks();
 			}
+		}
+
+		/**
+		 * Return the underlying PluginCore UpdaterClient when booted.
+		 *
+		 * @return \WenPai\PluginCore\Updater\UpdaterClient|null
+		 */
+		public function get_client() {
+			return $this->client;
 		}
 
 		/**
@@ -94,16 +96,26 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 		}
 
 		/**
-		 * Attach WordPress Update URI and plugin modal filters.
+		 * Attach WordPress Update URI, plugins_api, and integrity verification hooks.
 		 *
 		 * @return void
 		 */
 		public function register_hooks() {
-			if ( ! function_exists( 'add_filter' ) ) {
+			if ( $this->hooks_registered || ! function_exists( 'add_filter' ) ) {
 				return;
 			}
 			add_filter( 'update_plugins_updates.wenpai.net', array( $this, 'check_update' ), 10, 4 );
 			add_filter( 'plugins_api', array( $this, 'plugin_info' ), 20, 3 );
+
+			if ( null !== $this->client ) {
+				$guard = $this->client->get_integrity_guard();
+				add_filter( 'upgrader_pre_download', array( $guard, 'enforce_pre_download' ), 1, 4 );
+				add_filter( 'upgrader_pre_download', array( $guard, 'verify_final_download' ), PHP_INT_MAX, 4 );
+				if ( function_exists( 'add_action' ) ) {
+					add_action( 'upgrader_process_complete', array( $this->client, 'on_upgrader_complete' ), 10, 2 );
+				}
+			}
+
 			$this->hooks_registered = true;
 		}
 
@@ -117,22 +129,27 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 		 * @return object|array|false
 		 */
 		public function check_update( $update, $plugin_data, $plugin_file, $locales = array() ) {
-			unset( $plugin_data, $locales );
-
-			if ( (string) $plugin_file !== $this->plugin_file ) {
+			if ( (string) $plugin_file !== $this->plugin_file || is_array( $update ) || is_object( $update ) ) {
 				return $update;
 			}
-
-			// Yield without duplicate HTTP request if WPCY or WPBridge already populated an update payload.
-			if ( is_array( $update ) || is_object( $update ) ) {
-				return $update;
-			}
-
 			if ( class_exists( 'WPPhoto_Motu_Client', false ) && WPPhoto_Motu_Client::is_offline_mode() ) {
 				return $update;
 			}
 
-			$response = $this->api_request(
+			if ( null !== $this->client && null === $this->http_client ) {
+				$data = is_array( $plugin_data ) ? $plugin_data : array();
+				if ( ! isset( $data['Version'] ) ) {
+					$data['Version'] = $this->version;
+				}
+				return $this->client->check_update(
+					$update,
+					$data,
+					(string) $plugin_file,
+					is_array( $locales ) ? $locales : array()
+				);
+			}
+
+			$response = $this->legacy_api_request(
 				'update-check',
 				array(
 					'plugins' => array(
@@ -143,13 +160,13 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 				)
 			);
 
-			if ( ! is_array( $response ) || empty( $response['plugins'][ $this->plugin_file ] ) || ! is_array( $response['plugins'][ $this->plugin_file ] ) ) {
+			if ( ! is_array( $response ) || empty( $response['plugins'][ $this->plugin_file ] ) ) {
 				return $update;
 			}
 
-			$data           = $response['plugins'][ $this->plugin_file ];
-			$remote_version = isset( $data['version'] ) ? trim( (string) $data['version'] ) : '';
-			if ( '' === $remote_version || ! version_compare( $remote_version, $this->version, '>' ) ) {
+			$data        = $response['plugins'][ $this->plugin_file ];
+			$new_version = isset( $data['version'] ) ? trim( (string) $data['version'] ) : '';
+			if ( '' === $new_version || ! version_compare( $new_version, $this->version, '>' ) ) {
 				return $update;
 			}
 
@@ -164,56 +181,67 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 			);
 
 			return (object) array(
-				'id'           => ! empty( $data['id'] ) ? (string) $data['id'] : $this->slug,
-				'slug'         => ! empty( $data['slug'] ) ? (string) $data['slug'] : $this->slug,
+				'id'           => isset( $data['id'] ) ? (string) $data['id'] : self::DEFAULT_SLUG,
+				'slug'         => isset( $data['slug'] ) ? (string) $data['slug'] : $this->slug,
 				'plugin'       => $this->plugin_file,
-				'version'      => $remote_version,
-				'new_version'  => $remote_version,
+				'version'      => $new_version,
+				'new_version'  => $new_version,
 				'url'          => $media['url'],
 				'package'      => $package,
 				'icons'        => $media['icons'],
 				'banners'      => isset( $data['banners'] ) && is_array( $data['banners'] ) ? $data['banners'] : array(),
 				'requires'     => isset( $data['requires'] ) ? (string) $data['requires'] : '6.0',
-				'tested'       => isset( $data['tested'] ) ? (string) $data['tested'] : '7.2',
+				'tested'       => isset( $data['tested'] ) ? (string) $data['tested'] : '6.9',
 				'requires_php' => isset( $data['requires_php'] ) ? (string) $data['requires_php'] : '7.4',
 			);
 		}
 
 		/**
-		 * Strip unsupported SVG update icon entry and enforce canonical product URL.
+		 * Normalize icon entries (strip broken SVG keys) and enforce canonical product URL.
 		 *
 		 * @param array<string, string> $icons Icon map.
-		 * @param string                $url   Candidate homepage URL.
+		 * @param string                $url   Candidate product URL.
 		 * @return array{icons: array<string, string>, url: string}
 		 */
 		public static function normalize_update_assets( array $icons, $url = '' ) {
+			if ( class_exists( '\WenPai\PluginCore\Updater\UpdaterClient' ) ) {
+				return \WenPai\PluginCore\Updater\UpdaterClient::normalize_update_assets( $icons, (string) $url, self::PLUGIN_HOME_URL );
+			}
 			unset( $icons['svg'] );
-			$clean_url = trim( (string) $url );
-			if ( '' === $clean_url || false === strpos( $clean_url, 'wpcy.com' ) ) {
-				$clean_url = self::PLUGIN_HOME_URL;
+			$url = trim( (string) $url );
+			if ( '' === $url || 0 !== strpos( $url, 'https://' ) ) {
+				$url = self::PLUGIN_HOME_URL;
 			}
 			return array(
 				'icons' => $icons,
-				'url'   => $clean_url,
+				'url'   => $url,
 			);
 		}
 
 		/**
-		 * Handle WordPress `plugins_api` details modal for `wpphoto`.
+		 * Handle WordPress `plugins_api` details modal request for `wpphoto`.
 		 *
-		 * @param false|object|array $result Existing result.
-		 * @param string             $action API action.
-		 * @param object             $args   Request arguments.
+		 * @param false|object|array $result Current filter result.
+		 * @param string             $action API action name.
+		 * @param object             $args   Query arguments.
 		 * @return false|object|array
 		 */
 		public function plugin_info( $result, $action, $args ) {
-			if ( 'plugin_information' !== (string) $action || ! is_object( $args ) || ! isset( $args->slug ) || (string) $args->slug !== $this->slug ) {
+			if ( 'plugin_information' !== (string) $action || ! is_object( $args ) || empty( $args->slug ) || (string) $args->slug !== $this->slug ) {
+				return $result;
+			}
+			if ( is_object( $result ) || is_array( $result ) ) {
 				return $result;
 			}
 
-			$response = ( class_exists( 'WPPhoto_Motu_Client', false ) && WPPhoto_Motu_Client::is_offline_mode() )
-				? null
-				: $this->api_request( 'plugins/' . $this->slug . '/info' );
+			if ( null !== $this->client && null === $this->http_client ) {
+				return $this->client->plugin_info( $result, (string) $action, $args );
+			}
+
+			$response = null;
+			if ( ! class_exists( 'WPPhoto_Motu_Client', false ) || ! WPPhoto_Motu_Client::is_offline_mode() ) {
+				$response = $this->legacy_api_request( 'plugins/' . $this->slug . '/info' );
+			}
 
 			$info = new stdClass();
 			if ( is_array( $response ) && ! empty( $response['name'] ) ) {
@@ -221,22 +249,23 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 					isset( $response['icons'] ) && is_array( $response['icons'] ) ? $response['icons'] : array(),
 					isset( $response['homepage'] ) ? (string) $response['homepage'] : ''
 				);
-				$dl                  = isset( $response['download_link'] ) ? trim( (string) $response['download_link'] ) : '';
 				$info->name          = (string) $response['name'];
 				$info->slug          = $this->slug;
-				$info->version       = ! empty( $response['version'] ) ? (string) $response['version'] : $this->version;
-				$info->author        = ! empty( $response['author'] ) ? (string) $response['author'] : '文派开源';
+				$info->version       = isset( $response['version'] ) ? (string) $response['version'] : $this->version;
+				$info->author        = isset( $response['author'] ) ? (string) $response['author'] : '文派开源';
 				$info->homepage      = $media['url'];
-				$info->download_link = 0 === strpos( $dl, 'https://' ) ? $dl : '';
-				$info->requires      = ! empty( $response['requires'] ) ? (string) $response['requires'] : '6.0';
-				$info->tested        = ! empty( $response['tested'] ) ? (string) $response['tested'] : '7.2';
-				$info->requires_php  = ! empty( $response['requires_php'] ) ? (string) $response['requires_php'] : '7.4';
+				$info->requires      = isset( $response['requires'] ) ? (string) $response['requires'] : '6.0';
+				$info->tested        = isset( $response['tested'] ) ? (string) $response['tested'] : '6.9';
+				$info->requires_php  = isset( $response['requires_php'] ) ? (string) $response['requires_php'] : '7.4';
+				$info->download_link = isset( $response['download_link'] ) ? (string) $response['download_link'] : '';
 				$info->icons         = $media['icons'];
-				$info->banners       = isset( $response['banners'] ) && is_array( $response['banners'] ) ? $response['banners'] : array();
-				$info->sections      = isset( $response['sections'] ) && is_array( $response['sections'] )
-					? array_map( array( $this, 'sanitize_section' ), $response['sections'] )
-					: array();
-				$info->external      = true;
+				$info->sections      = array();
+				if ( isset( $response['sections'] ) && is_array( $response['sections'] ) ) {
+					foreach ( $response['sections'] as $key => $value ) {
+						$info->sections[ (string) $key ] = $this->sanitize_section( $value );
+					}
+				}
+				$info->external = true;
 				return $info;
 			}
 
@@ -246,7 +275,7 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 			$info->author       = '文派开源';
 			$info->homepage     = self::PLUGIN_HOME_URL;
 			$info->requires     = '6.0';
-			$info->tested       = '7.2';
+			$info->tested       = '6.9';
 			$info->requires_php = '7.4';
 			$info->sections     = array(
 				'description' => '文派图库（WPPhoto）：提供可商用高清配图检索入库、编辑器矢量图标、站点图标包导入、上传前压缩与防盗水印、SVG 安全过滤。',
@@ -256,49 +285,75 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 		}
 
 		/**
-		 * Call `updates.wenpai.net/api/v1` with silent failure degradation.
+		 * Defensively include vendored PluginCore loader if not yet loaded.
 		 *
-		 * @param string                    $endpoint Relative endpoint path.
-		 * @param array<string, mixed>|null $body     Optional POST JSON body.
-		 * @return array<string, mixed>|null
+		 * @return void
 		 */
-		private function api_request( $endpoint, $body = null ) {
-			$url = self::API_URL . '/' . ltrim( (string) $endpoint, '/' );
-			if ( null !== $this->http_client ) {
-				$res = call_user_func( $this->http_client, $url, $body );
-				return is_array( $res ) ? $res : null;
+		private function ensure_core_loaded() {
+			if ( class_exists( '\WenPai\PluginCore\Updater\UpdaterClient' ) ) {
+				return;
 			}
-			if ( ! function_exists( 'wp_remote_get' ) || ! function_exists( 'wp_remote_post' ) ) {
-				return null;
+			$core_loader = dirname( __DIR__ ) . '/lib/wenpai-admin-ui/core/load.php';
+			if ( is_readable( $core_loader ) ) {
+				require_once $core_loader;
 			}
-
-			$args = array(
-				'timeout' => 8,
-				'headers' => array(
-					'Accept'     => 'application/json',
-					'User-Agent' => 'WPPhoto/' . $this->version,
-				),
-			);
-			if ( null !== $body ) {
-				$args['headers']['Content-Type'] = 'application/json';
-				$args['body']                    = function_exists( 'wp_json_encode' ) ? wp_json_encode( $body ) : json_encode( $body ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
-				$response                        = wp_remote_post( $url, $args );
-			} else {
-				$response = wp_remote_get( $url, $args );
-			}
-
-			if ( function_exists( 'is_wp_error' ) && is_wp_error( $response ) ) {
-				return null;
-			}
-			if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-				return null;
-			}
-			$decoded = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-			return is_array( $decoded ) ? $decoded : null;
 		}
 
 		/**
-		 * Sanitize remote HTML section safely.
+		 * Instantiate PluginCore UpdaterClient when available.
+		 *
+		 * @return \WenPai\PluginCore\Updater\UpdaterClient|null
+		 */
+		private function build_core_client() {
+			if ( ! class_exists( '\WenPai\PluginCore\Updater\UpdaterClient' ) ) {
+				return null;
+			}
+			$options = array(
+				'slug'            => $this->slug,
+				'home_url'        => self::PLUGIN_HOME_URL,
+				'api_url'         => self::API_URL,
+				'override_filter' => 'wpphoto_updater_override',
+			);
+			if ( defined( 'WPPHOTO_DIR' ) ) {
+				$options['plugins_root'] = dirname( rtrim( (string) WPPHOTO_DIR, '/\\' ) );
+			}
+			return new \WenPai\PluginCore\Updater\UpdaterClient( $this->plugin_file, $this->version, $options );
+		}
+
+		/**
+		 * Check per-plugin and global updater override filters.
+		 *
+		 * @return bool
+		 */
+		private function is_overridden() {
+			if ( ! function_exists( 'apply_filters' ) ) {
+				return false;
+			}
+			if ( (bool) apply_filters( 'wpphoto_updater_override', false, $this->slug, $this->plugin_file ) ) {
+				return true;
+			}
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai updater takeover hook.
+			return (bool) apply_filters( 'wenpai_updater_override', false, $this->slug, $this->plugin_file );
+		}
+
+		/**
+		 * Legacy test-stub transport path used only when a test injects $http_client.
+		 *
+		 * @param string                    $endpoint Endpoint path.
+		 * @param array<string, mixed>|null $body     Optional POST JSON payload.
+		 * @return array<string, mixed>|null
+		 */
+		private function legacy_api_request( $endpoint, $body = null ) {
+			if ( null === $this->http_client ) {
+				return null;
+			}
+			$url = self::API_URL . '/' . ltrim( (string) $endpoint, '/' );
+			$res = call_user_func( $this->http_client, $url, $body );
+			return is_array( $res ) ? $res : null;
+		}
+
+		/**
+		 * Sanitize remote modal HTML section text.
 		 *
 		 * @param mixed $text Raw section text.
 		 * @return string

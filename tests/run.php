@@ -1,0 +1,32 @@
+<?php
+/**
+ * Unified offline PHP CLI test runner for WPPhoto.
+ *
+ * @package WPPhoto
+ */
+
+declare( strict_types=1 );
+
+$suites = array(
+	__DIR__ . '/smoke.php',
+	__DIR__ . '/smoke-plugincore-abilities.php',
+);
+
+$php_bin = defined( 'PHP_BINARY' ) && '' !== PHP_BINARY ? PHP_BINARY : 'php';
+$failed  = 0;
+
+foreach ( $suites as $suite ) {
+	$cmd    = escapeshellarg( $php_bin ) . ' ' . escapeshellarg( $suite ) . ' 2>&1';
+	$output = array();
+	$code   = 0;
+	exec( $cmd, $output, $code );
+	foreach ( $output as $line ) {
+		echo $line . PHP_EOL;
+	}
+	if ( 0 !== $code ) {
+		++$failed;
+		fwrite( STDERR, sprintf( "[FAIL] Suite %s exited with %d\n", basename( $suite ), $code ) );
+	}
+}
+
+exit( $failed > 0 ? 1 : 0 );
