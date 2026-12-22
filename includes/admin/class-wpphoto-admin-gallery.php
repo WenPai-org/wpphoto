@@ -185,8 +185,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			// Only show a prominent warning banner when daily HD quota is actually exhausted.
 			if ( $is_exhausted ) {
 				$warn_text = sprintf(
-					/* translators: %d: daily cap. */
-					esc_html__( '今日免费高清额度已用完（%d/%d），继续导入将自动保存 480px 轻量预览图，访问官网原图不限。', 'wpphoto' ),
+					/* translators: 1: used HD imports today, 2: daily HD import cap. */
+					esc_html__( '今日免费高清额度已用完（%1$d/%2$d），继续导入将自动保存 480px 轻量预览图，访问官网原图不限。', 'wpphoto' ),
 					(int) $quota['daily_cap'],
 					(int) $quota['daily_cap']
 				);

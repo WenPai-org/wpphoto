@@ -1,0 +1,2112 @@
+# Copyright (C) 2026 文派开源
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: 文派图库 0.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/gapp-20261222-134654-588771\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-22T05:56:51+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: wpphoto\n"
+
+#. Plugin Name of the plugin
+#: wpphoto.php
+#: includes/class-wpphoto-abilities.php:106
+#: includes/class-wpphoto-wpcy-bridge.php:111
+#: includes/class-wpphoto-wpcy-bridge.php:226
+msgid "文派图库"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: wpphoto.php
+msgid "https://wpcy.com/photo"
+msgstr ""
+
+#. Description of the plugin
+#: wpphoto.php
+msgid "文派图库（WPPhoto）：提供可商用高清配图检索入库、编辑器矢量图标、站点图标包导入、上传前压缩与防盗水印、SVG 安全过滤。"
+msgstr ""
+
+#. Author of the plugin
+#: wpphoto.php
+msgid "文派开源"
+msgstr ""
+
+#. Author URI of the plugin
+#: wpphoto.php
+msgid "https://wpcy.com"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:49
+msgid "极高对比"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:49
+msgid "对比达标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:49
+msgid "对比偏低"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:64
+#: includes/admin/class-wpphoto-admin-icons.php:62
+#: includes/admin/class-wpphoto-admin-overview.php:84
+#: includes/admin/class-wpphoto-admin-overview.php:409
+#: includes/admin/class-wpphoto-admin-toolbox.php:168
+#: includes/class-wpphoto-package-applier.php:48
+#: includes/class-wpphoto-rest-site-icon.php:140
+msgid "站点图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:92
+msgid "推荐使用墨图在线站点图标工具设计完整多尺寸图标并下载 ZIP 包，再拖入下方一键识别并应用到当前网站。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:93
+msgid "前往墨图在线设计图标 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:111
+msgid "在线设计 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:122
+msgid "导入站点图标包"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:123
+msgid "自动识别墨图导出的完整站点图标 ZIP 包（含 512px PNG、矢量 SVG 与主题色），也支持直接选择单张 PNG、SVG 或 WebP 图片。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:131
+msgid "拖入墨图图标 ZIP 包，或选择单张 PNG / SVG 图片"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:132
+msgid "支持 motu_favicon_kit.zip 及单张 PNG / SVG / WebP，自动提取多尺寸图标与主题色。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:142
+msgid "显示与输出调整"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:149
+msgid "移动端主题色"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:150
+msgid "选择移动端主题色"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:151
+msgid "主题色十六进制色值"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:153
+msgid "启用矢量图标输出"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:154
+#: includes/admin/class-wpphoto-admin-toolbox.php:248
+msgid "已开启"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:154
+#: includes/admin/class-wpphoto-admin-toolbox.php:248
+msgid "未开启"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:157
+msgid "初认图标同步检测"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:158
+msgid "本站网址"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:159
+msgid "检测同步状态"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:160
+msgid "仅在点击检测按钮时查询一次初认图标镜像缓存，平时不发请求。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:172
+#: includes/admin/class-wpphoto-admin-overview.php:84
+#: includes/admin/class-wpphoto-admin-overview.php:412
+msgid "已设置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:172
+#: includes/admin/class-wpphoto-admin-overview.php:84
+#: includes/admin/class-wpphoto-admin-overview.php:412
+msgid "未设置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:177
+msgid "实时预览"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:181
+msgid "当前站点图标预览"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:187
+msgid "站点图标 512px 预览"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:189
+msgid "当前网站"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:189
+msgid "浏览器标签预览"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:190
+msgid "16×16 浏览器标签"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:190
+msgid "180×180 手机桌面"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:190
+msgid "512×512 站点图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:198
+msgid "当前来源"
+msgstr ""
+
+#. translators: %d: attachment ID.
+#: includes/admin/class-wpphoto-admin-favicon.php:200
+#, php-format
+msgid "已绑定站点图标附件 #%d"
+msgstr ""
+
+#. translators: %d: attachment ID.
+#: includes/admin/class-wpphoto-admin-favicon.php:201
+msgid "等待拖入图标包或图片"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:204
+msgid "矢量图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:205
+msgid "已包含高清矢量图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:205
+msgid "待导入或未开启"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:208
+msgid "主题配色"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-favicon.php:219
+#: includes/class-wpphoto-admin-shortcuts.php:140
+msgid "设为站点图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:99
+#: includes/admin/class-wpphoto-admin.php:80
+#: includes/admin/class-wpphoto-admin.php:96
+#: includes/admin/class-wpphoto-admin.php:427
+msgid "图库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:107
+msgid "发现精选"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:112
+msgid "本站已入库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:126
+msgid "当前主机环境暂不支持生成 WebP 缩略图，上传前自动转 WebP 已自动停用，图库导入与图片压缩照常可用。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:152
+msgid "在线图库已暂停"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:154
+#: includes/class-wpphoto-wpcy-bridge.php:198
+msgid "离线模式"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:160
+msgid "当前站点处于离线模式，已暂停在线图库检索"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:161
+msgid "已入库图片、本地图片批处理与站点图标制作均可正常使用。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:163
+msgid "制作站点图标"
+msgstr ""
+
+#. translators: 1: used HD imports today, 2: daily HD import cap.
+#: includes/admin/class-wpphoto-admin-gallery.php:189
+#, php-format
+msgid "今日免费高清额度已用完（%1$d/%2$d），继续导入将自动保存 480px 轻量预览图，访问官网原图不限。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:194
+msgid "获取免费密钥 ↗"
+msgstr ""
+
+#. translators: 1: remaining, 2: cap.
+#: includes/admin/class-wpphoto-admin-gallery.php:208
+#, php-format
+msgid "今日剩余 %1$d / %2$d 张"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:215
+msgid "墨图图库 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:218
+msgid "含非商用"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:224
+msgid "搜索高清配图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:233
+msgid "搜索图片主题关键词"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:233
+msgid "输入关键词，如 山川 / 建筑 / 办公桌面 / 留白"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:239
+#: includes/admin/class-wpphoto-admin-icons.php:156
+msgid "全部"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:240
+msgid "首屏"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:241
+msgid "配图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:242
+msgid "深色"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:248
+#: includes/admin/class-wpphoto-admin-icons.php:168
+msgid "搜索"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:255
+msgid "按精选品质排序，导入后自动保存为本站媒体库文件。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:263
+msgid "暂时无法连接在线图库服务，请检查网络或稍后重试。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:264
+msgid "重新连接"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:270
+msgid "正在加载精选图片"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:270
+msgid "按当前筛选条件读取可商用高清配图。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:276
+msgid "加载更多图片"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:296
+msgid "导入的高清配图默认保存在本站服务器磁盘；搭配免费开源的「文派智储（WPSSS）」可自动将媒体库同步到阿里云 OSS、腾讯云 COS 或 S3 对象存储，网页仍由自己服务器输出。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:297
+msgid "了解文派智储 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:306
+msgid "检测到文派智储已启用但尚未配置存储桶，完成配置后新导入的图库素材将自动同步上云。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:307
+msgid "前往配置存储桶"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:320
+msgid "本站已入库图片"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:327
+msgid "本站媒体库还没有从图库导入过图片"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:328
+msgid "在「发现精选」挑选配图并导入后，图片会保存在本站媒体库并在此列出。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:330
+msgid "浏览精选配图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:342
+#: includes/admin/class-wpphoto-admin-overview.php:330
+msgid "本地图片"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:343
+#: includes/admin/class-wpphoto-admin-overview.php:333
+msgid "已入库图片"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:346
+msgid "已入库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:349
+msgid "已上云"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:349
+msgid "仅本地"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:370
+msgid "同步上云"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:380
+#: includes/admin/class-wpphoto-admin-gallery.php:411
+#: includes/admin/class-wpphoto-admin-overview.php:339
+msgid "查看媒体"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:408
+msgid "查看原图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:410
+msgid "导入媒体库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-gallery.php:412
+msgid "关闭"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:42
+#: includes/admin/class-wpphoto-admin.php:428
+msgid "图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:47
+msgid "图标功能切换"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:51
+msgid "发现图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:56
+msgid "本站已启用"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:102
+msgid "当前 WordPress 版本未内置图标区块，加入的图标可通过 [wpphoto_icon] 短代码调用；升级至 7.1 及以上后自动直连编辑器图标库。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:108
+msgid "在线图标检索已暂停"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:112
+msgid "当前站点处于离线模式，已暂停在线图标检索"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:113
+msgid "可在「本站已启用」页直接拖入本地 SVG 或 ZIP 图标包加入编辑器图标库。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:115
+msgid "前往导入本地图标"
+msgstr ""
+
+#. translators: 1: remaining count, 2: daily cap.
+#: includes/admin/class-wpphoto-admin-icons.php:128
+#, php-format
+msgid "今日剩余 %1$d / %2$d 枚"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:136
+msgid "墨图爱可 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:142
+msgid "搜索开源图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:150
+msgid "搜索中英文图标，如 首页 / 相机 / cloud / arrow"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:150
+msgid "搜索在线矢量图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:157
+msgid "线框"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:158
+msgid "面性"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:159
+msgid "双色"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:163
+msgid "筛选开源图标集"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:164
+msgid "全部图标集"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:175
+msgid "直连墨图爱可开源矢量库，支持按关键词、风格与图标集检索；网页下载 SVG 拖入「本站已启用」不占站内额度。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:180
+msgid "正在加载开源矢量图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:200
+msgid "导入本地 SVG 或墨图图标包"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:201
+msgid "拖入从墨图爱可或 SVG 工具导出的 ZIP 压缩包，或多个本地 SVG 文件，系统将自动净化并注册到编辑器「墨图图标」分类中。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:208
+msgid "拖拽 SVG 文件或墨图图标 ZIP 包到此处，或点击选择"
+msgstr ""
+
+#. translators: %d: max files per upload.
+#: includes/admin/class-wpphoto-admin-icons.php:212
+#, php-format
+msgid "从网页下载导入不占站内 API 额度，自动安全净化并加入编辑器图标库（单包最多 %d 个文件）。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:224
+msgid "本站已启用图标"
+msgstr ""
+
+#. translators: %d: current enabled icon count.
+#: includes/admin/class-wpphoto-admin-icons.php:230
+#, php-format
+msgid "%d 枚"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:244
+msgid "尚未加入任何图标，可在「发现图标」点选启用或拖入本地 SVG 图标包"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:246
+msgid "去发现图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-icons.php:261
+msgid "移除"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:49
+msgid "运行详情"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:50
+msgid "收起详情"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:54
+#: includes/admin/class-wpphoto-admin.php:426
+#: includes/class-wpphoto-admin-shortcuts.php:177
+msgid "概览"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:60
+#: includes/admin/class-wpphoto-admin-overview.php:66
+#: includes/admin/class-wpphoto-admin-schema.php:57
+#: includes/admin/class-wpphoto-admin-toolbox.php:220
+#: includes/admin/class-wpphoto-admin-toolbox.php:226
+#: includes/class-wpphoto-wpcy-bridge.php:182
+msgid "1280px 标清"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:61
+#: includes/admin/class-wpphoto-admin-schema.php:58
+#: includes/admin/class-wpphoto-admin-toolbox.php:221
+#: includes/class-wpphoto-wpcy-bridge.php:181
+#: includes/class-wpphoto-wpcy-bridge.php:187
+msgid "1920px 高清"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:62
+#: includes/admin/class-wpphoto-admin-schema.php:59
+#: includes/admin/class-wpphoto-admin-toolbox.php:222
+msgid "4K 原图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:72
+msgid "当前主机环境暂不支持生成 WebP 缩略图，展开查看详情。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:73
+msgid "查看详情"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:81
+msgid "已入库配图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:81
+#: includes/admin/class-wpphoto-admin-overview.php:83
+msgid "张"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:82
+msgid "编辑器图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:82
+msgid "枚"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:83
+msgid "今日图库余量"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:88
+#: includes/admin/class-wpphoto-admin-schema.php:54
+msgid "默认导入尺寸"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:89
+msgid "主机 WebP 支持"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:89
+#: includes/admin/class-wpphoto-admin-toolbox.php:246
+#: includes/admin/class-wpphoto-admin-toolbox.php:337
+msgid "支持"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:89
+msgid "暂不支持"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:90
+msgid "网页下载导入"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:90
+msgid "不占站内额度"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:91
+msgid "单包上限"
+msgstr ""
+
+#. translators: %d: max files per zip.
+#: includes/admin/class-wpphoto-admin-overview.php:91
+#, php-format
+msgid "%d 个文件"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:141
+msgid "逛图库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:145
+msgid "今日推荐图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:166
+msgid "正在按需加载今日精选推荐图，不影响站点访问速度。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:173
+msgid "一键导入"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:175
+msgid "查看原图 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:181
+msgid "按需缓存，不阻塞站点"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:208
+msgid "更换密钥"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:208
+msgid "填写密钥"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:212
+msgid "服务额度"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:225
+msgid "图库高清直导"
+msgstr ""
+
+#. translators: 1: remaining, 2: cap.
+#: includes/admin/class-wpphoto-admin-overview.php:226
+#, php-format
+msgid "剩余 %1$d / %2$d 张"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:228
+msgid "已支持 4K 原图与更高每日额度"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:228
+msgid "填免费密钥提额并开启 4K 原图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:229
+msgid "去选图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:233
+msgid "开源图标直装"
+msgstr ""
+
+#. translators: 1: remaining, 2: cap.
+#: includes/admin/class-wpphoto-admin-overview.php:234
+#, php-format
+msgid "剩余 %1$d / %2$d 枚"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:236
+msgid "本地与网页下载拖入不占额度"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:237
+msgid "去选图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:241
+msgid "接口密钥"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:242
+msgid "已配置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:242
+#: includes/admin/class-wpphoto-admin-overview.php:388
+msgid "未配置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:244
+msgid "免费密钥可提额并开启 4K 原图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:245
+msgid "获取密钥"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:255
+msgid "文派智储（已启用）"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:255
+msgid "新入库图片与媒体自动同步云端"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:255
+#: includes/admin/class-wpphoto-admin-overview.php:376
+msgid "查看配置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:257
+msgid "文派智储（待配置）"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:257
+msgid "配置存储桶后自动同步云端"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:257
+msgid "去配置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:259
+msgid "推荐搭配：文派智储"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:259
+msgid "免费开源对象存储，图库与媒体自动上云"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:259
+#: includes/admin/class-wpphoto-admin-overview.php:378
+msgid "了解详情 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:266
+msgid "转 WebP"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:267
+msgid "清位置信息"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:268
+#: includes/admin/class-wpphoto-admin-settings.php:236
+msgid "防盗水印"
+msgstr ""
+
+#. translators: %s: active rules.
+#: includes/admin/class-wpphoto-admin-overview.php:273
+#, php-format
+msgid "已开启 %s"
+msgstr ""
+
+#. translators: %s: active rules.
+#: includes/admin/class-wpphoto-admin-overview.php:274
+msgid "未开启上传前压缩与清理"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:276
+msgid "导入工具压缩包"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:276
+msgid "图标包、压缩与 SVG 导出包"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:276
+msgid "去导入"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:277
+msgid "上传预处理规则"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:277
+msgid "去调整"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:285
+msgid "网页下载导入不占额度"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:287
+msgid "调整设置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:310
+msgid "最近入库与生态连接切换"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:314
+#: includes/admin/class-wpphoto-admin-overview.php:316
+#: includes/admin/class-wpphoto-admin-overview.php:422
+msgid "最近入库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:320
+#: includes/admin/class-wpphoto-admin-overview.php:322
+#: includes/admin/class-wpphoto-admin-overview.php:422
+msgid "生态与连接"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:350
+msgid "本站还没有从图库导入过图片"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:352
+msgid "去图库选图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:374
+msgid "配置存储桶"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:385
+msgid "API 密钥"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:388
+#: includes/admin/class-wpphoto-admin-toolbox.php:236
+msgid "已启用"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:389
+msgid "已提升每日额度，支持 4K 原图直导"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:389
+msgid "填写免费密钥可提升每日额度并开启 4K 原图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:390
+msgid "管理密钥 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:390
+msgid "免费获取 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:393
+msgid "文派智储"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:396
+msgid "已协同"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:396
+#: includes/admin/class-wpphoto-admin-toolbox.php:231
+msgid "待配置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:396
+#: includes/admin/class-wpphoto-admin-toolbox.php:231
+msgid "未安装"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:397
+msgid "完成存储桶配置后，新入库图片自动同步至云存储"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:397
+msgid "搭配免费开源的文派智储可自动同步至对象存储"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:401
+msgid "文派叶子"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:404
+msgid "已联动"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:404
+#: includes/admin/class-wpphoto-admin-toolbox.php:236
+msgid "未启用"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:405
+msgid "已提升站内图库与开源图标每日免费额度"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:405
+msgid "安装文派叶子可提升站内图库与图标免费额度"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:406
+msgid "查看设置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:406
+msgid "安装插件"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:413
+msgid "已绑定当前网站图标与移动端主题色"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:413
+msgid "支持导入墨图站点图标压缩包一键生效"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:414
+msgid "调整显示"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:414
+msgid "去设置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:449
+msgid "填写免费 API 密钥可提升每日高清导入额度，并开启 4K 原图直导；网页下载导入不受影响。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:451
+msgid "免费获取密钥 ↗"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:455
+msgid "墨图接口 API 密钥"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-overview.php:458
+msgid "保存并校验"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:38
+msgid "上传前自动转 WebP"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:39
+msgid "图片上传前在当前浏览器完成 WebP 转换，自动跳过动图、矢量图与小于 15KB 的小图标。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:43
+msgid "当前主机不支持 WebP 缩略图，启用扩展后可开启。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:55
+msgid "1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，前往墨图图库网页下载原图不受影响。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:69
+msgid "仅展示可商用素材"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:70
+msgid "检索在线图库时自动排除含人物肖像或品牌的编辑类图片，降低商用配图版权风险。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:78
+msgid "大图渐进加载"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:79
+msgid "对文章内宽度不小于 420 像素的导入大图呈现柔和模糊过渡，加载完成后平滑清晰显示，自动跳过小缩略图。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:87
+msgid "自动写入署名与替代文本"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:88
+msgid "导入媒体库时同步填写图片标题、替代文本与来源说明，方便直接插入文章页面。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:96
+msgid "复用媒体库已有素材"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:97
+msgid "再次选用同一张在线图片时直接复用本站已有附件，避免重复下载与占用存储空间。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:105
+msgid "在线商用图标检索"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:106
+msgid "仅在站点图标页主动输入关键词检索时按需查询在线矢量图标，网站前台无外部请求。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:114
+msgid "初认图标在线检测"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:115
+msgid "仅在站点图标页手动点击检测按钮时查询一次初认（Cravatar）图标镜像同步状态，平时后台不会自动发请求。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:123
+msgid "图库接口密钥"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:125
+msgid "留空保持原密钥不变；不填也可正常检索与导入。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:126
+msgid "高频多编辑站点可填写以 mp_live_ 开头的专属密钥，获得更高的并发检索上限。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:131
+msgid "测试连接"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:134
+msgid "正在检测"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:146
+msgid "限制大图最大边长"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:147
+msgid "上传前在当前浏览器将超宽大图等比缩小并适度压缩，超过 2500 万像素的原图自动直传不中断上传。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:155
+msgid "清除拍摄位置与相机信息"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:156
+msgid "上传前在浏览器本地重新编码图片，抹除照片附带的拍摄地理位置与设备型号记录。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:164
+msgid "上传前自动添加水印"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:165
+msgid "在浏览器本地为新上传图片叠加文字或 Logo 版权水印，不占用服务器算力，下方可实时预览效果。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:176
+msgid "最大边长像素"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:178
+msgid "图片长边超过该像素值时自动等比缩小，常规文章配图可设在 1920 至 2560 之间。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:189
+msgid "图片压缩画质"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:191
+msgid "取值范围 1 至 100，数值越高画质越细腻、文件越大，日常网页配图填 80 至 85 较均衡。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:201
+msgid "水印类型"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:203
+msgid "文字水印"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:204
+msgid "图片 Logo"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:214
+msgid "水印文字内容"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:215
+msgid "站点名称或版权署名"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:216
+msgid "留空时自动使用当前网站标题作为水印文字。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:225
+msgid "水印 Logo 地址"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:227
+msgid "建议使用本站透明底 PNG 或 SVG 图标；留空时自动复用当前站点图标，也可在下方预览区直接从媒体库选取。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:237
+msgid "水印摆放位置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:239
+msgid "右下角标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:240
+msgid "斜向平铺"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:241
+msgid "居中半透"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:253
+msgid "水印不透明度（%）"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:255
+msgid "取值 10 至 85，日常防盗建议设为 25 至 45，既可辨识又不遮挡主体。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:263
+msgid "跳过处理格式"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:264
+msgid "全不勾选时对所有支持的图片格式执行本地预处理。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:265
+msgid "保持勾选动图与矢量图可避免转换过程中丢失动画帧或矢量缩放特性。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:267
+msgid "GIF 动图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:268
+msgid "SVG 矢量图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:269
+msgid "透明背景 PNG"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:278
+msgid "SVG 矢量图上传"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:279
+msgid "仅对已授权后台角色开放，访客与投稿者始终禁止上传；上传时自动清理危险脚本与事件属性。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:288
+msgid "允许上传 SVG 的角色"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:289
+msgid "全不勾选时所有角色均禁止上传 SVG 矢量图。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:290
+msgid "建议仅授权受信任的站点管理员或资深编辑角色。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:292
+msgid "管理员"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:293
+msgid "编辑"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:294
+msgid "作者"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:303
+msgid "常规设置站点图标快捷入口"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:304
+msgid "在 WordPress「设置 → 常规」站点图标旁显示直达图标制作页的文字链接。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:312
+msgid "媒体上传页处理规则提示条"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:313
+msgid "在「媒体 → 添加新媒体文件」页面显示单行当前图片处理规则，并支持当次临时关闭。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:321
+msgid "媒体库列表设为站点图标操作"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:322
+msgid "在媒体库列表模式下为图片附件追加「设为站点图标」快捷操作项。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:330
+msgid "顶部管理栏快捷菜单"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:331
+msgid "在后台顶部管理栏显示图库选图与站点图标入口，适合日常高频配图站点开启。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:356
+msgid "站内直接导入「4K 原图」需先配置有效的 API 密钥，前往墨图图库网页下载原图不受影响。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:371
+#: includes/class-wpphoto-rest-gallery.php:472
+msgid "暂时无法保存密钥，请填写以 mp_live_ 开头的有效密钥或留空。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:428
+msgid "暂时无法执行检测，当前账号缺少管理员权限。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:433
+msgid "当前站点处于离线模式，已跳过在线连接检测。"
+msgstr ""
+
+#. translators: %s: daily featured photo title.
+#: includes/admin/class-wpphoto-admin-schema.php:450
+#, php-format
+msgid "连接正常，今日精选图片：%s。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-schema.php:453
+msgid "连接正常，在线图库响应通畅。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:32
+msgid "图库与接口"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:33
+msgid "上传处理"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:34
+msgid "安全与入口"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:49
+msgid "暂时无法读取设置模块，请刷新页面后重试。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:70
+msgid "设置视图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:72
+msgid "简单"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:73
+msgid "高级"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:79
+#: includes/admin/class-wpphoto-admin.php:79
+#: includes/admin/class-wpphoto-admin.php:429
+#: includes/class-wpphoto-admin-shortcuts.php:181
+msgid "设置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:99
+msgid "高级设置分组"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:133
+msgid "常用设置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:145
+msgid "水印、角色权限、接口密钥与快捷入口可在右上角切换「高级」配置。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:147
+#: includes/admin/class-wpphoto-admin-settings.php:208
+#: includes/admin/class-wpphoto-admin-settings.php:262
+#: includes/admin/class-wpphoto-admin-settings.php:302
+msgid "保存设置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:172
+msgid "图库导入与在线服务"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:173
+msgid "设置默认导入规格、前台大图渐进加载以及站点图标页的按需在线检索开关。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:175
+msgid "本地入库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:189
+msgid "通行证与接口密钥"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:190
+msgid "支持复用文派通行证身份；未绑定或未填密钥时，默认图库检索、站点图标制作与本地批处理均可正常使用。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:198
+msgid "未绑定时图库检索、本地图片处理与站点图标制作均可正常使用。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:206
+msgid "保存仅更新「图库与接口」分组，其他分组配置保持不变。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:222
+msgid "压缩与隐私清理"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:223
+msgid "图片上传前在当前浏览器本地执行缩放、转码与拍摄位置信息清理，不占用服务器算力。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:237
+msgid "开启后在浏览器本地为新上传图片叠加文字或图片 Logo 版权水印，并可实时预览效果。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:252
+msgid "格式跳过规则"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:260
+msgid "保存仅更新「上传处理」分组，其他分组配置保持不变。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:276
+msgid "SVG 上传安全"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:277
+msgid "控制允许上传 SVG 矢量图的后台角色范围，所有上传文件均经服务端安全白名单过滤。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:279
+msgid "安全开启"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:288
+msgid "后台快捷入口"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:289
+msgid "按需开启常规设置、媒体上传页、媒体库列表与顶部管理栏中的轻量快捷入口。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:300
+msgid "保存仅更新「安全与入口」分组，其他分组配置保持不变。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:327
+msgid "实时水印预览"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:330
+msgid "水印效果实时预览画布"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:332
+msgid "更改上方文字、Logo、位置或不透明度后即时刷新预览"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:334
+msgid "从媒体库选 Logo"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-settings.php:336
+msgid "用站点图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:42
+#: includes/admin/class-wpphoto-admin.php:430
+msgid "工具"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:50
+msgid "工具包入库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:55
+msgid "备份与重置"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:95
+msgid "导入墨图工具包"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:96
+msgid "在墨图网页工具完成图片压缩、转 WebP、加水印、SVG 净化或站点图标制作并下载 ZIP 后，拖入此处自动识别并导入站点；不占站内 API 额度。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:106
+msgid "拖入 ZIP 压缩包，或点击选择文件"
+msgstr ""
+
+#. translators: %d: max files per import.
+#: includes/admin/class-wpphoto-admin-toolbox.php:110
+#, php-format
+msgid "支持站点图标包（motu_favicon_kit.zip）、SVG 图标包与批处理图片包；网页下载导入不占 API 额度（单包最多 %d 个文件）。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:125
+msgid "一键导入站点"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:133
+msgid "存入媒体库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:141
+msgid "清空重选"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:168
+msgid "制作多尺寸网站图标与矢量徽标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:169
+msgid "图片压缩"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:169
+msgid "批量压缩 JPG / PNG / WebP 减小体积"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:170
+msgid "WebP 转换"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:170
+msgid "批量转为网页 WebP 格式加快加载"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:171
+msgid "图片水印"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:171
+msgid "批量添加文字角标、居中或平铺水印"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:172
+msgid "尺寸裁剪"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:172
+msgid "按统一比例缩放并清除拍摄位置信息"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:173
+msgid "SVG 净化"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:173
+msgid "清理冗余代码并一键替换单色图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:191
+#: includes/admin/class-wpphoto-admin-toolbox.php:197
+msgid "墨图在线处理工具"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:192
+msgid "在网页端免费处理并打包下载 ZIP，完成后拖入上方区域即可自动识别入库。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:230
+msgid "已接通"
+msgstr ""
+
+#. translators: 1: WPCY status, 2: WPSSS status.
+#: includes/admin/class-wpphoto-admin-toolbox.php:235
+#, php-format
+msgid "文派叶子：%1$s · 文派智储：%2$s"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:246
+msgid "不支持"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:251
+#: includes/admin/class-wpphoto-admin.php:433
+msgid "帮助"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:258
+#: includes/class-wpphoto-admin-shortcuts.php:178
+msgid "图库选图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:259
+msgid "搜索可商用高清配图，一键保存到本站媒体库"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:264
+msgid "图标与站点图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:265
+msgid "按需启用编辑器矢量图标，或导入站点图标包"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:272
+#: includes/admin/class-wpphoto-admin.php:441
+msgid "使用文档"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:273
+msgid "查看完整教程、常见问题与更新日志"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:287
+msgid "快速上手"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:288
+msgid "从选图入库、图标启用、上传处理到工具包导入"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:293
+msgid "搜索并导入文章配图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:294
+msgid "在「图库」页或文章编辑器中搜索高清可商用图片，点击缩略图可放大预览，一键保存到本站媒体库；同时自动写入替代文本与墨图署名链接，无需外链图床。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:297
+msgid "启用编辑器图标与站点图标"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:298
+msgid "在「图标」页可按风格搜索开源矢量图标，点击即可加入「图标」区块；如需制作多尺寸网站图标，可在墨图在线工具导出 motu_favicon_kit.zip 后拖入一键生效。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:301
+msgid "开启上传预处理与防盗水印"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:302
+msgid "在「设置」中可开启上传前自动转 WebP、限制大图边长与清除拍摄位置信息；切换「高级 → 上传处理」还可单独开启文字或图片 Logo 防盗水印并实时预览。大批量离线处理可通过「工具」页导入墨图导出压缩包。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:307
+msgid "常见问题"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:308
+msgid "额度与密钥说明、SVG 安全上传、大图渐进加载与离线使用"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:312
+msgid "免密钥与填写 API 密钥有什么区别？"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:313
+msgid "未填密钥即可在站内直接使用图库与图标功能，并享有每日免费额度；启用文派叶子可获得更高免费额度；填写免费 API 密钥可进一步提升每日上限，并支持站内直接导入 4K 原图。直接从墨图网页下载图片、图标或工具压缩包后导入本站，不计入站内接口额度。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:316
+msgid "允许上传 SVG 矢量图是否安全？"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:317
+msgid "安全。SVG 上传默认仅对管理员开放（可在「设置 → 高级 → 安全与入口」调整授权角色），访客与投稿者始终禁止上传；文件写入前会自动清除脚本、事件属性与风险标签。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:320
+msgid "大图渐进加载会影响小图标或缩略图吗？"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:321
+msgid "不会。渐进模糊过渡仅对文章正文中宽度不小于 420 像素的导入大图生效，列表缩略图、头像与小图标均自动跳过。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:324
+msgid "内网或纯离线站点能使用吗？"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:325
+msgid "可以。在站点根目录 wp-config.php 中添加 define( 'WENPAI_OFFLINE_MODE', true ); 即可暂停全部在线图库与图标检索请求；本地上传压缩、防盗水印、SVG 安全过滤与压缩包入库均可正常使用。"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:331
+msgid "环境与支持信息"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:332
+msgid "反馈问题时可复制以下运行摘要（不含密钥与敏感信息）"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:336
+msgid "当前版本"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:337
+msgid "运行环境"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:337
+msgid "受限"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:338
+msgid "默认规格"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:338
+#: includes/class-wpphoto-wpcy-bridge.php:196
+msgid "大图渐进加载已开启"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:338
+#: includes/class-wpphoto-wpcy-bridge.php:196
+msgid "大图渐进加载未开启"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:339
+msgid "生态协同"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:349
+msgid "文派联属插件"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:353
+msgid "已提升站内高清图库免费额度，并接入全站诊断"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:354
+msgid "提升站内高清图库免费额度，并接入全站诊断"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:355
+msgid "在页面编辑与模板中直接调用图库配图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin-toolbox.php:356
+msgid "自动将导入的媒体附件同步至对象存储"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin.php:83
+msgid "文档"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin.php:345
+msgid "今日一图"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin.php:436
+msgid "反馈"
+msgstr ""
+
+#: includes/admin/class-wpphoto-admin.php:456
+msgid "暂时无法加载后台界面组件，请重新安装插件后再试。"
+msgstr ""
+
+#: includes/api.php:273
+msgid "暂时无法加载媒体入库模块，请刷新页面后重试。"
+msgstr ""
+
+#: includes/api.php:330
+msgid "图标库模块未就绪。"
+msgstr ""
+
+#: includes/api.php:337
+msgid "暂不支持该生态资源标识格式。"
+msgstr ""
+
+#: includes/class-wpphoto-abilities.php:107
+msgid "文派图库运行状态与安全配置只读诊断工具。"
+msgstr ""
+
+#: includes/class-wpphoto-abilities.php:127
+msgid "文派图库状态诊断"
+msgstr ""
+
+#. translators: %s: plugin display brand name.
+#: includes/class-wpphoto-admin-shortcuts.php:58
+#, php-format
+msgid "使用%s制作站点图标"
+msgstr ""
+
+#: includes/class-wpphoto-admin-shortcuts.php:97
+msgid "上传前图片处理已就绪"
+msgstr ""
+
+#: includes/class-wpphoto-admin-shortcuts.php:103
+msgid "图片处理："
+msgstr ""
+
+#: includes/class-wpphoto-admin-shortcuts.php:105
+msgid "本次上传生效"
+msgstr ""
+
+#: includes/class-wpphoto-admin-shortcuts.php:107
+msgid "修改设置"
+msgstr ""
+
+#: includes/class-wpphoto-admin-shortcuts.php:179
+msgid "图标管理"
+msgstr ""
+
+#: includes/class-wpphoto-admin-shortcuts.php:180
+msgid "图片工具"
+msgstr ""
+
+#. translators: %s: plugin display brand name.
+#: includes/class-wpphoto-editor-picker.php:64
+#, php-format
+msgid "从%s选图"
+msgstr ""
+
+#: includes/class-wpphoto-icons-packs.php:45
+#: includes/class-wpphoto-icons-packs.php:55
+msgid "墨图图标"
+msgstr ""
+
+#: includes/class-wpphoto-icons-registry.php:117
+msgid "暂时无法识别图标名称，请重新选择图标。"
+msgstr ""
+
+#. translators: %d: max site icons.
+#: includes/class-wpphoto-icons-registry.php:131
+#, php-format
+msgid "本站已启用 %d 枚图标，为保持编辑器响应轻快请先移除闲置图标。"
+msgstr ""
+
+#: includes/class-wpphoto-icons-registry.php:143
+msgid "今日站内直装图标额度已用完；前往墨图爱可下载 SVG 拖入「本站已启用」导入不受影响，或配置 API 密钥提升站内额度。"
+msgstr ""
+
+#: includes/class-wpphoto-icons-registry.php:151
+msgid "当前站点处于离线模式，暂时无法拉取在线图标。"
+msgstr ""
+
+#: includes/class-wpphoto-icons-registry.php:154
+msgid "暂时无法发起图标拉取请求。"
+msgstr ""
+
+#: includes/class-wpphoto-icons-registry.php:172
+msgid "暂时无法获取该矢量图标，请稍后重试。"
+msgstr ""
+
+#: includes/class-wpphoto-icons-registry.php:179
+msgid "该图标未通过矢量安全净化校验，无法加入站点图标库。"
+msgstr ""
+
+#: includes/class-wpphoto-icons-registry.php:184
+msgid "暂时无法定位站点上传目录，无法写入本地图标缓存。"
+msgstr ""
+
+#: includes/class-wpphoto-icons-registry.php:193
+msgid "暂时无法写入图标缓存文件，请检查上传目录权限。"
+msgstr ""
+
+#: includes/class-wpphoto-icons-registry.php:308
+msgid "开源可商用矢量图标集。"
+msgstr ""
+
+#: includes/class-wpphoto-media-importer.php:76
+#: includes/class-wpphoto-motu-client.php:235
+#: includes/class-wpphoto-motu-client.php:344
+msgid "暂时无法识别该图片标识，请重新选择图片。"
+msgstr ""
+
+#: includes/class-wpphoto-media-importer.php:105
+msgid "暂时无法找到对应的图片记录，请刷新后重试。"
+msgstr ""
+
+#: includes/class-wpphoto-media-importer.php:108
+msgid "暂时无法导入该展示图片，请选用其他可商用图片。"
+msgstr ""
+
+#: includes/class-wpphoto-media-importer.php:172
+msgid "暂时无法下载该图片地址，域名不在允许名单内。"
+msgstr ""
+
+#: includes/class-wpphoto-media-importer.php:181
+msgid "暂时无法调用媒体库组件，请检查站点目录权限。"
+msgstr ""
+
+#: includes/class-wpphoto-motu-client.php:415
+msgid "暂时无法连接在线图库，请先关闭站点离线模式后再试。"
+msgstr ""
+
+#: includes/class-wpphoto-motu-client.php:422
+msgid "暂时无法发起网络请求，请检查服务器网络配置。"
+msgstr ""
+
+#: includes/class-wpphoto-motu-client.php:477
+msgid "暂时无法连接在线图库服务，请稍后重试。"
+msgstr ""
+
+#: includes/class-wpphoto-motu-client.php:491
+msgid "暂时无法读取图库返回内容，请稍后重试。"
+msgstr ""
+
+#. translators: 1: license label, 2: MotuCloud Photos detail page URL.
+#: includes/class-wpphoto-motu-mapper.php:176
+#, php-format
+msgid "来源：墨图图库（%1$s） %2$s"
+msgstr ""
+
+#. translators: %s: license label.
+#: includes/class-wpphoto-motu-mapper.php:182
+#, php-format
+msgid "来源：墨图图库（%s）"
+msgstr ""
+
+#: includes/class-wpphoto-package-applier.php:35
+msgid "图标包中未包含可用的 512px PNG 文件，请先在网页端重新导出完整图标包。"
+msgstr ""
+
+#: includes/class-wpphoto-package-applier.php:42
+#: includes/class-wpphoto-rest-site-icon.php:133
+msgid "站点图标写入媒体库目录失败。"
+msgstr ""
+
+#: includes/class-wpphoto-package-applier.php:55
+msgid "创建站点图标附件失败。"
+msgstr ""
+
+#: includes/class-wpphoto-package-applier.php:127
+msgid "未导入任何有效矢量图标，请检查 SVG 文件内容。"
+msgstr ""
+
+#: includes/class-wpphoto-package-applier.php:213
+msgid "未导入任何有效图片文件，请检查文件格式。"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:68
+msgid "请选择墨图导出的 ZIP 压缩包或本地图片文件。"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:105
+msgid "未在文件中识别出支持的图片、矢量图标或站点图标包内容。"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:216
+msgid "文件包解析已过期，请重新拖入文件后再导入。"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:223
+msgid "暂时无法读取文件包清单，请重新拖入文件。"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:246
+msgid "当前主机 PHP 未启用 ZipArchive 扩展，请解压后直接拖入图片或 SVG 文件。"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:250
+msgid "无法打开该 ZIP 压缩包，请确认压缩包完整未损坏。"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:389
+msgid "站点图标套装"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:389
+msgid "矢量图标集"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:389
+msgid "批处理图片包"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:393
+msgid "图标包"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:393
+msgid "矢量集"
+msgstr ""
+
+#: includes/class-wpphoto-package-importer.php:393
+msgid "图片包"
+msgstr ""
+
+#: includes/class-wpphoto-preupload.php:130
+msgid "自动转 WebP"
+msgstr ""
+
+#. translators: 1: max edge pixels, 2: compression quality percent.
+#: includes/class-wpphoto-preupload.php:135
+#, php-format
+msgid "长边上限 %1$dpx · 画质 %2$d%%"
+msgstr ""
+
+#: includes/class-wpphoto-preupload.php:141
+msgid "清除拍摄位置信息"
+msgstr ""
+
+#: includes/class-wpphoto-preupload.php:145
+msgid "添加 Logo 水印"
+msgstr ""
+
+#: includes/class-wpphoto-preupload.php:146
+msgid "添加文字水印"
+msgstr ""
+
+#: includes/class-wpphoto-preupload.php:148
+msgid "当前未开启上传前图片处理"
+msgstr ""
+
+#: includes/class-wpphoto-rest-gallery.php:286
+msgid "暂时无法保存 SVG 矢量图，请联系管理员开启角色权限。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-gallery.php:303
+msgid "暂时无法解析图片内容，请重新选择图片处理。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-gallery.php:310
+msgid "暂时无法保存超过 10 MB 的单张图片，请调低尺寸或画质后再试。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-gallery.php:317
+msgid "当前主机暂不支持生成 WebP 缩略图，请改选图片压缩模式后重试。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-gallery.php:326
+msgid "暂时无法验证图片尺寸信息，请检查原图是否损坏。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-gallery.php:334
+msgid "暂时无法保存该图片格式，仅支持 JPEG、PNG 与 WebP。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-gallery.php:352
+msgid "暂时无法读取处理后的图片数据，请先选择本地图片。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-gallery.php:365
+msgid "暂时无法写入媒体库目录，请检查上传目录权限。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-gallery.php:384
+msgid "暂时无法创建媒体库附件记录，请稍后重试。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-icons.php:148
+msgid "当前站点处于离线模式，已暂停在线图标集检索。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-icons.php:169
+#: includes/class-wpphoto-rest-icons.php:316
+#: includes/class-wpphoto-rest-icons.php:321
+msgid "暂时无法连接在线图标检索服务，请稍后重试。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-icons.php:174
+msgid "暂时无法获取在线图标集列表，请稍后重试。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-icons.php:211
+msgid "当前站点处于离线模式，已暂停在线图标检索。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-icons.php:432
+msgid "请填写以 mp_live_ 开头的有效密钥或留空。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-package.php:77
+msgid "未收到上传文件，请重新选择 ZIP 包或图片文件。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-site-icon.php:85
+msgid "需要站点管理员权限（manage_options）才能更新站点图标。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-site-icon.php:149
+msgid "创建站点图标媒体库附件失败。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-site-icon.php:261
+msgid "请提供有效的 PNG 图标文件或 base64 PNG 数据。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-site-icon.php:269
+msgid "站点图标 PNG 文件不能超过 2 MB。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-site-icon.php:278
+msgid "上传文件不是合法的 PNG 图像格式。"
+msgstr ""
+
+#: includes/class-wpphoto-rest-site-icon.php:288
+msgid "无法解析 PNG 图像尺寸，请重新生成后再试。"
+msgstr ""
+
+#: includes/class-wpphoto-svg-sanitizer.php:197
+msgid "暂时无法通过 SVG 安全检查，请移除脚本或异常结构后重试。"
+msgstr ""
+
+#: includes/class-wpphoto-svg-upload.php:211
+msgid "暂时无法上传 SVG 矢量图，请联系管理员开启角色权限。"
+msgstr ""
+
+#: includes/class-wpphoto-svg-upload.php:217
+msgid "暂时无法读取上传临时文件，请重新选择文件上传。"
+msgstr ""
+
+#: includes/class-wpphoto-svg-upload.php:223
+msgid "暂时无法保存空白 SVG 文件，请检查文件内容后重试。"
+msgstr ""
+
+#: includes/class-wpphoto-svg-upload.php:229
+msgid "暂时无法通过 SVG 安全检查，已拦截含风险脚本的文件。"
+msgstr ""
+
+#: includes/class-wpphoto-svg-upload.php:235
+msgid "暂时无法写入净化后的文件，请检查服务器临时目录权限。"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:183
+msgid "原始大图"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:190
+msgid "站点图标已设置"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:190
+msgid "站点图标未设置"
+msgstr ""
+
+#. translators: %s: default image import size label.
+#: includes/class-wpphoto-wpcy-bridge.php:193
+#, php-format
+msgid "默认导入 %s"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:200
+msgid "文派智储已协同"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:205
+msgid "已接管"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:262
+msgid "打开设置"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:287
+msgid "文派图库每日高清导入"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:315
+msgid "对象存储"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:341
+msgid "未安装文派智储"
+msgstr ""
+
+#. translators: %s: WPSSS storage driver display name.
+#: includes/class-wpphoto-wpcy-bridge.php:346
+#, php-format
+msgid "已连接 %s，新导入图片自动同步至云存储"
+msgstr ""
+
+#: includes/class-wpphoto-wpcy-bridge.php:351
+msgid "文派智储已启用，完成存储桶配置后即可自动同步"
+msgstr ""

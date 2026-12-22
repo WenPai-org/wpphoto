@@ -34,7 +34,7 @@ if ( ! defined( 'WPPHOTO_FILE' ) ) {
 	define( 'WPPHOTO_FILE', dirname( __DIR__ ) . '/wpphoto.php' );
 }
 if ( ! defined( 'WPPHOTO_VERSION' ) ) {
-	define( 'WPPHOTO_VERSION', '0.3.0-alpha' );
+	define( 'WPPHOTO_VERSION', '0.3.0' );
 }
 
 require_once $kit_stubs;
@@ -155,7 +155,7 @@ wpphoto_smoke_assert(
 		&& 'wpphoto' === $diag_direct['wpphoto']['slug']
 		&& '文派图库' === $diag_direct['wpphoto']['label']
 		&& 'WPPhoto' === $diag_direct['wpphoto']['plugin_name']
-		&& '0.3.0-alpha' === $diag_direct['wpphoto']['version']
+		&& '0.3.0' === $diag_direct['wpphoto']['version']
 		&& false === strpos( $diag_direct['wpphoto']['summary'], 'site_icon' )
 		&& ! empty( $diag_ui ),
 	'D-54 wenpai_site_diagnostics reports wpphoto entry with clean jargon-free summary and integrates with Wenpai_Admin_UI::site_diagnostics_collect()'

@@ -90,7 +90,7 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 		 * @return array{brand:string,plugin_name:string,homepage_url:string,help_url:string,docs_url:string,feedback_url:string,hide_links:bool,whitelabel:bool}
 		 */
 		public static function display_meta() {
-			$version      = defined( 'WPPHOTO_VERSION' ) ? (string) WPPHOTO_VERSION : '0.3.0-alpha';
+			$version      = defined( 'WPPHOTO_VERSION' ) ? (string) WPPHOTO_VERSION : '0.3.0';
 			$feedback_url = self::DEFAULT_FEEDBACK;
 			if ( class_exists( 'Wenpai_Admin_Shell', false ) && method_exists( 'Wenpai_Admin_Shell', 'feedback_url' ) ) {
 				$built = Wenpai_Admin_Shell::feedback_url(
@@ -219,7 +219,7 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 			}
 
 			$snap    = self::live_status_snapshot();
-			$version = defined( 'WPPHOTO_VERSION' ) ? (string) WPPHOTO_VERSION : '0.3.0-alpha';
+			$version = defined( 'WPPHOTO_VERSION' ) ? (string) WPPHOTO_VERSION : '0.3.0';
 
 			$entries['wpphoto'] = array(
 				'slug'        => 'wpphoto',

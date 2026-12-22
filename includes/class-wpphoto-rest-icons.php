@@ -161,7 +161,7 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 					'timeout' => 10,
 					'headers' => array(
 						'Accept'     => 'application/json',
-						'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ),
+						'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0' ),
 					),
 				)
 			);
@@ -305,7 +305,7 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 				'timeout' => 10,
 				'headers' => array(
 					'Accept'     => 'application/json',
-					'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ),
+					'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0' ),
 				),
 			);
 			$resp     = wp_remote_get( $url, $req_args );

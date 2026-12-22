@@ -10,8 +10,8 @@ set -euo pipefail
 #   trademarked_term         : "wp" prefix in WPPhoto / wpphoto brand
 #
 # Usage:
-#   bash scripts/plugin-check.sh [--path=<WP_ROOT>] [--zip=dist/wpphoto-0.3.0-alpha-candidate.zip]
-#   bash scripts/plugin-check.sh --unpack-only [--zip=dist/wpphoto-0.3.0-alpha-candidate.zip]
+#   bash scripts/plugin-check.sh [--path=<WP_ROOT>] [--zip=dist/wpphoto-0.3.0-candidate.zip]
+#   bash scripts/plugin-check.sh --unpack-only [--zip=dist/wpphoto-0.3.0-candidate.zip]
 
 PLUGIN_SLUG="wpphoto"
 IGNORE_CODES="plugin_updater_detected,trademarked_term"

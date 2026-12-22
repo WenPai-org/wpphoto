@@ -425,7 +425,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			}
 			$headers = array(
 				'Accept'           => 'application/json',
-				'User-Agent'       => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ) . ' (WordPress; +https://wpcy.com/photo)',
+				'User-Agent'       => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0' ) . ' (WordPress; +https://wpcy.com/photo)',
 				'X-WPPhoto-Client' => self::client_tier_header(),
 			);
 			$api_key = self::get_api_key();

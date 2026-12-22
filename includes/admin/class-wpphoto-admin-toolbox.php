@@ -210,7 +210,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			$display     = WPPhoto_WPCY_Bridge::display_meta();
 			$wp_ver      = function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'version' ) : '6.x';
 			$php_ver     = PHP_VERSION;
-			$plugin_ver  = defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha';
+			$plugin_ver  = defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0';
 			$gallery_cfg = WPPhoto_Motu_Client::get_settings();
 			$webp_ok     = wpphoto_host_supports_webp();
 			$wpcy_ok     = wpphoto_is_wpcy_active();

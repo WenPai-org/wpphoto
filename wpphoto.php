@@ -3,7 +3,7 @@
  * Plugin Name: 文派图库
  * Plugin URI: https://wpcy.com/photo
  * Description: 文派图库（WPPhoto）：提供可商用高清配图检索入库、编辑器矢量图标、站点图标包导入、上传前压缩与防盗水印、SVG 安全过滤。
- * Version: 0.3.0-alpha
+ * Version: 0.3.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: 文派开源
@@ -11,6 +11,7 @@
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wpphoto
+ * Domain Path: /languages
  * Update URI: https://updates.wenpai.net
  *
  * @package WPPhoto
@@ -20,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPPHOTO_VERSION', '0.3.0-alpha' );
+define( 'WPPHOTO_VERSION', '0.3.0' );
 define( 'WPPHOTO_FILE', __FILE__ );
 define( 'WPPHOTO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPPHOTO_URL', plugin_dir_url( __FILE__ ) );
@@ -94,11 +95,32 @@ add_action( 'plugins_loaded', array( 'WPPhoto_Updater', 'boot' ), 20 );
 /**
  * Clean up scheduled background cron events on plugin deactivation.
  *
+ * @param bool $network_wide Whether deactivated network-wide on Multisite.
  * @return void
  */
-function wpphoto_deactivate() {
+function wpphoto_deactivate( $network_wide = false ) {
 	if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
 		wp_clear_scheduled_hook( WPPhoto_Motu_Client::DAILY_CRON_HOOK );
+	}
+	if ( $network_wide && function_exists( 'is_multisite' ) && is_multisite() && function_exists( 'get_sites' ) && function_exists( 'switch_to_blog' ) && function_exists( 'restore_current_blog' ) ) {
+		$site_ids = get_sites(
+			array(
+				'fields' => 'ids',
+				'number' => 0,
+			)
+		);
+		if ( is_array( $site_ids ) ) {
+			foreach ( $site_ids as $blog_id ) {
+				switch_to_blog( (int) $blog_id );
+				try {
+					if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
+						wp_clear_scheduled_hook( WPPhoto_Motu_Client::DAILY_CRON_HOOK );
+					}
+				} finally {
+					restore_current_blog();
+				}
+			}
+		}
 	}
 }
 if ( function_exists( 'register_deactivation_hook' ) ) {
