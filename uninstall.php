@@ -22,6 +22,11 @@ $wpphoto_option_keys = array(
 	'wpphoto_daily_quota_v1',
 	'wpphoto_icon_daily_quota_v1',
 	'wpphoto_icons_library_v1',
+	'wpphoto_telemetry_opt_in',
+	'wpphoto_eco_services',
+	'_wpphoto_demo_backup',
+	'_wpphoto_demo_state',
+	'_wpphoto_demo_stats',
 );
 
 if ( ! function_exists( 'wpphoto_uninstall_current_site' ) ) {
@@ -35,6 +40,7 @@ if ( ! function_exists( 'wpphoto_uninstall_current_site' ) ) {
 	function wpphoto_uninstall_current_site( array $option_keys ) {
 		if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
 			wp_clear_scheduled_hook( 'wpphoto_daily_pick_refresh' );
+			wp_clear_scheduled_hook( 'wenpai_core_usage_beacon_wpphoto' );
 		}
 
 		if ( function_exists( 'delete_option' ) ) {
@@ -75,6 +81,7 @@ if ( function_exists( 'is_multisite' ) && is_multisite() ) {
 		foreach ( $wpphoto_option_keys as $wpphoto_opt ) {
 			delete_site_option( $wpphoto_opt );
 		}
+		delete_site_option( 'wenpai_core_hide_subsite_menu_wpphoto' );
 	}
 
 	if ( function_exists( 'get_sites' ) && function_exists( 'switch_to_blog' ) && function_exists( 'restore_current_blog' ) ) {

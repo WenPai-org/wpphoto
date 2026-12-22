@@ -31,19 +31,24 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 		 * @return void
 		 */
 		public static function register_hooks() {
+			if ( class_exists( 'WPPhoto_Telemetry', false ) ) {
+				WPPhoto_Telemetry::init();
+				WPPhoto_Telemetry::register_suite();
+			}
+
 			// Priority-99 white-label link stripping when `hide_links` is active.
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai suite display contract.
 			add_filter( 'wenpai_plugin_display', array( __CLASS__, 'filter_whitelabel_links' ), 99, 2 );
 
 			// D-54 unified site diagnostics bus (consumed by WP-China-Yes `#wenpai-diagnostics`).
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai suite diagnostics contract.
-			add_filter( 'wenpai_site_diagnostics', array( __CLASS__, 'filter_site_diagnostics' ), 10, 1 );
+			add_filter( 'wenpai_site_diagnostics', array( __CLASS__, 'filter_site_diagnostics' ), 20, 1 );
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Compatible alias for suite diagnostics collectors.
-			add_filter( 'wenpai_admin_ui_site_diagnostics', array( __CLASS__, 'filter_site_diagnostics' ), 10, 1 );
+			add_filter( 'wenpai_admin_ui_site_diagnostics', array( __CLASS__, 'filter_site_diagnostics' ), 20, 1 );
 
 			// Shared WenPai suite service status contract (consumed by WP-China-Yes 4.0 Services tab).
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai suite service status contract.
-			add_filter( 'wpcy_service_status', array( __CLASS__, 'filter_wpcy_service_status' ), 10, 2 );
+			add_filter( 'wpcy_service_status', array( __CLASS__, 'filter_wpcy_service_status' ), 20, 2 );
 
 			// Shared WenPai suite quota card contract (consumed by WP-China-Yes 4.0 Overview).
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Shared WenPai suite quota summary contract.
@@ -221,12 +226,16 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 			$snap    = self::live_status_snapshot();
 			$version = defined( 'WPPHOTO_VERSION' ) ? (string) WPPHOTO_VERSION : '0.3.0';
 
-			$entries['wpphoto'] = array(
-				'slug'        => 'wpphoto',
-				'label'       => __( '文派图库', 'wpphoto' ),
-				'plugin_name' => 'WPPhoto',
-				'version'     => $version,
-				'summary'     => $snap['summary'],
+			$prior              = isset( $entries['wpphoto'] ) && is_array( $entries['wpphoto'] ) ? $entries['wpphoto'] : array();
+			$entries['wpphoto'] = array_merge(
+				$prior,
+				array(
+					'slug'        => 'wpphoto',
+					'label'       => __( '文派图库', 'wpphoto' ),
+					'plugin_name' => 'WPPhoto',
+					'version'     => $version,
+					'summary'     => $snap['summary'],
+				)
 			);
 
 			return $entries;

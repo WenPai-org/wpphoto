@@ -92,6 +92,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 		 * @return void
 		 */
 		public static function register_menu() {
+			if ( class_exists( 'WPPhoto_Multisite_Store', false ) && WPPhoto_Multisite_Store::should_hide_subsite_menu() ) { return; }
 			$display    = WPPhoto_WPCY_Bridge::display_meta();
 			$menu_label = __( '图库', 'wpphoto' );
 			$menu_args  = array(
@@ -462,6 +463,9 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			$settings = self::register_settings();
 
 			Wenpai_Admin_Shell::open( $shell );
+			if ( class_exists( 'WPPhoto_Multisite_Store', false ) ) { WPPhoto_Multisite_Store::render_scope_banner(); }
+			$demo_note = class_exists( 'WPPhoto_Demo_Fixtures', false ) ? WPPhoto_Demo_Fixtures::active_notice() : null;
+			if ( is_array( $demo_note ) && ! empty( $demo_note['text'] ) ) { Wenpai_Admin_UI::notice( array( 'level' => $demo_note['level'], 'text' => $demo_note['text'] ) ); }
 			switch ( $current ) {
 				case 'gallery':
 					WPPhoto_Admin_Gallery::render();
