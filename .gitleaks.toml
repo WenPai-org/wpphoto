@@ -1,0 +1,11 @@
+title = "WPPhoto gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic dummy API key fixtures used only in offline PHP unit tests"
+paths = [
+  '^tests/smoke-admin-v015\.php$',
+  '^tests/unit-golden-template-v0162\.php$',
+]
