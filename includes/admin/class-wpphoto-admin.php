@@ -338,6 +338,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'advGalleryUrl'     => esc_url_raw( self::tab_url( 'settings', array( 'mode' => 'advanced', 'section' => 'gallery' ) ) ),
 					'developersUrl'     => esc_url_raw( WPPhoto_Motu_Client::base_url() . '/developers?from=wpphoto' ),
 					'wpsssStatus'       => WPPhoto_WPCY_Bridge::wpsss_status(),
+					'wpmindStatus'      => class_exists( 'WPPhoto_Mind_Bridge', false ) ? WPPhoto_Mind_Bridge::status_snapshot() : array( 'ready' => false, 'installed' => false ),
 					'quota'             => WPPhoto_Motu_Client::get_quota_snapshot(),
 					'brandColor'        => WPPhoto_WPCY_Bridge::brand_accent_color(),
 					'hideLinks'         => ! empty( WPPhoto_WPCY_Bridge::display_meta()['hide_links'] ),

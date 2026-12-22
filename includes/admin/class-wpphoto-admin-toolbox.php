@@ -36,6 +36,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only subnav switch.
 			$view      = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'packages';
 			$is_backup = 'backup' === $view;
+			$is_audit  = 'audit' === $view;
 			$display   = WPPhoto_WPCY_Bridge::display_meta();
 			$offline   = WPPhoto_Motu_Client::is_offline_mode();
 
@@ -43,12 +44,17 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 
 			Wenpai_Admin_UI::subnav(
 				array(
-					'current' => $is_backup ? 'backup' : 'packages',
+					'current' => $is_backup ? 'backup' : ( $is_audit ? 'audit' : 'packages' ),
 					'items'   => array(
 						array(
 							'id'    => 'packages',
 							'label' => __( '工具包入库', 'wpphoto' ),
 							'url'   => WPPhoto_Admin::tab_url( 'toolbox' ),
+						),
+						array(
+							'id'    => 'audit',
+							'label' => __( '站内体检', 'wpphoto' ),
+							'url'   => WPPhoto_Admin::tab_url( 'toolbox', array( 'view' => 'audit' ) ),
 						),
 						array(
 							'id'    => 'backup',
@@ -75,12 +81,53 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				return;
 			}
 
+			if ( $is_audit ) {
+				self::render_audit_view( $display );
+				echo '</div>';
+				return;
+			}
+
 			$max_files = WPPhoto_Package_Importer::max_files_per_import();
 
 			self::render_package_recognizer( $max_files );
 			self::render_online_tool_cards( $display, $offline );
 
 			echo '</div>';
+		}
+
+		/**
+		 * Render WPCY-gated on-demand site media audit view (`站内体检`).
+		 *
+		 * Strictly inactive unless WP-China-Yes is active on the site.
+		 *
+		 * @since 0.4.0-alpha
+		 * @param array<string, mixed> $display White-label display metadata.
+		 * @return void
+		 */
+		private static function render_audit_view( array $display ) {
+			$unlocked   = class_exists( 'WPPhoto_Site_Audit', false ) && WPPhoto_Site_Audit::is_unlocked();
+			$hide_links = ! empty( $display['hide_links'] );
+
+			if ( ! $unlocked ) {
+				$spec = WPPhoto_Site_Audit::capability_spec( 'wpphoto-wpcy-audit' );
+				WPPhoto_Mind_Bridge::render_capability_card( $spec, __( '文派叶子', 'wpphoto' ) );
+				return;
+			}
+
+			$head_html = '<button type="button" class="btn btn-primary btn-sm" id="wpphoto-audit-run">' . esc_html__( '开始体检', 'wpphoto' ) . '</button>';
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title'             => __( '站内图片体检', 'wpphoto' ),
+					'tip'               => __( '点击开始体检后，检查站内缺少特色图的内容、正文外部热链与体积较大的本地图片。', 'wpphoto' ),
+					'tile'              => false,
+					'head_actions_html' => $head_html,
+				)
+			);
+			echo '<div class="wenpai-stack wenpai-stack--sm" data-wpphoto-site-audit>';
+			echo '<p class="description" id="wpphoto-audit-status" aria-live="polite">' . esc_html__( '已联动文派叶子，点击右上角「开始体检」检查站内配图与媒体健康度。', 'wpphoto' ) . '</p>';
+			echo '<div id="wpphoto-audit-results" hidden></div>';
+			echo '</div>';
+			Wenpai_Admin_UI::card_close();
 		}
 
 		/**

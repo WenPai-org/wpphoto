@@ -151,6 +151,8 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 				'season'         => sanitize_text_field( (string) $request->get_param( 'season' ) ),
 				'timeOfDay'      => sanitize_text_field( (string) $request->get_param( 'timeOfDay' ) ),
 				'use'            => sanitize_key( (string) $request->get_param( 'use' ) ),
+				'safeZone'       => sanitize_key( (string) $request->get_param( 'safeZone' ) ),
+				'textColor'      => sanitize_key( (string) $request->get_param( 'textColor' ) ),
 				'sort'           => sanitize_key( (string) $request->get_param( 'sort' ) ),
 				'commercialSafe' => null !== $request->get_param( 'commercialSafe' )
 					? rest_sanitize_boolean( $request->get_param( 'commercialSafe' ) )

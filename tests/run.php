@@ -11,6 +11,7 @@ $suites = array(
 	__DIR__ . '/smoke.php',
 	__DIR__ . '/smoke-plugincore-abilities.php',
 	__DIR__ . '/smoke-release-v030.php',
+	__DIR__ . '/smoke-intelligence.php',
 );
 
 $php_bin = defined( 'PHP_BINARY' ) && '' !== PHP_BINARY ? PHP_BINARY : 'php';

@@ -219,7 +219,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 
 			Wenpai_Admin_UI::card_open(
 				array(
-					'title' => __( '压缩与隐私清理', 'wpphoto' ),
+					'title' => __( '压缩与信息清理', 'wpphoto' ),
 					'tip'   => __( '图片上传前在当前浏览器本地执行缩放、转码与拍摄位置信息清理，不占用服务器算力。', 'wpphoto' ),
 					'tile'  => false,
 				)
@@ -294,6 +294,18 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 			$settings->render_field( 'shortcut_media_bar' );
 			$settings->render_field( 'shortcut_media_row' );
 			$settings->render_field( 'shortcut_admin_bar' );
+			Wenpai_Admin_UI::card_close();
+
+			Wenpai_Admin_UI::card_open(
+				array(
+					'title' => __( '智能与生态扩展', 'wpphoto' ),
+					'tip'   => __( '按需开启文派心思结构化数据与 AI 工具联动，默认全部关闭。', 'wpphoto' ),
+					'tile'  => false,
+				)
+			);
+			$settings->render_field( 'wpmind_status' );
+			$settings->render_field( 'geo_image_schema' );
+			$settings->render_field( 'enable_ai_abilities' );
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'   => true,

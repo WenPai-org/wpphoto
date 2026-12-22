@@ -330,6 +330,39 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 					'label'   => __( '顶部管理栏快捷菜单', 'wpphoto' ),
 					'tip'     => __( '在后台顶部管理栏显示图库选图与站点图标入口，适合日常高频配图站点开启。', 'wpphoto' ),
 				),
+				'wpmind_status'        => array(
+					'type'   => 'status',
+					'icon'   => 'sparkle',
+					'layout' => 'row',
+					'tab'    => array( 'security' ),
+					'label'  => __( '文派心思状态', 'wpphoto' ),
+					'status' => static function () {
+						if ( class_exists( 'Wenpai_Admin_Capability', false ) && class_exists( 'WPPhoto_Mind_Bridge', false ) ) {
+							return Wenpai_Admin_Capability::status( WPPhoto_Mind_Bridge::capability_spec( 'wpphoto-wpmind-settings' ) );
+						}
+						return array( 'level' => 'mute', 'text' => __( '未安装', 'wpphoto' ) );
+					},
+				),
+				'geo_image_schema'     => array(
+					'type'    => 'toggle',
+					'icon'    => 'search',
+					'layout'  => 'row',
+					'tab'     => array( 'security' ),
+					'default' => false,
+					'label'   => __( '配图结构化数据联动', 'wpphoto' ),
+					'desc'    => __( '依赖文派心思；未启用时保留选择并自动跳过。', 'wpphoto' ),
+					'tip'     => __( '开启后，将墨图配图的描述与许可信息同步至文派心思文章结构化数据，便于搜索引擎理解配图。', 'wpphoto' ),
+				),
+				'enable_ai_abilities'  => array(
+					'type'    => 'toggle',
+					'icon'    => 'plug',
+					'layout'  => 'row',
+					'tab'     => array( 'security' ),
+					'default' => false,
+					'label'   => __( '允许 AI 工具调用图库', 'wpphoto' ),
+					'desc'    => __( '默认关闭；自动入库需已配置 API 密钥并计入当日额度。', 'wpphoto' ),
+					'tip'     => __( '开启后允许站内或外部 AI 工具按版位检索配图。', 'wpphoto' ),
+				),
 			);
 		}
 

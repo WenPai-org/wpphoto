@@ -378,6 +378,16 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				$wpsss_act = $ghost_btn( __( '了解详情 ↗', 'wpphoto' ), (string) $wpsss['install_url'], '_blank' );
 			}
 
+			$wpmind     = class_exists( 'WPPhoto_Mind_Bridge', false ) ? WPPhoto_Mind_Bridge::status_snapshot() : array( 'state' => 'missing', 'ready' => false, 'settings_url' => '', 'label' => '' );
+			$wpmind_act = '';
+			if ( 'ready' === $wpmind['state'] ) {
+				$wpmind_act = $ghost_btn( __( '智能荐图', 'wpphoto' ), WPPhoto_Admin::tab_url( 'gallery', array( 'view' => 'recommended' ) ) );
+			} elseif ( 'unconfigured' === $wpmind['state'] && '' !== $wpmind['settings_url'] ) {
+				$wpmind_act = $ghost_btn( __( '打开设置', 'wpphoto' ), (string) $wpmind['settings_url'] );
+			} elseif ( ! $hide_links && '' !== $wpmind['settings_url'] ) {
+				$wpmind_act = $ghost_btn( __( '安装插件', 'wpphoto' ), (string) $wpmind['settings_url'] );
+			}
+
 			$eco_html = Wenpai_Admin_UI::status_list_html(
 				array(
 					'items' => array(
@@ -388,6 +398,14 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 							'state_label' => $quota['has_key'] ? __( '已启用', 'wpphoto' ) : __( '未配置', 'wpphoto' ),
 							'desc'        => $quota['has_key'] ? __( '已提升每日额度，支持 4K 原图直导', 'wpphoto' ) : __( '填写免费密钥可提升每日额度并开启 4K 原图', 'wpphoto' ),
 							'action_html' => ! $hide_links ? $ghost_btn( $quota['has_key'] ? __( '管理密钥 ↗', 'wpphoto' ) : __( '免费获取 ↗', 'wpphoto' ), (string) $quota['developers_url'], '_blank' ) : '',
+						),
+						array(
+							'label'       => __( '文派心思', 'wpphoto' ),
+							'value'       => '',
+							'state'       => 'ready' === $wpmind['state'] ? 'ok' : ( 'unconfigured' === $wpmind['state'] ? 'warn' : '' ),
+							'state_label' => 'ready' === $wpmind['state'] ? __( '已联动', 'wpphoto' ) : ( 'unconfigured' === $wpmind['state'] ? __( '待配置', 'wpphoto' ) : __( '未安装', 'wpphoto' ) ),
+							'desc'        => (string) $wpmind['label'],
+							'action_html' => $wpmind_act,
 						),
 						array(
 							'label'       => __( '文派智储', 'wpphoto' ),

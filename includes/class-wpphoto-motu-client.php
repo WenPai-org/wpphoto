@@ -408,7 +408,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 * @param array<string, mixed>|null $body   Optional JSON body.
 		 * @return array<string, mixed>|WP_Error
 		 */
-		private static function request_json( $method, $url, $body = null ) {
+		public static function request_json( $method, $url, $body = null ) {
 			if ( self::is_offline_mode() ) {
 				return new WP_Error(
 					'wpphoto_offline_mode',

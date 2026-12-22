@@ -229,6 +229,10 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 			$response['original_key_required'] = $original_key_required;
 			$response['web_url']               = $web_url;
 			$response['quota']                 = WPPhoto_Motu_Client::get_quota_snapshot();
+			$response['tone']                  = isset( $asset['tone'] ) ? (string) $asset['tone'] : '';
+			$response['aspect']                = isset( $asset['aspect'] ) ? (string) $asset['aspect'] : '';
+			$response['category']              = isset( $asset['category'] ) ? (string) $asset['category'] : '';
+			$response['primary_color']         = ! empty( $meta['palette'][0] ) ? (string) $meta['palette'][0] : '';
 
 			if ( function_exists( 'do_action' ) ) {
 				do_action( 'wpphoto_attachment_imported', (int) $attachment_id, $response );

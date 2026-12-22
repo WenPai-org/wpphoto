@@ -262,6 +262,28 @@
     }
   }
 
+  function renderPhotoCardHtml(item) {
+    var slug = item.slug || '';
+    var title = item.titleZh || item.title || item.titleEn || '精选图片';
+    var thumb = core.resolveAssetUrl(item.thumbUrl || item.previewUrl || '');
+    var preview = core.resolveAssetUrl(item.previewUrl || item.thumbUrl || '');
+    var dim = item.width && item.height ? item.width + '×' + item.height : '1920px';
+    var lic = core.formatLicense(item.license);
+    var meta = dim + ' · ' + lic;
+    var thumbCls = item.transparentRgba ? 'wpphoto-picker-grid__thumb is-contain' : 'wpphoto-picker-grid__thumb';
+    return (
+      '<article class="wpphoto-picker-grid__card">' +
+      '<button type="button" class="' + thumbCls + '" data-wpphoto-preview="' + core.escapeText(preview) +
+      '" data-wpphoto-title="' + core.escapeText(title) + '" data-wpphoto-meta="' + core.escapeText(meta) +
+      '" data-wpphoto-slug="' + core.escapeText(slug) + '" aria-label="' + core.escapeText(title) + '">' +
+      (thumb ? '<img src="' + core.escapeText(thumb) + '" alt="' + core.escapeText(title) + '" loading="lazy">' : '') +
+      '</button><div class="wpphoto-picker-grid__body"><div class="wpphoto-picker-grid__foot">' +
+      '<span class="wpphoto-picker-grid__title" title="' + core.escapeText(title) + '">' + core.escapeText(title) + '</span>' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-wpphoto-import="' + core.escapeText(slug) + '">导入</button>' +
+      '</div></div></article>'
+    );
+  }
+
   function initDiscover() {
     var root = document.querySelector('[data-wpphoto-gallery-root]');
     var grid = document.getElementById('wpphoto-gallery-grid');
@@ -283,47 +305,6 @@
       var checked = root.querySelector('input[name="wpphoto_gallery_use"]:checked');
       var val = checked ? checked.value : 'all';
       return val === 'all' ? '' : val;
-    }
-
-    function cardHtml(item) {
-      var slug = item.slug || '';
-      var title = item.titleZh || item.title || item.titleEn || '精选图片';
-      var thumb = core.resolveAssetUrl(item.thumbUrl || item.previewUrl || '');
-      var preview = core.resolveAssetUrl(item.previewUrl || item.thumbUrl || '');
-      var dim = item.width && item.height ? item.width + '×' + item.height : '1920px';
-      var lic = core.formatLicense(item.license);
-      var meta = dim + ' · ' + lic;
-      var thumbCls = item.transparentRgba ? 'wpphoto-picker-grid__thumb is-contain' : 'wpphoto-picker-grid__thumb';
-
-      return (
-        '<article class="wpphoto-picker-grid__card">' +
-        '<button type="button" class="' +
-        thumbCls +
-        '" data-wpphoto-preview="' +
-        core.escapeText(preview) +
-        '" data-wpphoto-title="' +
-        core.escapeText(title) +
-        '" data-wpphoto-meta="' +
-        core.escapeText(meta) +
-        '" data-wpphoto-slug="' +
-        core.escapeText(slug) +
-        '" aria-label="' +
-        core.escapeText(title) +
-        '">' +
-        (thumb ? '<img src="' + core.escapeText(thumb) + '" alt="' + core.escapeText(title) + '" loading="lazy">' : '') +
-        '</button>' +
-        '<div class="wpphoto-picker-grid__body">' +
-        '<div class="wpphoto-picker-grid__foot">' +
-        '<span class="wpphoto-picker-grid__title" title="' +
-        core.escapeText(title) +
-        '">' +
-        core.escapeText(title) +
-        '</span>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-wpphoto-import="' +
-        core.escapeText(slug) +
-        '">导入</button>' +
-        '</div></div></article>'
-      );
     }
 
     function runSearch(append) {
@@ -375,9 +356,9 @@
               }
               return;
             }
-            grid.innerHTML = items.map(cardHtml).join('');
+            grid.innerHTML = items.map(renderPhotoCardHtml).join('');
           } else if (items.length > 0) {
-            grid.insertAdjacentHTML('beforeend', items.map(cardHtml).join(''));
+            grid.insertAdjacentHTML('beforeend', items.map(renderPhotoCardHtml).join(''));
           }
 
           loadedCount += items.length;
@@ -411,44 +392,91 @@
         });
     }
 
-    document.addEventListener('click', function (ev) {
-      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-wpphoto-import]') : null;
-      if (!btn) {
-        return;
-      }
-      importPhoto(btn.getAttribute('data-wpphoto-import'), btn);
-    });
-
-    if (searchBtn) {
-      searchBtn.addEventListener('click', function () {
-        runSearch(false);
-      });
-    }
+    if (searchBtn) searchBtn.addEventListener('click', function () { runSearch(false); });
     if (qInput) {
       qInput.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter') {
-          ev.preventDefault();
-          runSearch(false);
-        }
+        if (ev.key === 'Enter') { ev.preventDefault(); runSearch(false); }
       });
     }
     root.querySelectorAll('input[name="wpphoto_gallery_use"]').forEach(function (radio) {
-      radio.addEventListener('change', function () {
-        runSearch(false);
-      });
+      radio.addEventListener('change', function () { runSearch(false); });
     });
-    if (moreBtn) {
-      moreBtn.addEventListener('click', function () {
-        runSearch(true);
-      });
-    }
+    if (moreBtn) moreBtn.addEventListener('click', function () { runSearch(true); });
 
     runSearch(false);
   }
 
+  function initRecommended() {
+    var root = document.querySelector('[data-wpphoto-recommended-root]');
+    var grid = document.getElementById('wpphoto-gallery-grid');
+    if (!root || !grid || cfg.offlineMode) return;
+
+    var metaEl = document.getElementById('wpphoto-site-profile-meta');
+    var refreshBtn = document.getElementById('wpphoto-rec-refresh-profile');
+    var moreWrap = document.getElementById('wpphoto-gallery-more-wrap');
+    var moreBtn = document.getElementById('wpphoto-gallery-more-btn');
+    var currentPage = 1;
+
+    function selectedUse() {
+      var checked = root.querySelector('input[name="wpphoto_rec_use"]:checked');
+      var val = checked ? checked.value : 'all';
+      return val === 'all' ? '' : val;
+    }
+
+    function loadPicks(append, refreshProfile) {
+      currentPage = append ? currentPage + 1 : 1;
+      var params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(currentPage) });
+      var use = selectedUse();
+      if (use) params.set('use', use);
+      if (refreshProfile) params.set('refresh', '1');
+      if (append && moreBtn) core.setButtonBusy(moreBtn, true, '正在加载');
+      else if (refreshProfile && refreshBtn) core.setButtonBusy(refreshBtn, true, '刷新中');
+
+      core
+        .restFetch('/intelligence/site-picks?' + params.toString(), { method: 'GET' })
+        .then(function (data) {
+          if (refreshBtn) core.setButtonBusy(refreshBtn, false, '', '刷新推荐');
+          if (moreBtn) core.setButtonBusy(moreBtn, false, '', '加载更多推荐');
+          if (data && data.profile && metaEl) {
+            var p = data.profile;
+            var kws = Array.isArray(p.keywords) && p.keywords.length ? '（' + p.keywords.join(' · ') + '）' : '';
+            metaEl.textContent = (p.summary || p.industry || '已按本站风格匹配高清配图') + kws;
+          }
+          var items = (data && Array.isArray(data.items) && data.items) || [];
+          if (!append) {
+            grid.innerHTML = items.length
+              ? items.map(renderPhotoCardHtml).join('')
+              : '<article class="wpphoto-picker-grid__card"><div class="wpphoto-picker-grid__body"><span class="wpphoto-picker-grid__title">暂无匹配推荐</span><span class="wpphoto-picker-grid__meta">请尝试切换版位或点击刷新推荐。</span></div></article>';
+          } else if (items.length) {
+            grid.insertAdjacentHTML('beforeend', items.map(renderPhotoCardHtml).join(''));
+          }
+          if (moreWrap) moreWrap.hidden = items.length < PAGE_SIZE;
+          if (refreshProfile) core.notify('已刷新推荐结果。');
+        })
+        .catch(function (err) {
+          if (refreshBtn) core.setButtonBusy(refreshBtn, false, '', '刷新推荐');
+          if (moreBtn) core.setButtonBusy(moreBtn, false, '', '加载更多推荐');
+          core.notify((err && err.message) || '暂时无法加载智能推荐，请稍后重试。', 'bad');
+        });
+    }
+
+    root.querySelectorAll('input[name="wpphoto_rec_use"]').forEach(function (radio) {
+      radio.addEventListener('change', function () { loadPicks(false, false); });
+    });
+    if (refreshBtn) refreshBtn.addEventListener('click', function () { loadPicks(false, true); });
+    if (moreBtn) moreBtn.addEventListener('click', function () { loadPicks(true, false); });
+    loadPicks(false, false);
+  }
+
   function boot() {
     initLightbox(importPhoto);
+    initInlineKeyBox();
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-wpphoto-import]') : null;
+      if (btn) importPhoto(btn.getAttribute('data-wpphoto-import'), btn);
+    });
     initDiscover();
+    initRecommended();
   }
 
   if (document.readyState === 'loading') {
