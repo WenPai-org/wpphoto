@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "slug": "wpphoto",
+  "name_zh": "文派图库",
+  "name_en": "WPPhoto",
+  "tagline_zh": "提供可商用高清配图检索入库、编辑器矢量图标、站点图标包导入、上传前压缩与防盗水印、SVG 安全过滤。",
+  "tier": "A",
+  "brand_style": "wenpai",
+  "channel": "wenpai",
+  "multisite_profile": "M2",
+  "lifecycle": "active",
+  "version": "0.3.0",
+  "requires_wp": "6.0",
+  "tested_wp": "7.2",
+  "requires_php": "7.4",
+  "urls": {
+    "home": "https://wpcy.com/photo",
+    "docs": "https://wpcy.com/document",
+    "support": "https://wpcy.com/support"
+  },
+  "affiliated_plugins": [
+    "wp-china-yes",
+    "wpmind",
+    "wpbridge"
+  ],
+  "include_paths": [
+    "wpphoto.php",
+    "uninstall.php",
+    "readme.txt",
+    "LICENSE",
+    "assets",
+    "includes",
+    "languages",
+    "lib"
+  ]
+}
