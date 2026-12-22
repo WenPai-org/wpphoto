@@ -119,7 +119,7 @@ if ( ! class_exists( 'WPPhoto_Editor_Picker', false ) ) {
 				return;
 			}
 
-			$ver = defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha';
+			$ver = defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0';
 			$url = defined( 'WPPHOTO_URL' ) ? rtrim( WPPHOTO_URL, '/' ) : '';
 			if ( '' === $url ) {
 				return;

@@ -160,7 +160,7 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 						'timeout' => 10,
 						'headers' => array(
 							'Accept'     => 'image/svg+xml,*/*',
-							'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ) . ' (WordPress; +https://wpcy.com/photo)',
+							'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0' ) . ' (WordPress; +https://wpcy.com/photo)',
 						),
 					)
 				);

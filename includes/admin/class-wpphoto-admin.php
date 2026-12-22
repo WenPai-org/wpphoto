@@ -194,7 +194,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'tab_param' => 'tab',
 					'tools'     => array(
 						'plugin'         => self::MENU_SLUG,
-						'plugin_version' => defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha',
+						'plugin_version' => defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0',
 					),
 				)
 			);
@@ -276,7 +276,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				Wenpai_Admin_Loader::enqueue( array( 'full' => true, 'page' => self::MENU_SLUG ) );
 			}
 
-			$ver = defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha';
+			$ver = defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0';
 			$url = defined( 'WPPHOTO_URL' ) ? rtrim( WPPHOTO_URL, '/' ) : '';
 			if ( '' === $url ) {
 				return;
@@ -436,7 +436,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				'feedback_label'     => __( '反馈', 'wpphoto' ),
 				'feedback_icon_html' => $ico( 'feedback' ),
 				'whitelabel'         => $display['whitelabel'],
-				'version'            => $display['plugin_name'] . ' ' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha' ),
+				'version'            => $display['plugin_name'] . ' ' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0' ),
 				'doc_url'            => $display['docs_url'],
 				'doc_label'          => '' !== $display['docs_url'] ? __( '使用文档', 'wpphoto' ) : '',
 			);

@@ -4,7 +4,7 @@ Tags: photos, icons, favicon, webp, svg
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.3.0-alpha
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,7 +23,7 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 == Changelog ==
 
-= 0.3.0-alpha =
+= 0.3.0 =
 * 接入 `wenpai-admin-ui` `v0.15.0` 五标签后台工作台（概览 / 图库 / 图标 / 设置 / 工具 + 帮助 / 反馈），支持简单与高级设置模式、单分栏独立保存与配置导出重置。
 * 新增概览页「今日推荐图」（零阻塞本地缓存与定时刷新）、服务额度与文派智储推荐位、底栏「最近入库 / 生态与连接」切换。
 * 接入墨图爱可实时矢量图标接口与 WordPress 7.2 原生图标注册表，支持 6 列无缝细线图标墙、60 枚默认混排与 SVG 路径规范化。

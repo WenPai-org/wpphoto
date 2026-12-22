@@ -51,7 +51,7 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 		 */
 		public static function boot() {
 			$basename = defined( 'WPPHOTO_BASENAME' ) ? (string) WPPHOTO_BASENAME : self::DEFAULT_PLUGIN_FILE;
-			$version  = defined( 'WPPHOTO_VERSION' ) ? (string) WPPHOTO_VERSION : '0.3.0-alpha';
+			$version  = defined( 'WPPHOTO_VERSION' ) ? (string) WPPHOTO_VERSION : '0.3.0';
 			return new self( $basename, $version );
 		}
 
@@ -62,7 +62,7 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 		 * @param string        $version     Current installed plugin version.
 		 * @param callable|null $http_client Optional offline test HTTP transport stub.
 		 */
-		public function __construct( $plugin_file = self::DEFAULT_PLUGIN_FILE, $version = '0.3.0-alpha', $http_client = null ) {
+		public function __construct( $plugin_file = self::DEFAULT_PLUGIN_FILE, $version = '0.3.0', $http_client = null ) {
 			$this->plugin_file = '' !== (string) $plugin_file ? (string) $plugin_file : self::DEFAULT_PLUGIN_FILE;
 			$dir               = dirname( $this->plugin_file );
 			$this->slug        = ( '' !== $dir && '.' !== $dir ) ? $dir : self::DEFAULT_SLUG;
@@ -291,6 +291,9 @@ if ( ! class_exists( 'WPPhoto_Updater', false ) ) {
 		 */
 		private function ensure_core_loaded() {
 			if ( class_exists( '\WenPai\PluginCore\Updater\UpdaterClient' ) ) {
+				return;
+			}
+			if ( ! defined( 'ABSPATH' ) && ! defined( 'WENPAI_CORE_UNIT_TEST' ) ) {
 				return;
 			}
 			$core_loader = dirname( __DIR__ ) . '/lib/wenpai-admin-ui/core/load.php';

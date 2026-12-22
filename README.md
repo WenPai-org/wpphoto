@@ -5,7 +5,7 @@
 - **产品主页**：https://wpcy.com/photo
 - **使用文档**：https://wpcy.com/document
 - **更新通道**：`https://updates.wenpai.net`
-- **当前版本**：`0.3.0-alpha`
+- **当前版本**：`0.3.0`
 - **后台界面架构**：Tier A（`wenpai-admin-ui` `v0.15.0`，4 主标签 `图库 / 图标 / 设置 / 工具` + 顶栏 `帮助 / 反馈`）
 
 ## 目录结构

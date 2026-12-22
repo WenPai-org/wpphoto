@@ -248,7 +248,7 @@ wpphoto_smoke_assert(
 	'mask_api_key masks middle characters safely'
 );
 
-// 11. v0.3.0-alpha MotuPhotos v0.45-v0.48 parity: 1920px preview, motu- prefix, commercialSafe/use/sort, picker config.
+// 11. v0.3.0 MotuPhotos v0.45-v0.48 parity: 1920px preview, motu- prefix, commercialSafe/use/sort, picker config.
 wpphoto_smoke_assert( true === wpphoto_supports( 'cybercdn_reveal' ), 'wpphoto_supports("cybercdn_reveal") returns true' );
 wpphoto_smoke_assert( true === wpphoto_supports( 'motuphotos_embed_picker' ), 'wpphoto_supports("motuphotos_embed_picker") returns true' );
 wpphoto_smoke_assert( true === wpphoto_supports( 'motuphotos_1920_preview' ), 'wpphoto_supports("motuphotos_1920_preview") returns true' );
@@ -508,7 +508,7 @@ $fake_http = static function ( $url, $body ) {
 		'sections'      => array( 'description' => '文派图库（WPPhoto）更新说明。' ),
 	);
 };
-$updater    = new WPPhoto_Updater( 'wpphoto/wpphoto.php', '0.3.0-alpha', $fake_http );
+$updater    = new WPPhoto_Updater( 'wpphoto/wpphoto.php', '0.3.0', $fake_http );
 $upd_obj    = $updater->check_update( false, array(), 'wpphoto/wpphoto.php', array() );
 $upd_yield  = $updater->check_update( (object) array( 'version' => '9.9.9' ), array(), 'wpphoto/wpphoto.php', array() );
 $modal_info = $updater->plugin_info( false, 'plugin_information', (object) array( 'slug' => 'wpphoto' ) );

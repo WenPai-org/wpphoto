@@ -79,7 +79,7 @@ if ( ! class_exists( 'WPPhoto_CyberCDN_Reveal', false ) ) {
 			if ( self::$enqueued || ! function_exists( 'wp_enqueue_style' ) || ! function_exists( 'wp_enqueue_script' ) ) {
 				return;
 			}
-			$ver = defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0-alpha';
+			$ver = defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0';
 			$url = defined( 'WPPHOTO_URL' ) ? rtrim( WPPHOTO_URL, '/' ) : '';
 			if ( '' === $url ) {
 				return;

@@ -17,7 +17,7 @@ if ( ! defined( 'WPPHOTO_TESTING' ) ) {
 	define( 'WPPHOTO_TESTING', true );
 }
 if ( ! defined( 'WPPHOTO_VERSION' ) ) {
-	define( 'WPPHOTO_VERSION', '0.3.0-alpha' );
+	define( 'WPPHOTO_VERSION', '0.3.0' );
 }
 if ( ! defined( 'WPPHOTO_DIR' ) ) {
 	define( 'WPPHOTO_DIR', dirname( __DIR__ ) . '/' );
