@@ -31,6 +31,9 @@ define( 'WPPHOTO_BASENAME', plugin_basename( __FILE__ ) );
 if ( file_exists( WPPHOTO_DIR . 'lib/wenpai-admin-ui/php/load.php' ) ) {
 	require_once WPPHOTO_DIR . 'lib/wenpai-admin-ui/php/load.php';
 }
+if ( file_exists( WPPHOTO_DIR . 'lib/wenpai-admin-ui/core/load.php' ) ) {
+	require_once WPPHOTO_DIR . 'lib/wenpai-admin-ui/core/load.php';
+}
 
 require_once WPPHOTO_DIR . 'includes/api.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-svg-sanitizer.php';
@@ -50,6 +53,7 @@ require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-site-icon.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-gallery.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-wpcy-bridge.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-updater.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-abilities.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-admin-shortcuts.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-schema.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin.php';
@@ -82,6 +86,7 @@ function wpphoto_boot() {
 	WPPhoto_Motu_Client::register_daily_cron();
 	WPPhoto_Admin_Shortcuts::register_hooks();
 	WPPhoto_Admin::register_hooks();
+	WPPhoto_Abilities::register_hooks();
 }
 add_action( 'plugins_loaded', 'wpphoto_boot', 15 );
 add_action( 'plugins_loaded', array( 'WPPhoto_Updater', 'boot' ), 20 );
