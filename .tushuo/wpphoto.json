@@ -30,13 +30,19 @@
         },
         {
           "n": 2,
-          "sel": "#wpphoto-daily-body",
+          "sel": "#wpphoto-toggle-key-box",
           "label": "浏览本地缓存的今日精选推荐配图"
         },
         {
           "n": 3,
           "sel": "[data-wenpai-drawer-toggle=\"wpphoto-overview-drawer\"]",
           "label": "展开查看默认导入尺寸与主机 WebP 环境详情"
+        }
+      ],
+      "masks": [
+        {
+          "sel": "#wpphoto-inline-key-input",
+          "mode": "blur"
         }
       ]
     },
@@ -46,10 +52,7 @@
       "caption": "切换至图库页签，按中英文关键词检索免版权高清图片，点击即可导入本站媒体库。",
       "do": [
         {
-          "click": "a[href*=\"tab=gallery\"]"
-        },
-        {
-          "waitFor": "#wpphoto-gallery-q",
+          "waitFor": ".wenpai-subnav",
           "timeout": 10000
         },
         {
@@ -59,35 +62,28 @@
       "marks": [
         {
           "n": 1,
-          "sel": "#wpphoto-gallery-q",
-          "label": "输入中文或英文主题关键词检索可商用高清配图"
+          "sel": ".wenpai-page-head",
+          "label": "查看图库页签标题与搜索入口"
         },
         {
           "n": 2,
-          "sel": "#wpphoto-quota-inline",
-          "label": "实时查看今日图库剩余免费导入额度"
+          "sel": ".wenpai-subnav",
+          "label": "在在线检索、推荐精选与已导入图库间切换"
         },
         {
           "n": 3,
-          "sel": "#wpphoto-gallery-grid",
-          "label": "预览精选图片并一键导入为本地媒体库附件"
+          "sel": ".wenpai-main .wenpai-stack",
+          "label": "浏览可商用高清配图并一键导入本地媒体库"
         }
       ],
-      "masks": [
-        {
-          "sel": "#wpphoto-inline-key-input",
-          "style": "blur"
-        }
-      ]
+      "masks": [],
+      "wpAdminPath": "upload.php?page=wpphoto&tab=gallery"
     },
     {
       "name": "settings-and-api",
       "title": "配置上传前压缩、隐私清理与接口密钥",
       "caption": "在设置页的高级视图中管理默认导入尺寸、大图渐进加载与可选接口密钥，上传前自动清除拍摄位置信息。",
       "do": [
-        {
-          "click": "a[href*=\"tab=settings\"]"
-        },
         {
           "waitFor": "[data-wpphoto-settings-form]",
           "timeout": 10000
@@ -116,18 +112,16 @@
       "masks": [
         {
           "sel": "#wenpai-f-wpphoto_settings-motu_api_key",
-          "style": "blur"
+          "mode": "blur"
         }
-      ]
+      ],
+      "wpAdminPath": "upload.php?page=wpphoto&tab=settings&mode=advanced"
     },
     {
       "name": "help-and-privacy",
       "title": "默认关闭的匿名统计开关与文派文档入口",
       "caption": "在帮助页签中，匿名使用统计默认关闭且绝不采集任何密钥或媒体内容；文档统一指向文派文档中心。",
       "do": [
-        {
-          "click": "a[href*=\"tab=help\"]"
-        },
         {
           "waitFor": "[data-wenpai-telemetry-card=\"1\"]",
           "timeout": 10000
@@ -147,7 +141,8 @@
           "sel": ".wenpai-footer a[href*=\"wpcy.com\"], footer a[href*=\"wpcy.com\"]",
           "label": "打开文派官方文档查阅图库与矢量图标说明"
         }
-      ]
+      ],
+      "wpAdminPath": "upload.php?page=wpphoto&tab=help"
     }
   ]
 }
