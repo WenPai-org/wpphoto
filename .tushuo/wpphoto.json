@@ -1,0 +1,153 @@
+{
+  "name": "wpphoto",
+  "title": "文派图库（WPPhoto）快速上手与配置教程",
+  "plugin": "wpphoto",
+  "preset": "tutorial",
+  "wpAdminPath": "upload.php?page=wpphoto",
+  "readyWait": 800,
+  "setup": [
+    {
+      "waitFor": ".wenpai-app",
+      "timeout": 10000
+    }
+  ],
+  "shots": [
+    {
+      "name": "overview",
+      "title": "查看高清配图入库与每日额度总览",
+      "caption": "进入文派图库概览页，即可查看已入库配图、编辑器图标、今日图库余量及生态对象存储协同状态。",
+      "do": [
+        {
+          "waitFor": "[data-wpphoto-overview]",
+          "timeout": 10000
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "[data-wpphoto-overview] .wenpai-stat-hub",
+          "label": "查看已入库配图、编辑器图标与今日免费额度余量"
+        },
+        {
+          "n": 2,
+          "sel": "#wpphoto-daily-body",
+          "label": "浏览本地缓存的今日精选推荐配图"
+        },
+        {
+          "n": 3,
+          "sel": "[data-wenpai-drawer-toggle=\"wpphoto-overview-drawer\"]",
+          "label": "展开查看默认导入尺寸与主机 WebP 环境详情"
+        }
+      ]
+    },
+    {
+      "name": "gallery-search",
+      "title": "检索可商用高清配图并一键入库",
+      "caption": "切换至图库页签，按中英文关键词检索免版权高清图片，点击即可导入本站媒体库。",
+      "do": [
+        {
+          "click": "a[href*=\"tab=gallery\"]"
+        },
+        {
+          "waitFor": "#wpphoto-gallery-q",
+          "timeout": 10000
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "#wpphoto-gallery-q",
+          "label": "输入中文或英文主题关键词检索可商用高清配图"
+        },
+        {
+          "n": 2,
+          "sel": "#wpphoto-quota-inline",
+          "label": "实时查看今日图库剩余免费导入额度"
+        },
+        {
+          "n": 3,
+          "sel": "#wpphoto-gallery-grid",
+          "label": "预览精选图片并一键导入为本地媒体库附件"
+        }
+      ],
+      "masks": [
+        {
+          "sel": "#wpphoto-inline-key-input",
+          "style": "blur"
+        }
+      ]
+    },
+    {
+      "name": "settings-and-api",
+      "title": "配置上传前压缩、隐私清理与接口密钥",
+      "caption": "在设置页的高级视图中管理默认导入尺寸、大图渐进加载与可选接口密钥，上传前自动清除拍摄位置信息。",
+      "do": [
+        {
+          "click": "a[href*=\"tab=settings\"]"
+        },
+        {
+          "waitFor": "[data-wpphoto-settings-form]",
+          "timeout": 10000
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "#wenpai-f-wpphoto_settings-default_variant",
+          "label": "选择默认导入图片规格（1280px 标清或 1920px 高清）"
+        },
+        {
+          "n": 2,
+          "sel": "#wenpai-f-wpphoto_settings-preupload_strip_exif",
+          "label": "上传前在浏览器端自动抹除照片拍摄位置与设备信息"
+        },
+        {
+          "n": 3,
+          "sel": "[data-wpphoto-settings-form]",
+          "label": "保存当前站点的图库与上传前处理规则"
+        }
+      ],
+      "masks": [
+        {
+          "sel": "#wenpai-f-wpphoto_settings-motu_api_key",
+          "style": "blur"
+        }
+      ]
+    },
+    {
+      "name": "help-and-privacy",
+      "title": "默认关闭的匿名统计开关与文派文档入口",
+      "caption": "在帮助页签中，匿名使用统计默认关闭且绝不采集任何密钥或媒体内容；文档统一指向文派文档中心。",
+      "do": [
+        {
+          "click": "a[href*=\"tab=help\"]"
+        },
+        {
+          "waitFor": "[data-wenpai-telemetry-card=\"1\"]",
+          "timeout": 10000
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "marks": [
+        {
+          "n": 1,
+          "sel": "[data-wenpai-telemetry-card=\"1\"]",
+          "label": "匿名使用情况统计开关（默认关闭、零密钥与个人数据）"
+        },
+        {
+          "n": 2,
+          "sel": ".wenpai-footer a[href*=\"wpcy.com\"], footer a[href*=\"wpcy.com\"]",
+          "label": "打开文派官方文档查阅图库与矢量图标说明"
+        }
+      ]
+    }
+  ]
+}

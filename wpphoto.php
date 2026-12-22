@@ -52,11 +52,16 @@ require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-icons.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-package.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-site-icon.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-gallery.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-multisite-store.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-telemetry.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-mind-bridge.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-mind-recommender.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-site-audit.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-rest-intelligence.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-wpcy-bridge.php';
+require_once WPPHOTO_DIR . 'includes/demo/class-wpphoto-demo-catalog.php';
+require_once WPPHOTO_DIR . 'includes/demo/class-wpphoto-demo-fixtures.php';
+require_once WPPHOTO_DIR . 'includes/demo/class-wpphoto-demo-cli.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-updater.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-abilities.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-admin-shortcuts.php';
@@ -89,8 +94,14 @@ function wpphoto_boot() {
 	WPPhoto_Mind_Bridge::register_hooks();
 	WPPhoto_REST_Intelligence::register_hooks();
 	WPPhoto_CyberCDN_Reveal::register_hooks();
+	if ( function_exists( 'is_multisite' ) && is_multisite() ) {
+		WPPhoto_Multisite_Store::register_cleanup_hook();
+	}
 	WPPhoto_WPCY_Bridge::register_hooks();
 	WPPhoto_Motu_Client::register_daily_cron();
+	if ( defined( 'WP_CLI' ) && WP_CLI && class_exists( 'WP_CLI' ) ) {
+		WP_CLI::add_command( 'wpphoto demo', 'WPPhoto_Demo_CLI' );
+	}
 	WPPhoto_Admin_Shortcuts::register_hooks();
 	WPPhoto_Admin::register_hooks();
 	WPPhoto_Abilities::register_hooks();
@@ -107,6 +118,7 @@ add_action( 'plugins_loaded', array( 'WPPhoto_Updater', 'boot' ), 20 );
 function wpphoto_deactivate( $network_wide = false ) {
 	if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
 		wp_clear_scheduled_hook( WPPhoto_Motu_Client::DAILY_CRON_HOOK );
+		wp_clear_scheduled_hook( 'wenpai_core_usage_beacon_wpphoto' );
 	}
 	if ( $network_wide && function_exists( 'is_multisite' ) && is_multisite() && function_exists( 'get_sites' ) && function_exists( 'switch_to_blog' ) && function_exists( 'restore_current_blog' ) ) {
 		$site_ids = get_sites(
@@ -121,6 +133,7 @@ function wpphoto_deactivate( $network_wide = false ) {
 				try {
 					if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
 						wp_clear_scheduled_hook( WPPhoto_Motu_Client::DAILY_CRON_HOOK );
+						wp_clear_scheduled_hook( 'wenpai_core_usage_beacon_wpphoto' );
 					}
 				} finally {
 					restore_current_blog();

@@ -326,7 +326,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 
 			Wenpai_Admin_UI::help_page(
 				array(
-					'slug'        => 'wpphoto',
+					'slug'             => 'wpphoto',
+					'telemetry_opt_in' => class_exists( 'WPPhoto_Telemetry', false ) ? WPPhoto_Telemetry::help_page_config( $display ) : array(),
 					'whitelabel'  => $display['whitelabel'],
 					'quick_links' => $quick_links,
 					'groups'      => array(

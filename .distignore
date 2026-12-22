@@ -1,0 +1,17 @@
+.DS_Store
+.forgejo
+.git
+.github
+.gitignore
+.distignore
+.tushuo
+README.md
+dist
+docs
+lib/wenpai-admin-ui/phpcs.xml.dist
+lib/wenpai-admin-ui/scripts
+node_modules
+prototypes
+scripts
+tests
+vendor
