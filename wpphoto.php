@@ -4,7 +4,8 @@
  * Plugin URI: https://wpcy.com/photo
  * Description: 文派图库（WPPhoto）：提供可商用高清配图检索入库、编辑器矢量图标、站点图标包导入、上传前压缩与防盗水印、SVG 安全过滤。
  * Version: 0.3.0
- * Requires at least: 6.0
+ * Requires at least: 6.2
+ * Tested up to: 7.2
  * Requires PHP: 7.4
  * Author: 文派开源
  * Author URI: https://wpcy.com

@@ -282,7 +282,7 @@
           blocks.push(
             renderGroup('缺少特色图的内容', (data && data.missing_featured) || [], function (it) {
               var act = it.edit_url
-                ? '<a class="btn btn-ghost btn-sm" href="' + core.escapeText(it.edit_url) + '" target="_blank" rel="noopener">去配图</a>'
+                ? '<a class="btn btn-ghost btn-sm" href="' + core.escapeText(it.edit_url) + '" target="_blank" rel="noopener noreferrer">去配图</a>'
                 : '';
               return (
                 '<div class="wpphoto-batch-list__row">' +
@@ -295,7 +295,7 @@
           blocks.push(
             renderGroup('含外部热链图片的内容', (data && data.external_hotlinks) || [], function (it) {
               var act = it.edit_url
-                ? '<a class="btn btn-ghost btn-sm" href="' + core.escapeText(it.edit_url) + '" target="_blank" rel="noopener">查看文章</a>'
+                ? '<a class="btn btn-ghost btn-sm" href="' + core.escapeText(it.edit_url) + '" target="_blank" rel="noopener noreferrer">查看文章</a>'
                 : '';
               return (
                 '<div class="wpphoto-batch-list__row">' +
@@ -309,7 +309,7 @@
           blocks.push(
             renderGroup('体积较大的本地图片', (data && data.oversized_local) || [], function (it) {
               var act = it.edit_url
-                ? '<a class="btn btn-ghost btn-sm" href="' + core.escapeText(it.edit_url) + '" target="_blank" rel="noopener">查看媒体</a>'
+                ? '<a class="btn btn-ghost btn-sm" href="' + core.escapeText(it.edit_url) + '" target="_blank" rel="noopener noreferrer">查看媒体</a>'
                 : '';
               var tag = it.offloaded ? '已上云' : '仅本地';
               return (

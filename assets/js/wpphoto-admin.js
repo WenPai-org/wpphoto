@@ -277,7 +277,7 @@
               link.className = 'btn btn-secondary btn-sm';
               link.href = cfg.mediaEditBase + encodeURIComponent(res.attachment_id);
               link.target = '_blank';
-              link.rel = 'noopener';
+              link.rel = 'noopener noreferrer';
               link.textContent = '查看媒体';
               btn.replaceWith(link);
             }
