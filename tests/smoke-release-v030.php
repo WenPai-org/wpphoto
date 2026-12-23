@@ -156,12 +156,13 @@ wpphoto_rel_assert(
 wpphoto_rel_assert(
 	1 === preg_match( '/^\s*\*\s*Version:\s*0\.3\.0\s*$/m', $main_src )
 		&& 1 === preg_match( '/^\s*\*\s*Plugin Name:\s*文派图库\s*$/mu', $main_src )
-		&& 1 === preg_match( '/^\s*\*\s*Requires at least:\s*6\.0\s*$/m', $main_src )
+		&& 1 === preg_match( '/^\s*\*\s*Requires at least:\s*6\.2\s*$/m', $main_src )
+		&& 1 === preg_match( '/^\s*\*\s*Tested up to:\s*7\.2\s*$/m', $main_src )
 		&& 1 === preg_match( '/^\s*\*\s*Requires PHP:\s*7\.4\s*$/m', $main_src )
 		&& 1 === preg_match( '/^\s*\*\s*Text Domain:\s*wpphoto\s*$/m', $main_src )
 		&& 1 === preg_match( '/^\s*\*\s*Domain Path:\s*\/languages\s*$/m', $main_src )
 		&& 1 === preg_match( '/^\s*\*\s*Update URI:\s*https:\/\/updates\.wenpai\.net\s*$/m', $main_src ),
-	'wpphoto.php header declares Version 0.3.0, Domain Path /languages, PHP 7.4, WP 6.0, and Update URI'
+	'wpphoto.php header declares Version 0.3.0, Domain Path /languages, PHP 7.4, WP 6.2, Tested up to 7.2, and Update URI'
 );
 wpphoto_rel_assert(
 	1 === preg_match( '/^Stable tag:\s*0\.3\.0\s*$/m', $readme_src )

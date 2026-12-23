@@ -133,6 +133,12 @@ if ( ! class_exists( 'WPPhoto_CyberCDN_Reveal', false ) ) {
 
 			$width         = isset( $args['width'] ) ? max( 0, (int) $args['width'] ) : 0;
 			$height        = isset( $args['height'] ) ? max( 0, (int) $args['height'] ) : 0;
+			if ( $width <= 0 && preg_match( '/\bwidth=["\'](\d+)["\']/i', $img_html, $wm ) ) {
+				$width = (int) $wm[1];
+			}
+			if ( $height <= 0 && preg_match( '/\bheight=["\'](\d+)["\']/i', $img_html, $hm ) ) {
+				$height = (int) $hm[1];
+			}
 			$light_surface = ! empty( $args['light_surface'] );
 			$thumb_url     = isset( $args['thumb_url'] ) ? trim( (string) $args['thumb_url'] ) : '';
 			$bg_color      = isset( $args['bg_color'] ) && preg_match( '/^#[0-9a-fA-F]{6}$/', (string) $args['bg_color'] )
@@ -148,6 +154,23 @@ if ( ! class_exists( 'WPPhoto_CyberCDN_Reveal', false ) ) {
 				$img_html = (string) preg_replace( '/class="([^"]*)"/i', 'class="$1 wpphoto-cdn-hd"', $img_html, 1 );
 			} else {
 				$img_html = (string) preg_replace( '/<img\b/i', '<img class="wpphoto-cdn-hd"', $img_html, 1 );
+			}
+
+			// Ensure safe explicit dimensions and async decoding on the HD <img> to eliminate CLS.
+			$extra_img_attrs = '';
+			if ( $width > 0 && $height > 0 ) {
+				if ( ! preg_match( '/\bwidth\s*=/i', $img_html ) ) {
+					$extra_img_attrs .= ' width="' . self::esc_attr_safe( (string) $width ) . '"';
+				}
+				if ( ! preg_match( '/\bheight\s*=/i', $img_html ) ) {
+					$extra_img_attrs .= ' height="' . self::esc_attr_safe( (string) $height ) . '"';
+				}
+			}
+			if ( ! preg_match( '/\bdecoding\s*=/i', $img_html ) ) {
+				$extra_img_attrs .= ' decoding="async"';
+			}
+			if ( '' !== $extra_img_attrs ) {
+				$img_html = (string) preg_replace( '/<img\b/i', '<img' . $extra_img_attrs, $img_html, 1 );
 			}
 
 			$classes = array( 'wpphoto-cdn-reveal' );
@@ -168,13 +191,16 @@ if ( ! class_exists( 'WPPhoto_CyberCDN_Reveal', false ) ) {
 
 			$blur_html = '';
 			if ( '' !== $thumb_url ) {
-				$blur_html = '<img src="' . self::esc_url_safe( $thumb_url ) . '" alt="" aria-hidden="true" decoding="async" class="wpphoto-cdn-blur" />';
+				$blur_dims = ( $width > 0 && $height > 0 )
+					? ' width="' . self::esc_attr_safe( (string) $width ) . '" height="' . self::esc_attr_safe( (string) $height ) . '"'
+					: '';
+				$blur_html = '<img src="' . self::esc_url_safe( $thumb_url ) . '" alt="" aria-hidden="true"' . $blur_dims . ' decoding="async" class="wpphoto-cdn-blur" />';
 			}
 
 			$logo_url = self::wordmark_url( $light_surface );
 			$overlay  = '<span class="wpphoto-cdn-shimmer" aria-hidden="true"></span>'
 				. '<span class="wpphoto-cdn-overlay" role="status" aria-live="polite">'
-				. '<img src="' . self::esc_url_safe( $logo_url ) . '" alt="CyberCDN" width="129" height="28" class="wpphoto-cdn-logo" />'
+				. '<img src="' . self::esc_url_safe( $logo_url ) . '" alt="CyberCDN" width="129" height="28" decoding="async" class="wpphoto-cdn-logo" />'
 				. '<span class="wpphoto-cdn-beam" aria-hidden="true"><span class="wpphoto-cdn-beam-fill"></span></span>'
 				. '</span>';
 

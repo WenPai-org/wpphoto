@@ -181,7 +181,7 @@
           link.className = 'btn btn-ghost btn-sm';
           link.href = editUrl;
           link.target = '_blank';
-          link.rel = 'noopener';
+          link.rel = 'noopener noreferrer';
           link.textContent = '查看媒体';
           btn.parentNode.replaceChild(link, btn);
         } else {

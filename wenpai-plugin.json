@@ -10,7 +10,7 @@
   "multisite_profile": "M2",
   "lifecycle": "active",
   "version": "0.3.0",
-  "requires_wp": "6.0",
+  "requires_wp": "6.2",
   "tested_wp": "7.2",
   "requires_php": "7.4",
   "urls": {

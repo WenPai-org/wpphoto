@@ -332,8 +332,9 @@ wpphoto_smoke_assert(
 	'CyberCDN reveal strictly skips small thumbnails (<420px)'
 );
 $wrapped_light = WPPhoto_CyberCDN_Reveal::wrap_image_html(
-	$raw_big_img,
+	'<img src="https://example.test/unsized-hero.webp" alt="Unsized" class="wp-image-77" />',
 	array(
+		'thumb_url'     => 'https://example.test/unsized-thumb.webp',
 		'width'         => 1200,
 		'height'        => 800,
 		'light_surface' => true,
@@ -341,8 +342,11 @@ $wrapped_light = WPPhoto_CyberCDN_Reveal::wrap_image_html(
 );
 wpphoto_smoke_assert(
 	false !== strpos( $wrapped_light, 'is-light-surface' )
-		&& false !== strpos( $wrapped_light, 'cybercdn-wordmark-dark.svg' ),
-	'CyberCDN reveal switches to dark wordmark and zero-vignette class on light surfaces'
+		&& false !== strpos( $wrapped_light, 'cybercdn-wordmark-dark.svg' )
+		&& false !== strpos( $wrapped_light, 'width="1200"' )
+		&& false !== strpos( $wrapped_light, 'height="800"' )
+		&& 3 === substr_count( $wrapped_light, 'decoding="async"' ),
+	'CyberCDN reveal switches to dark wordmark and backfills width/height + decoding="async" on all 3 frontend <img> tags'
 );
 
 // 13. Tier A Admin (Scheme A: 4 tabs 图库/图标/设置/工具 + 帮助) & naming parity.
@@ -478,6 +482,30 @@ wpphoto_smoke_assert(
 		&& false !== strpos( $ed_cfg['pickerUrl'], '/embed/picker?' ),
 	'WPPhoto_Editor_Picker::build_config exposes live picker URL and pure Chinese label'
 );
+
+$GLOBALS['typenow'] = 'shop_order';
+if ( ! function_exists( 'post_type_supports' ) ) {
+	function post_type_supports( $pt, $feat ) {
+		return in_array( $pt, array( 'post', 'page' ), true ) && in_array( $feat, array( 'editor', 'thumbnail' ), true );
+	}
+}
+wpphoto_smoke_assert(
+	false === WPPhoto_Preupload::screen_supports_media( 'post.php' )
+		&& false === WPPhoto_Preupload::screen_supports_media( 'post-new.php' )
+		&& true === WPPhoto_Preupload::screen_supports_media( 'upload.php' ),
+	'WPPhoto_Preupload::screen_supports_media skips non-media CPTs on post.php/post-new.php while allowing upload.php'
+);
+$GLOBALS['typenow'] = 'attachment';
+wpphoto_smoke_assert(
+	true === WPPhoto_Preupload::screen_supports_media( 'post.php' ),
+	'WPPhoto_Preupload::screen_supports_media allows attachment on post.php'
+);
+$GLOBALS['typenow'] = 'post';
+wpphoto_smoke_assert(
+	true === WPPhoto_Preupload::screen_supports_media( 'post-new.php' ),
+	'WPPhoto_Preupload::screen_supports_media allows editor/thumbnail post_type on post-new.php'
+);
+unset( $GLOBALS['typenow'] );
 
 // 17. Self-hosted updater (`updates.wenpai.net`) standalone + WPCY yield checks.
 $fake_http = static function ( $url, $body ) {

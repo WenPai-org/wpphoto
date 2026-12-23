@@ -149,6 +149,31 @@ if ( ! class_exists( 'WPPhoto_Preupload', false ) ) {
 		}
 
 		/**
+		 * Check whether a `post.php` or `post-new.php` screen supports media uploads.
+		 *
+		 * @param string $hook Current admin screen hook suffix.
+		 * @return bool
+		 */
+		public static function screen_supports_media( $hook ) {
+			$hook = (string) $hook;
+			if ( 'post.php' !== $hook && 'post-new.php' !== $hook ) {
+				return true;
+			}
+			$screen    = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			$post_type = ( is_object( $screen ) && ! empty( $screen->post_type ) ) ? (string) $screen->post_type : '';
+			if ( '' === $post_type && isset( $GLOBALS['typenow'] ) && is_string( $GLOBALS['typenow'] ) ) {
+				$post_type = $GLOBALS['typenow'];
+			}
+			if ( '' === $post_type || 'attachment' === $post_type ) {
+				return true;
+			}
+			if ( ! function_exists( 'post_type_supports' ) ) {
+				return true;
+			}
+			return post_type_supports( $post_type, 'editor' ) || post_type_supports( $post_type, 'thumbnail' );
+		}
+
+		/**
 		 * Enqueue pre-upload processor on media and editor screens.
 		 *
 		 * @param string $hook Current admin screen hook suffix.
@@ -156,6 +181,9 @@ if ( ! class_exists( 'WPPhoto_Preupload', false ) ) {
 		 */
 		public static function enqueue_assets( $hook ) {
 			if ( ! in_array( (string) $hook, self::TARGET_SCREENS, true ) ) {
+				return;
+			}
+			if ( ! self::screen_supports_media( (string) $hook ) ) {
 				return;
 			}
 			if ( ! current_user_can( 'upload_files' ) ) {

@@ -459,7 +459,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 				echo '<a class="btn btn-ghost btn-sm" id="wpphoto-lightbox-web" href="#" target="_blank" rel="noopener noreferrer" hidden>' . esc_html__( '查看原图', 'wpphoto' ) . '</a>';
 			}
 			echo '<button type="button" class="btn btn-primary btn-sm" id="wpphoto-lightbox-action" hidden>' . esc_html__( '导入媒体库', 'wpphoto' ) . '</button>';
-			echo '<a class="btn btn-secondary btn-sm" id="wpphoto-lightbox-edit" href="#" target="_blank" rel="noopener" hidden>' . esc_html__( '查看媒体', 'wpphoto' ) . '</a>';
+			echo '<a class="btn btn-secondary btn-sm" id="wpphoto-lightbox-edit" href="#" target="_blank" rel="noopener noreferrer" hidden>' . esc_html__( '查看媒体', 'wpphoto' ) . '</a>';
 			echo '<button type="button" class="btn btn-ghost btn-sm" id="wpphoto-lightbox-close">' . esc_html__( '关闭', 'wpphoto' ) . '</button>';
 			echo '</div>';
 			echo '</div>';
