@@ -294,8 +294,21 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 
 		private static function render_recommended_view( array $mind_status ) {
 			if ( empty( $mind_status['ready'] ) ) {
-				$spec = WPPhoto_Mind_Bridge::capability_spec( 'wpphoto-wpmind-recommend' );
-				WPPhoto_Mind_Bridge::render_capability_card( $spec, __( '文派心思', 'wpphoto' ) );
+				$display    = function_exists( 'wpphoto_plugin_display' ) ? wpphoto_plugin_display() : array();
+				$hide_links = ! empty( $display['hide_links'] ) || ! empty( $display['whitelabel'] );
+				Wenpai_Admin_UI::card_open( array( 'tight' => true ) );
+				Wenpai_Admin_UI::unlock_gate(
+					array(
+						'requires_plugin'     => 'wpmind',
+						'feature_title'       => __( '智能荐图', 'wpphoto' ),
+						'feature_desc'        => __( '启用文派心思并配置模型通道后，可按本站风格与文章主题推荐高清配图；日常图库检索保持免费。', 'wpphoto' ),
+						'active_status_label' => __( '已启用 · 待配置', 'wpphoto' ),
+						'manage_url'          => ! empty( $mind_status['settings_url'] ) ? (string) $mind_status['settings_url'] : '',
+						'manage_label'        => __( '前往配置', 'wpphoto' ),
+						'whitelabel'          => $hide_links,
+					)
+				);
+				Wenpai_Admin_UI::card_close();
 				return;
 			}
 

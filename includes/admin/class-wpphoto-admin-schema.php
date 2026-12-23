@@ -343,15 +343,20 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 						return array( 'level' => 'mute', 'text' => __( '未安装', 'wpphoto' ) );
 					},
 				),
+				'wpcy_suite_audit_quota' => array(
+					'type' => 'toggle', 'icon' => 'shield-check', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => false,
+					'label' => __( '站内图片体检与每日额度协同', 'wpphoto' ),
+					'desc' => __( '启用文派叶子后解锁站内图片体检与图库/图标每日免费额度提升，并继承全套白标；基础检索与本地处理保持免费。', 'wpphoto' ),
+					'requires_plugin' => 'wp-china-yes',
+					'requires_plugin_args' => array( 'feature_desc' => __( '启用文派叶子后解锁站内图片体检与图库/图标每日免费额度提升；基础检索保持免费。', 'wpphoto' ) ),
+				),
 				'geo_image_schema'     => array(
-					'type'    => 'toggle',
-					'icon'    => 'search',
-					'layout'  => 'row',
-					'tab'     => array( 'security' ),
-					'default' => false,
-					'label'   => __( '配图结构化数据联动', 'wpphoto' ),
-					'desc'    => __( '依赖文派心思；未启用时保留选择并自动跳过。', 'wpphoto' ),
-					'tip'     => __( '开启后，将墨图配图的描述与许可信息同步至文派心思文章结构化数据，便于搜索引擎理解配图。', 'wpphoto' ),
+					'type' => 'toggle', 'icon' => 'search', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => false,
+					'label' => __( '配图结构化数据联动', 'wpphoto' ),
+					'desc' => __( '启用文派心思后将墨图配图的描述与许可信息同步至文章结构化数据；免密钥日常图库检索保持免费。', 'wpphoto' ),
+					'tip' => __( '开启后，将墨图配图的描述与许可信息同步至文派心思文章结构化数据，便于搜索引擎理解配图。', 'wpphoto' ),
+					'requires_plugin' => 'wpmind',
+					'requires_plugin_args' => array( 'feature_desc' => __( '启用文派心思（WPMind）后解锁配图结构化数据联动与智能荐图；基础图库检索保持免费。', 'wpphoto' ) ),
 				),
 				'enable_ai_abilities'  => array(
 					'type'    => 'toggle',

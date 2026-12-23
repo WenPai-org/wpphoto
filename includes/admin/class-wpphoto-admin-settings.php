@@ -303,6 +303,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 					'tile'  => false,
 				)
 			);
+			$settings->render_field( 'wpcy_suite_audit_quota' );
 			$settings->render_field( 'wpmind_status' );
 			$settings->render_field( 'geo_image_schema' );
 			$settings->render_field( 'enable_ai_abilities' );

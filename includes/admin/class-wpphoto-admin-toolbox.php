@@ -109,8 +109,16 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			$hide_links = ! empty( $display['hide_links'] );
 
 			if ( ! $unlocked ) {
-				$spec = WPPhoto_Site_Audit::capability_spec( 'wpphoto-wpcy-audit' );
-				WPPhoto_Mind_Bridge::render_capability_card( $spec, __( '文派叶子', 'wpphoto' ) );
+				Wenpai_Admin_UI::card_open( array( 'tight' => true ) );
+				Wenpai_Admin_UI::unlock_gate(
+					array(
+						'requires_plugin' => 'wp-china-yes',
+						'feature_title'   => __( '站内图片体检', 'wpphoto' ),
+						'feature_desc'    => __( '启用文派叶子后可扫描站内缺少特色图的内容、正文外部热链与超大本地图片；图库检索与本地压缩保持免费。', 'wpphoto' ),
+						'whitelabel'      => $hide_links,
+					)
+				);
+				Wenpai_Admin_UI::card_close();
 				return;
 			}
 

@@ -82,6 +82,8 @@ if ( ! function_exists( 'wpphoto_is_wpcy_active' ) ) {
 			|| class_exists( '\\WenPai\\ChinaYes\\Core\\Plugin', false );
 
 		if ( function_exists( 'apply_filters' ) ) {
+			$active = (bool) apply_filters( 'wenpai_is_wp-china-yes_active', $active ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Documented S2 unlock gate hook.
+			$active = (bool) apply_filters( 'wenpai_is_wp_china_yes_active', $active ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Documented S2 unlock gate hook alias.
 			$active = (bool) apply_filters( 'wpphoto_is_wpcy_active', $active );
 		}
 		return $active;
@@ -219,6 +221,7 @@ if ( ! function_exists( 'wpphoto_is_wpmind_active' ) ) {
 	function wpphoto_is_wpmind_active() {
 		$active = function_exists( 'wpmind_is_available' ) && (bool) wpmind_is_available();
 		if ( function_exists( 'apply_filters' ) ) {
+			$active = (bool) apply_filters( 'wenpai_is_wpmind_active', $active ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Documented S2 unlock gate hook.
 			$active = (bool) apply_filters( 'wpphoto_is_wpmind_active', $active );
 		}
 		return $active;

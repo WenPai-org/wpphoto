@@ -81,7 +81,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 						array( 'label' => __( '已入库配图', 'wpphoto' ), 'value' => (string) count( $imported ), 'unit' => __( '张', 'wpphoto' ) ),
 						array( 'label' => __( '编辑器图标', 'wpphoto' ), 'value' => (string) count( $icons_state['icons'] ), 'unit' => __( '枚', 'wpphoto' ) ),
 						array( 'label' => __( '今日图库余量', 'wpphoto' ), 'value' => (int) $quota['daily_remaining'] . ' / ' . (int) $quota['daily_cap'], 'unit' => __( '张', 'wpphoto' ) ),
-						array( 'label' => __( '站点图标', 'wpphoto' ), 'value' => $icon_id > 0 ? __( '已设置', 'wpphoto' ) : __( '未设置', 'wpphoto' ) ),
+						$icon_id > 0
+							? array( 'label' => __( '站点图标', 'wpphoto' ), 'value' => __( '已设置', 'wpphoto' ) )
+							: array( 'label' => __( '站点图标', 'wpphoto' ), 'empty' => true, 'empty_text' => __( '未设置', 'wpphoto' ) ),
 					),
 					'alert'     => $alert_cfg,
 					'channels'  => array(
