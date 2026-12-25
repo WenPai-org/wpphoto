@@ -1,55 +1,55 @@
 # 文派图库（WPPhoto）
 
-文派（WenPai）WordPress 视觉与媒体插件，提供可商用高清实拍零外链导入、文章大图渐进显影、站点图标工坊、浏览器本地图片批处理与上传前预处理、以及 SVG 白名单安全净化。
+文派（WenPai）WordPress 视觉与媒体插件，提供可商用高清实拍零外链导入、WordPress 7.2 原生开源矢量图标库、墨图站点图标包与工具压缩包识别入库、上传前浏览器端压缩与双模式防盗水印、SVG 安全过滤，以及与文派心思联动的智能荐图与文派叶子联动的站内图片体检。
 
 - **产品主页**：https://wpcy.com/photo
 - **使用文档**：https://wpcy.com/document
 - **更新通道**：`https://updates.wenpai.net`
 - **当前版本**：`0.3.0`
-- **后台界面架构**：Tier A（`wenpai-admin-ui` `v0.15.0`，4 主标签 `图库 / 图标 / 设置 / 工具` + 顶栏 `帮助 / 反馈`）
+- **后台界面架构**：Tier A（`wenpai-admin-ui` `v0.18.1` + `wenpai-plugin-core` `v0.3.0`，5 主标签 `概览 / 图库 / 图标 / 设置 / 工具` + 顶栏 `帮助 / 反馈`）
 
 ## 目录结构
 
 ```text
 wpphoto/
-├── wpphoto.php                             # 插件入口与加载引导
-├── uninstall.php                           # 独立卸载清理脚本（删除配置与缓存，保留媒体附件）
+├── wpphoto.php                               # 插件入口、WP 6.7+ init 延迟翻译加载与服务启动
+├── uninstall.php                             # 独立卸载清理脚本（单站与多站点清理，保留媒体与站点图标）
+├── wenpai-plugin.json                        # 插件元数据与发行白名单真源
 ├── includes/
-│   ├── api.php                             # 公共 PHP 互操作 API
-│   ├── class-wpphoto-svg-sanitizer.php     # 严格 SVG 标签与属性白名单净化器
-│   ├── class-wpphoto-svg-upload.php        # SVG 角色授权与上传预过滤双闸
-│   ├── class-wpphoto-motu-mapper.php       # 图库资产 18D 附件元数据与预览地址映射
-│   ├── class-wpphoto-motu-client.php       # 图库检索、今日一图、选图器配置与离线保护
-│   ├── class-wpphoto-media-importer.php    # 零外链本地媒体入库（1920px WebP、去重复用）
-│   ├── class-wpphoto-cybercdn-reveal.php   # 文章大图（>=420px）渐进模糊显影
-│   ├── class-wpphoto-preupload.php         # 媒体库上传前浏览器本地预处理配置
-│   ├── class-wpphoto-editor-picker.php     # 区块与经典编辑器图库选图弹窗接入
-│   ├── class-wpphoto-rest-site-icon.php    # 站点图标保存与矢量图标头部输出
-│   ├── class-wpphoto-rest-gallery.php      # 图库检索、导入与本地批处理上传接口
-│   ├── class-wpphoto-wpcy-bridge.php       # 文派套件协同（白标、统一站点诊断、服务状态）
-│   └── admin/                              # Tier A 后台界面控制器与标签视图
-│       ├── class-wpphoto-admin-schema.php
-│       ├── class-wpphoto-admin.php
-│       ├── class-wpphoto-admin-gallery.php
-│       ├── class-wpphoto-admin-favicon.php
-│       ├── class-wpphoto-admin-settings.php
-│       └── class-wpphoto-admin-toolbox.php
+│   ├── api.php                               # 公共 PHP 互操作 API
+│   ├── class-wpphoto-svg-sanitizer.php       # 严格 SVG 标签与属性白名单净化器
+│   ├── class-wpphoto-svg-upload.php          # SVG 角色授权与上传预过滤双闸
+│   ├── class-wpphoto-motu-mapper.php         # 图库资产元数据、版位规范化与预览地址映射
+│   ├── class-wpphoto-discover-cache.php      # 发现精选首屏精简 SWR 缓存与后台预热
+│   ├── class-wpphoto-quota.php               # 分级额度（免密钥 / 文派叶子 / 免费 API 密钥）
+│   ├── class-wpphoto-motu-client.php         # 图库检索、今日推荐图与离线模式保护
+│   ├── class-wpphoto-media-importer.php      # 零外链本地媒体入库（motu- 命名、去重复用）
+│   ├── class-wpphoto-cybercdn-reveal.php     # 文章大图（>=420px）渐进模糊加载
+│   ├── class-wpphoto-preupload.php           # 上传前浏览器端压缩、去位置信息与防盗水印配置
+│   ├── class-wpphoto-editor-picker.php       # 区块与经典编辑器图库选图弹窗接入
+│   ├── class-wpphoto-icons-registry.php      # WordPress 7.2 原生矢量图标库注册与路径规范化
+│   ├── class-wpphoto-package-importer.php    # 墨图工具 ZIP 压缩包安全校验与解析入库
+│   ├── class-wpphoto-mind-bridge.php         # 文派心思软依赖桥接、本地偏好记忆与 GEO Schema
+│   ├── class-wpphoto-mind-recommender.php    # 站点/文章智能荐图与同系列套图推荐
+│   ├── class-wpphoto-site-audit.php          # 文派叶子联动站内图片体检
+│   ├── class-wpphoto-abilities.php           # WP 6.9+ Abilities API 与生态服务护栏
+│   ├── class-wpphoto-updater.php             # updates.wenpai.net 双轨自更新器
+│   ├── class-wpphoto-wpcy-bridge.php         # 文派套件协同（白标、诊断、服务状态与文派智储联动）
+│   ├── class-wpphoto-rest-*.php              # 图库 / 图标 / 压缩包 / 站点图标 / 智能荐图 REST 接口
+│   └── admin/                                # Tier A 五标签后台控制器与设置 Schema
 ├── assets/
-│   ├── brand/                              # 自托管深浅底矢量字标
-│   ├── css/                                # 后台补充样式与编辑器选图样式
-│   ├── frontend/                           # 前台大图渐进显影样式与脚本
-│   ├── js/                                 # 模块化后台脚本（admin / gallery / favicon / toolbox）
-│   └── vendor/motu-tools-core/             # 共享前端渲染内核
-├── lib/wenpai-admin-ui/                    # 官方 UI Kit v0.15.0（只读同步目录）
-├── docs/README.md                          # 公开文档说明
-└── tests/
-    ├── smoke.php                           # 核心功能与安全冒烟测试（无需 WordPress 环境）
-    └── smoke-admin-v015.php                # Tier A v0.15.0 后台、白标与跨插件总线回归测试
+│   ├── css/                                  # 后台与编辑器补充样式
+│   ├── frontend/                             # 前台大图渐进加载样式与脚本
+│   └── js/                                   # 模块化后台与编辑器脚本
+├── languages/wpphoto.pot                     # 翻译模板
+├── lib/wenpai-admin-ui/                      # 官方双核底座（只读同步目录）
+├── scripts/                                  # gate.sh / build-candidate.py / plugin-check.sh
+└── tests/                                    # 离线单测、发行与双核回归套件（php tests/run.php）
 ```
 
 ## 快速验证
 
 ```bash
-find . -maxdepth 4 -name '*.php' -not -path './lib/*' -print0 | xargs -0 -n1 php -l
-php tests/smoke.php
+bash scripts/gate.sh verify-all
+php tests/run.php
 ```
