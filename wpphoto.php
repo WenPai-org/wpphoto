@@ -77,14 +77,25 @@ require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-settings.php';
 require_once WPPHOTO_DIR . 'includes/admin/class-wpphoto-admin-toolbox.php';
 
 /**
+ * Load WPPhoto translations on `init` (WordPress 6.7+ just-in-time textdomain requirement).
+ *
+ * @return void
+ */
+function wpphoto_load_textdomain() {
+	if ( function_exists( 'load_plugin_textdomain' ) ) {
+		load_plugin_textdomain( 'wpphoto', false, dirname( WPPHOTO_BASENAME ) . '/languages' );
+	}
+}
+if ( function_exists( 'add_action' ) ) {
+	add_action( 'init', 'wpphoto_load_textdomain', 1 );
+}
+
+/**
  * Boot WPPhoto core services.
  *
  * @return void
  */
 function wpphoto_boot() {
-	if ( function_exists( 'load_plugin_textdomain' ) ) {
-		load_plugin_textdomain( 'wpphoto', false, dirname( WPPHOTO_BASENAME ) . '/languages' );
-	}
 	WPPhoto_SVG_Upload::register_hooks();
 	WPPhoto_Preupload::register_hooks();
 	WPPhoto_Editor_Picker::register_hooks();

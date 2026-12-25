@@ -313,9 +313,16 @@ wpphoto_rel_assert(
 		&& false !== strpos( $pot_src, '"Project-Id-Version: 文派图库 0.3.0\n"' )
 		&& false !== strpos( $pot_src, '"X-Domain: wpphoto\n"' )
 		&& false === strpos( $pot_src, '0.3.0-alpha' )
-		&& $msgid_n >= 480
-		&& $ref_n >= 564,
-	"languages/wpphoto.pot exists with Project-Id-Version 0.3.0, X-Domain wpphoto, {$msgid_n} msgids, and {$ref_n} source references"
+		&& false === strpos( $pot_src, 'wordpress.org/support/plugin' )
+		&& false === strpos( $pot_src, 'gapp-' )
+		&& $msgid_n >= 550
+		&& $ref_n >= 650,
+	"languages/wpphoto.pot exists with clean headers, Project-Id-Version 0.3.0, X-Domain wpphoto, {$msgid_n} msgids, and {$ref_n} source references"
+);
+wpphoto_rel_assert(
+	false !== strpos( $main_src, "add_action( 'init', 'wpphoto_load_textdomain'" )
+		&& false === strpos( substr( $main_src, (int) strpos( $main_src, 'function wpphoto_boot' ) ), 'load_plugin_textdomain' ),
+	'wpphoto.php defers load_plugin_textdomain() strictly to init (WP 6.7+ compliant)'
 );
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";

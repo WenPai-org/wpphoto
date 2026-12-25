@@ -4,8 +4,10 @@
 .github
 .gitignore
 .distignore
+.gitleaks.toml
 .tushuo
 README.md
+wenpai-plugin.json
 dist
 docs
 lib/wenpai-admin-ui/phpcs.xml.dist

@@ -127,7 +127,7 @@ if ( ! class_exists( 'WPPhoto_Telemetry', false ) ) {
 			\WenPai\PluginCore\Ecosystem\SuiteRegistrar::register(
 				array(
 					'slug'              => self::SLUG,
-					'name'              => __( '文派图库', 'wpphoto' ),
+					'name'              => ( function_exists( 'did_action' ) && did_action( 'init' ) ) ? __( '文派图库', 'wpphoto' ) : '文派图库',
 					'plugin_name'       => 'WPPhoto',
 					'version'           => defined( 'WPPHOTO_VERSION' ) ? (string) WPPHOTO_VERSION : '0.3.0',
 					'homepage_url'      => 'https://wpcy.com/photo',
