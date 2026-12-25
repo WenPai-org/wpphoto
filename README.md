@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".wordpress-org/og-1200x630-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset=".wordpress-org/og-1200x630.png">
+    <img alt="文派图库（WPPhoto）" src=".wordpress-org/og-1200x630.png" width="100%">
+  </picture>
+</p>
+
 # 文派图库（WPPhoto）
 
 文派（WenPai）WordPress 视觉与媒体插件，提供可商用高清实拍零外链导入、WordPress 7.2 原生开源矢量图标库、墨图站点图标包与工具压缩包识别入库、上传前浏览器端压缩与双模式防盗水印、SVG 安全过滤，以及与文派心思联动的智能荐图与文派叶子联动的站内图片体检。
