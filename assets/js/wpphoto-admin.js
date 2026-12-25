@@ -289,6 +289,14 @@
           });
       });
     }
+
+    // 4. Silently pre-warm Discover Gallery cache while user views Overview so tab switch is instant.
+    if (document.querySelector('[data-wpphoto-overview]') && !cfg.offlineMode && !cfg.discoverWarm) {
+      window.setTimeout(function () {
+        var qs = 'limit=12&page=1&category=photo&sort=quality' + (cfg.commercialSafe ? '&commercialSafe=1' : '');
+        restFetch('/search?' + qs, { method: 'GET' }).catch(function () {});
+      }, 600);
+    }
   }
 
   window.WPPhotoAdmin = {

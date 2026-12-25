@@ -27,6 +27,10 @@ $wpphoto_option_keys = array(
 	'_wpphoto_demo_backup',
 	'_wpphoto_demo_state',
 	'_wpphoto_demo_stats',
+	'wpphoto_mp_disc_stale_v1_safe',
+	'wpphoto_mp_disc_stale_v1_all',
+	'wpphoto_aesthetic_memory',
+	'wpphoto_site_profile_v1',
 );
 
 if ( ! function_exists( 'wpphoto_uninstall_current_site' ) ) {

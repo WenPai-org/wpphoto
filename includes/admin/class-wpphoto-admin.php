@@ -55,6 +55,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			add_action( 'admin_page_access_denied', array( __CLASS__, 'maybe_redirect_canonical' ), 1 );
 			add_action( 'admin_init', array( __CLASS__, 'register_plugin_links' ), 20 );
 			add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
+			add_action( 'admin_head', array( __CLASS__, 'print_preconnect_links' ) );
 			add_action( 'update_option_' . self::OPTION_KEY, array( __CLASS__, 'sync_core_options' ), 10, 2 );
 			add_action( 'add_option_' . self::OPTION_KEY, array( __CLASS__, 'sync_core_options_on_add' ), 10, 2 );
 			add_action( 'wp_ajax_' . self::AJAX_TEST_CONN, array( __CLASS__, 'handle_ajax_test_connection' ) );
@@ -206,57 +207,11 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 			return self::$settings;
 		}
 
-		/**
-		 * Proxy key validation to `WPPhoto_Admin_Schema`.
-		 *
-		 * @param mixed $value Raw input value.
-		 * @return true|string
-		 */
-		public static function validate_motu_api_key( $value ) {
-			return WPPhoto_Admin_Schema::validate_motu_api_key( $value );
-		}
-
-		/**
-		 * Return merged admin + core gallery options safely.
-		 *
-		 * @return array<string, mixed>
-		 */
-		public static function get_all_options() {
-			return WPPhoto_Admin_Schema::get_all_options( self::OPTION_KEY );
-		}
-
-		/**
-		 * Sync gallery keys & API key on option update.
-		 *
-		 * @param mixed $old_value Previous value.
-		 * @param mixed $new_value New value.
-		 * @return void
-		 */
-		public static function sync_core_options( $old_value, $new_value ) {
-			unset( $old_value );
-			WPPhoto_Admin_Schema::sync_core_options( $new_value );
-		}
-
-		/**
-		 * Sync gallery keys & API key on first option add.
-		 *
-		 * @param string $option Option key.
-		 * @param mixed  $value  Saved value.
-		 * @return void
-		 */
-		public static function sync_core_options_on_add( $option, $value ) {
-			unset( $option );
-			WPPhoto_Admin_Schema::sync_core_options( $value );
-		}
-
-		/**
-		 * Handle AJAX connection test.
-		 *
-		 * @return void
-		 */
-		public static function handle_ajax_test_connection() {
-			WPPhoto_Admin_Schema::handle_ajax_test_connection( self::AJAX_TEST_CONN );
-		}
+		public static function validate_motu_api_key( $value ) { return WPPhoto_Admin_Schema::validate_motu_api_key( $value ); }
+		public static function get_all_options() { return WPPhoto_Admin_Schema::get_all_options( self::OPTION_KEY ); }
+		public static function sync_core_options( $old_value, $new_value ) { unset( $old_value ); WPPhoto_Admin_Schema::sync_core_options( $new_value ); }
+		public static function sync_core_options_on_add( $option, $value ) { unset( $option ); WPPhoto_Admin_Schema::sync_core_options( $value ); }
+		public static function handle_ajax_test_connection() { WPPhoto_Admin_Schema::handle_ajax_test_connection( self::AJAX_TEST_CONN ); }
 
 		/**
 		 * Enqueue vendored kit and modular WPPhoto admin assets exclusively on the WPPhoto screen.
@@ -343,11 +298,31 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'quota'             => WPPhoto_Motu_Client::get_quota_snapshot(),
 					'brandColor'        => WPPhoto_WPCY_Bridge::brand_accent_color(),
 					'hideLinks'         => ! empty( WPPhoto_WPCY_Bridge::display_meta()['hide_links'] ),
+					'discoverWarm'      => ! empty( WPPhoto_Discover_Cache::get( ! empty( $gallery['commercial_safe_only'] ) )['fresh'] ),
 					'pillDailyHtml'     => class_exists( 'Wenpai_Admin_UI', false )
 						? Wenpai_Admin_UI::pill_html( array( 'text' => __( '今日一图', 'wpphoto' ), 'state' => 'ok' ) )
 						: '',
 				)
 			);
+		}
+
+		/**
+		 * Emit preconnect hints on Overview and Gallery screens so thumbnails start immediately.
+		 *
+		 * @return void
+		 */
+		public static function print_preconnect_links() {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only page hint check.
+			$req_page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( (string) $_GET['page'] ) ) : '';
+			if ( self::MENU_SLUG !== $req_page || WPPhoto_Motu_Client::is_offline_mode() ) {
+				return;
+			}
+			$tab = self::current_tab();
+			if ( 'overview' !== $tab && 'gallery' !== $tab ) {
+				return;
+			}
+			$origin = WPPhoto_Motu_Client::base_url();
+			echo '<link rel="preconnect" href="' . esc_url( $origin ) . '" crossorigin>' . "\n";
 		}
 
 		/**

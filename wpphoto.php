@@ -41,6 +41,7 @@ require_once WPPHOTO_DIR . 'includes/api.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-svg-sanitizer.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-svg-upload.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-motu-mapper.php';
+require_once WPPHOTO_DIR . 'includes/class-wpphoto-discover-cache.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-quota.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-motu-client.php';
 require_once WPPHOTO_DIR . 'includes/class-wpphoto-media-importer.php';

@@ -146,18 +146,24 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			);
 			echo '<div class="wpphoto-icon-tuning">';
 
-			echo '<div class="wpphoto-icon-tuning__row"><label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-color-hex">' . esc_html__( '移动端主题色', 'wpphoto' ) . '</label>';
-			echo '<div class="wenpai-color-capsule"><span class="wenpai-color-capsule__swatch"><input type="color" id="wpphoto-favicon-color-picker" value="' . esc_attr( strtolower( $theme_hex ) ) . '" aria-label="' . esc_attr__( '选择移动端主题色', 'wpphoto' ) . '"></span>';
+			echo '<div class="wpphoto-icon-tuning__row">';
+			echo '<label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-color-hex">' . esc_html__( '移动端主题色', 'wpphoto' ) . '</label>';
+			echo '<div class="wpphoto-icon-tuning__ctrl"><div class="wenpai-color-capsule"><span class="wenpai-color-capsule__swatch"><input type="color" id="wpphoto-favicon-color-picker" value="' . esc_attr( strtolower( $theme_hex ) ) . '" aria-label="' . esc_attr__( '选择移动端主题色', 'wpphoto' ) . '"></span>';
 			echo '<span class="wenpai-row-sep" aria-hidden="true"></span><input type="text" id="wpphoto-favicon-color-hex" value="' . esc_attr( $theme_hex ) . '" maxlength="7" aria-label="' . esc_attr__( '主题色十六进制色值', 'wpphoto' ) . '"></div></div>';
+			echo '</div>';
 
-			echo '<div class="wpphoto-icon-tuning__row"><label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-svg-toggle">' . esc_html__( '启用矢量图标输出', 'wpphoto' ) . '</label>';
-			echo '<label class="wenpai-switch"><input type="checkbox" role="switch" class="wenpai-switch__input" id="wpphoto-favicon-svg-toggle" value="1"' . ( $has_svg_now ? ' checked' : '' ) . '><span class="wenpai-switch__track" aria-hidden="true"></span><span class="wenpai-switch__state" aria-hidden="true"><span class="wenpai-switch__on">' . esc_html__( '已开启', 'wpphoto' ) . '</span><span class="wenpai-switch__off">' . esc_html__( '未开启', 'wpphoto' ) . '</span></span></label></div>';
+			echo '<div class="wpphoto-icon-tuning__row">';
+			echo '<label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-svg-toggle">' . esc_html__( '启用矢量图标输出', 'wpphoto' ) . '</label>';
+			echo '<div class="wpphoto-icon-tuning__ctrl"><label class="wenpai-switch"><input type="checkbox" role="switch" class="wenpai-switch__input" id="wpphoto-favicon-svg-toggle" value="1"' . ( $has_svg_now ? ' checked' : '' ) . '><span class="wenpai-switch__track" aria-hidden="true"></span><span class="wenpai-switch__state" aria-hidden="true"><span class="wenpai-switch__on">' . esc_html__( '已开启', 'wpphoto' ) . '</span><span class="wenpai-switch__off">' . esc_html__( '未开启', 'wpphoto' ) . '</span></span></label></div>';
+			echo '</div>';
 
-			echo '<div class="wpphoto-icon-tuning__block">';
+			echo '<div class="wpphoto-icon-tuning__row wpphoto-icon-tuning__row--top">';
 			echo '<label class="wpphoto-icon-tuning__label" for="wpphoto-cravatar-domain">' . esc_html__( '初认图标同步检测', 'wpphoto' ) . '</label>';
-			echo '<div class="wenpai-row"><input type="url" class="regular-text" id="wpphoto-cravatar-domain" value="' . esc_attr( $site_url ) . '" aria-label="' . esc_attr__( '本站网址', 'wpphoto' ) . '">';
-			echo Wenpai_Admin_UI::button_html( array( 'label' => __( '检测同步状态', 'wpphoto' ), 'variant' => 'secondary', 'type' => 'button', 'size' => 'sm', 'attrs' => array( 'id' => 'wpphoto-cravatar-check-btn' ) ) ) . '</div>';
-			echo '<p class="description" id="wpphoto-cravatar-result">' . esc_html__( '仅在点击检测按钮时查询一次初认图标镜像缓存，平时不发请求。', 'wpphoto' ) . '</p>';
+			echo '<div class="wpphoto-icon-tuning__ctrl">';
+			echo '<div class="wpphoto-icon-tuning__probe"><input type="url" class="regular-text" id="wpphoto-cravatar-domain" value="' . esc_attr( $site_url ) . '" aria-label="' . esc_attr__( '本站网址', 'wpphoto' ) . '">';
+			echo Wenpai_Admin_UI::button_html( array( 'label' => __( '检测同步', 'wpphoto' ), 'variant' => 'secondary', 'type' => 'button', 'attrs' => array( 'id' => 'wpphoto-cravatar-check-btn' ) ) ) . '</div>';
+			echo '<p class="wenpai-field__desc" id="wpphoto-cravatar-result">' . esc_html__( '点击后查询一次图标镜像缓存，平时不发请求。', 'wpphoto' ) . '</p>';
+			echo '</div>';
 			echo '</div>';
 
 			echo '</div>';

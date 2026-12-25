@@ -135,7 +135,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 				)
 			);
 			$settings->render_field( 'default_variant' );
-			$settings->render_field( 'preupload_webp' );
+			self::render_gated_field( $settings, 'preupload_webp', ! wpphoto_host_supports_webp() );
 			$settings->render_field( 'preupload_max_edge' );
 			$settings->render_field( 'preupload_strip_exif' );
 			$settings->render_field( 'svg_upload_enabled' );
@@ -224,7 +224,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 					'tile'  => false,
 				)
 			);
-			$settings->render_field( 'preupload_webp' );
+			self::render_gated_field( $settings, 'preupload_webp', ! wpphoto_host_supports_webp() );
 			$settings->render_field( 'preupload_max_edge' );
 			$settings->render_field( 'max_edge_px' );
 			$settings->render_field( 'quality_pct' );
@@ -305,8 +305,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 			);
 			$settings->render_field( 'wpcy_suite_audit_quota' );
 			$settings->render_field( 'wpmind_status' );
-			$settings->render_field( 'geo_image_schema' );
-			$settings->render_field( 'enable_ai_abilities' );
+			self::render_gated_field( $settings, 'geo_image_schema', ! wpphoto_is_wpmind_active() );
+			self::render_gated_field( $settings, 'enable_ai_abilities', ! function_exists( 'wp_register_ability' ) );
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'   => true,
@@ -321,6 +321,25 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 			echo '</div></div>';
 
 			echo '</div>';
+		}
+
+		/**
+		 * Render a schema field with native disabled controls when an external prerequisite is unmet.
+		 *
+		 * @param Wenpai_Admin_Settings $settings Registered settings instance.
+		 * @param string                $id       Field ID.
+		 * @param bool                  $locked   True when prerequisite is not satisfied.
+		 * @return void
+		 */
+		private static function render_gated_field( Wenpai_Admin_Settings $settings, $id, $locked ) {
+			if ( ! $locked ) {
+				$settings->render_field( $id );
+				return;
+			}
+			$html = $settings->field_html( $id );
+			$html = (string) preg_replace( '/class="([^"]*wenpai-field[^"]*)"/', 'class="$1 is-disabled"', $html, 1 );
+			$html = (string) preg_replace( '/<(input|select|textarea|button)\b(?![^>]*\sdisabled(?=[\s>=\/]))/', '<$1 disabled aria-disabled="true"', $html );
+			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built by kit field_html() with disabled attribute injection only.
 		}
 
 		/**

@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'WPPHOTO_TESTING' ) ) {
 }
 
 require_once __DIR__ . '/class-wpphoto-motu-mapper.php';
+require_once __DIR__ . '/class-wpphoto-discover-cache.php';
 require_once __DIR__ . '/class-wpphoto-quota.php';
 
 if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
@@ -27,7 +28,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		const DAILY_CACHE_KEY   = 'wpphoto_mp_daily_v2';
 		const DAILY_CACHE_TTL   = 43200;
 		const DAILY_CRON_HOOK   = 'wpphoto_daily_pick_refresh';
-		const CACHE_TTL_SECONDS = 300;
+		const CACHE_TTL_SECONDS = 1800;
 		const REQUEST_TIMEOUT_S = 12;
 
 		/**
@@ -202,11 +203,22 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 * @return array<string, mixed>|WP_Error
 		 */
 		public static function search( $args = array() ) {
+			$is_default = WPPhoto_Discover_Cache::is_default_query( is_array( $args ) ? $args : array() );
+			$safe_flag  = ! isset( $args['commercialSafe'] ) || ( true === $args['commercialSafe'] || '1' === (string) $args['commercialSafe'] || 'true' === strtolower( (string) $args['commercialSafe'] ) );
+			if ( $is_default && empty( $args['force_refresh'] ) ) {
+				$disc = WPPhoto_Discover_Cache::get( $safe_flag );
+				if ( ! empty( $disc['fresh'] ) && ! empty( $disc['items'] ) ) {
+					return array( 'items' => $disc['items'], 'cached' => true );
+				}
+			}
 			$url       = self::build_search_url( $args );
 			$cache_key = 'wpphoto_mp_s_' . md5( $url );
-			if ( function_exists( 'get_transient' ) ) {
+			if ( empty( $args['force_refresh'] ) && function_exists( 'get_transient' ) ) {
 				$cached = get_transient( $cache_key );
 				if ( is_array( $cached ) ) {
+					if ( $is_default && ! empty( $cached['items'] ) && is_array( $cached['items'] ) ) {
+						WPPhoto_Discover_Cache::put( $cached['items'], $safe_flag );
+					}
 					return $cached;
 				}
 			}
@@ -216,6 +228,9 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 				return $data;
 			}
 			$data = WPPhoto_Motu_Mapper::absolutize_items( $data );
+			if ( $is_default && ! empty( $data['items'] ) && is_array( $data['items'] ) ) {
+				WPPhoto_Discover_Cache::put( $data['items'], $safe_flag );
+			}
 
 			if ( function_exists( 'set_transient' ) ) {
 				set_transient( $cache_key, $data, self::CACHE_TTL_SECONDS );
@@ -285,34 +300,9 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 			return $data;
 		}
 
-		/**
-		 * Delegate client tier header resolution to `WPPhoto_Quota`.
-		 *
-		 * @return string
-		 */
-		public static function client_tier_header() {
-			return WPPhoto_Quota::client_tier_header();
-		}
-
-		/**
-		 * Delegate quota snapshot retrieval to `WPPhoto_Quota`.
-		 *
-		 * @return array<string, mixed>
-		 */
-		public static function get_quota_snapshot() {
-			return WPPhoto_Quota::get_snapshot();
-		}
-
-		/**
-		 * Delegate HD usage recording to `WPPhoto_Quota`.
-		 *
-		 * @param int|null $server_cap       Optional authoritative daily limit.
-		 * @param int|null $server_remaining Optional authoritative remaining count.
-		 * @return array<string, mixed>
-		 */
-		public static function record_hd_usage( $server_cap = null, $server_remaining = null ) {
-			return WPPhoto_Quota::record_usage( $server_cap, $server_remaining );
-		}
+		public static function client_tier_header() { return WPPhoto_Quota::client_tier_header(); }
+		public static function get_quota_snapshot() { return WPPhoto_Quota::get_snapshot(); }
+		public static function record_hd_usage( $server_cap = null, $server_remaining = null ) { return WPPhoto_Quota::record_usage( $server_cap, $server_remaining ); }
 
 		/**
 		 * Query live quota & API key validity from `GET /api/v1/quota`.
@@ -369,6 +359,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		public static function cron_refresh_daily_pick() {
 			if ( ! self::is_offline_mode() ) {
 				self::get_daily_pick( true );
+				WPPhoto_Discover_Cache::warm( true );
 			}
 		}
 

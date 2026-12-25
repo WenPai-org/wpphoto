@@ -349,7 +349,7 @@
         core.setButtonBusy(cravatarBtn, true, '检测中');
         var probe = new Image();
         var done = function (ok) {
-          core.setButtonBusy(cravatarBtn, false, '', '检测同步状态');
+          core.setButtonBusy(cravatarBtn, false, '', '检测同步');
           if (cravatarResult) {
             cravatarResult.textContent = ok
               ? '已同步：' + host + ' 图标镜像可正常访问。'

@@ -305,30 +305,27 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 		 * @return void
 		 */
 		private static function render_bottom_switcher_card( array $imported, array $quota, array $wpsss, $wpcy_active, $icon_id, $hide_links ) {
-			$has_imported = ! empty( $imported );
-			$tabs_html    = Wenpai_Admin_UI::view_tabs_html(
+			$has_imported  = ! empty( $imported );
+			$recent_count  = count( $imported );
+			$recent_meta   = $recent_count > 0
+				? sprintf( /* translators: %d: imported count. */ __( '共 %d 张已入库配图', 'wpphoto' ), $recent_count )
+				: __( '导入后的配图将自动保存在本站媒体库', 'wpphoto' );
+			$recent_href   = WPPhoto_Admin::tab_url( 'gallery', array( 'view' => 'imported' ) );
+			$eco_meta      = __( '外部连接均按需触发，未配置不影响基础使用', 'wpphoto' );
+			$eco_href      = WPPhoto_Admin::tab_url( 'settings' );
+			$tabs_html     = Wenpai_Admin_UI::view_tabs_html(
 				array(
 					'group'      => 'wpphoto-overview-bottom',
 					'aria_label' => __( '最近入库与生态连接切换', 'wpphoto' ),
 					'items'      => array(
-						array(
-							'id'         => 'recent',
-							'label'      => __( '最近入库', 'wpphoto' ),
-							'active'     => $has_imported,
-							'card_title' => __( '最近入库', 'wpphoto' ),
-						),
-						array(
-							'id'         => 'ecosystem',
-							'label'      => __( '生态与连接', 'wpphoto' ),
-							'active'     => ! $has_imported,
-							'card_title' => __( '生态与连接', 'wpphoto' ),
-						),
+						array( 'id' => 'recent', 'label' => __( '最近入库', 'wpphoto' ), 'active' => $has_imported, 'card_title' => __( '最近入库', 'wpphoto' ), 'foot_meta' => $recent_meta, 'foot_label' => __( '查看全部', 'wpphoto' ), 'foot_href' => $recent_href ),
+						array( 'id' => 'ecosystem', 'label' => __( '生态与连接', 'wpphoto' ), 'active' => ! $has_imported, 'card_title' => __( '生态与连接', 'wpphoto' ), 'foot_meta' => $eco_meta, 'foot_label' => __( '调整设置', 'wpphoto' ), 'foot_href' => $eco_href ),
 					),
 				)
 			);
 
 			$recent_items = array();
-			foreach ( array_slice( $imported, 0, 4 ) as $it ) {
+			foreach ( array_slice( $imported, 0, 5 ) as $it ) {
 				$dim   = ( ! empty( $it['width'] ) && ! empty( $it['height'] ) ) ? ( (int) $it['width'] . '×' . (int) $it['height'] ) : __( '本地图片', 'wpphoto' );
 				$entry = array(
 					'thumb_url' => (string) ( $it['thumb'] ?? '' ),
@@ -431,7 +428,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 							'state'       => $icon_id > 0 ? 'ok' : '',
 							'state_label' => $icon_id > 0 ? __( '已设置', 'wpphoto' ) : __( '未设置', 'wpphoto' ),
 							'desc'        => $icon_id > 0 ? __( '已绑定当前网站图标与移动端主题色', 'wpphoto' ) : __( '支持导入墨图站点图标压缩包一键生效', 'wpphoto' ),
-							'action_html' => $ghost_btn( $icon_id > 0 ? __( '调整显示', 'wpphoto' ) : __( '去设置', 'wpphoto' ), WPPhoto_Admin::tab_url( 'favicon', array( 'view' => 'favicon' ) ) ),
+							'action_html' => $ghost_btn( $icon_id > 0 ? __( '调整显示', 'wpphoto' ) : __( '打开设置', 'wpphoto' ), WPPhoto_Admin::tab_url( 'favicon', array( 'view' => 'favicon' ) ) ),
 						),
 					),
 				)
@@ -447,10 +444,18 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 			Wenpai_Admin_UI::view_panes(
 				array(
 					'group' => 'wpphoto-overview-bottom',
+					'class' => 'wpphoto-picker-switcher',
 					'panes' => array(
 						array( 'id' => 'recent', 'active' => $has_imported, 'html' => $recent_html ),
 						array( 'id' => 'ecosystem', 'active' => ! $has_imported, 'html' => $eco_html ),
 					),
+				)
+			);
+			Wenpai_Admin_UI::card_foot(
+				array(
+					'start'   => true,
+					'meta'    => $has_imported ? $recent_meta : $eco_meta,
+					'actions' => array( array( 'label' => $has_imported ? __( '查看全部', 'wpphoto' ) : __( '调整设置', 'wpphoto' ), 'href' => $has_imported ? $recent_href : $eco_href, 'variant' => 'ghost', 'size' => 'sm' ) ),
 				)
 			);
 			Wenpai_Admin_UI::card_close();

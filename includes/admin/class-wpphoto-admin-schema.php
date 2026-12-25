@@ -43,22 +43,46 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 				$webp_field['desc']     = __( '当前主机不支持 WebP 缩略图，启用扩展后可开启。', 'wpphoto' );
 			}
 
+			$wpmind_ready     = wpphoto_is_wpmind_active();
+			$wpmind_installed = wpphoto_is_wpmind_installed();
+			$geo_field        = array(
+				'type' => 'toggle', 'icon' => 'search', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => false,
+				'label' => __( '配图结构化数据联动', 'wpphoto' ),
+				'tip' => __( '开启后，将墨图配图的描述与许可信息同步至文派心思文章结构化数据，便于搜索引擎理解配图。', 'wpphoto' ),
+				'requires_plugin' => 'wpmind',
+				'requires_plugin_args' => array( 'feature_desc' => __( '启用文派心思（WPMind）后解锁配图结构化数据联动与智能荐图；基础图库检索保持免费。', 'wpphoto' ) ),
+			);
+			if ( ! $wpmind_ready ) {
+				$geo_field['disabled'] = true;
+				$geo_field['desc']     = $wpmind_installed
+					? __( '文派心思尚未配置模型，完成配置后可开启。', 'wpphoto' )
+					: __( '需先安装并配置文派心思模型后可开启。', 'wpphoto' );
+			}
+
+			$abilities_supported = function_exists( 'wp_register_ability' ) || ( defined( 'WPPHOTO_TESTING' ) && WPPHOTO_TESTING );
+			$abilities_field     = array(
+				'type'    => 'toggle',
+				'icon'    => 'plug',
+				'layout'  => 'row',
+				'tab'     => array( 'security' ),
+				'default' => false,
+				'label'   => __( '允许 AI 工具调用图库', 'wpphoto' ),
+				'desc'    => __( '默认关闭；自动入库需已配置 API 密钥并计入当日额度。', 'wpphoto' ),
+				'tip'     => __( '开启后允许站内或外部 AI 工具按版位检索配图。', 'wpphoto' ),
+			);
+			if ( ! $abilities_supported ) {
+				$abilities_field['disabled'] = true;
+				$abilities_field['desc']     = __( '当前系统暂不支持工具调用，升级后可开启。', 'wpphoto' );
+			}
+
 			return array(
 				'default_variant'      => array(
-					'type'         => 'radio',
-					'presentation' => 'seg',
-					'icon'         => 'download',
-					'layout'       => 'row',
-					'tab'          => array( 'simple', 'gallery' ),
-					'default'      => 'preview_1280',
-					'label'        => __( '默认导入尺寸', 'wpphoto' ),
-					'tip'          => __( '1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，前往墨图图库网页下载原图不受影响。', 'wpphoto' ),
-					'choices'      => array(
-						'preview_1280' => __( '1280px 标清', 'wpphoto' ),
-						'preview_1920' => __( '1920px 高清', 'wpphoto' ),
-						'original'     => __( '4K 原图', 'wpphoto' ),
-					),
-					'validate'     => array( __CLASS__, 'validate_default_variant' ),
+					'type' => 'radio', 'presentation' => 'seg', 'icon' => 'download', 'layout' => 'row',
+					'tab' => array( 'simple', 'gallery' ), 'default' => 'preview_1280',
+					'label' => __( '默认导入尺寸', 'wpphoto' ),
+					'tip' => __( '1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，前往墨图图库网页下载原图不受影响。', 'wpphoto' ),
+					'choices' => array( 'preview_1280' => __( '1280px 标清', 'wpphoto' ), 'preview_1920' => __( '1920px 高清', 'wpphoto' ), 'original' => __( '4K 原图', 'wpphoto' ) ),
+					'validate' => array( __CLASS__, 'validate_default_variant' ),
 				),
 				'commercial_safe_only' => array(
 					'type'    => 'toggle',
@@ -350,24 +374,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 					'requires_plugin' => 'wp-china-yes',
 					'requires_plugin_args' => array( 'feature_desc' => __( '启用文派叶子后解锁站内图片体检与图库/图标每日免费额度提升；基础检索保持免费。', 'wpphoto' ) ),
 				),
-				'geo_image_schema'     => array(
-					'type' => 'toggle', 'icon' => 'search', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => false,
-					'label' => __( '配图结构化数据联动', 'wpphoto' ),
-					'desc' => __( '启用文派心思后将墨图配图的描述与许可信息同步至文章结构化数据；免密钥日常图库检索保持免费。', 'wpphoto' ),
-					'tip' => __( '开启后，将墨图配图的描述与许可信息同步至文派心思文章结构化数据，便于搜索引擎理解配图。', 'wpphoto' ),
-					'requires_plugin' => 'wpmind',
-					'requires_plugin_args' => array( 'feature_desc' => __( '启用文派心思（WPMind）后解锁配图结构化数据联动与智能荐图；基础图库检索保持免费。', 'wpphoto' ) ),
-				),
-				'enable_ai_abilities'  => array(
-					'type'    => 'toggle',
-					'icon'    => 'plug',
-					'layout'  => 'row',
-					'tab'     => array( 'security' ),
-					'default' => false,
-					'label'   => __( '允许 AI 工具调用图库', 'wpphoto' ),
-					'desc'    => __( '默认关闭；自动入库需已配置 API 密钥并计入当日额度。', 'wpphoto' ),
-					'tip'     => __( '开启后允许站内或外部 AI 工具按版位检索配图。', 'wpphoto' ),
-				),
+				'geo_image_schema'     => $geo_field,
+				'enable_ai_abilities'  => $abilities_field,
 			);
 		}
 
@@ -483,11 +491,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 				$title = $res['photo']['title'];
 			}
 			$msg = '' !== $title
-				? sprintf(
-					/* translators: %s: daily featured photo title. */
-					__( '连接正常，今日精选图片：%s。', 'wpphoto' ),
-					$title
-				)
+				? sprintf( /* translators: %s: daily featured photo title. */ __( '连接正常，今日精选图片：%s。', 'wpphoto' ), $title )
 				: __( '连接正常，在线图库响应通畅。', 'wpphoto' );
 			wp_send_json_success( array( 'message' => $msg ) );
 		}

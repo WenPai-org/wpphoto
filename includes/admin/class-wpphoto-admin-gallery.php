@@ -23,62 +23,40 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 	 */
 	class WPPhoto_Admin_Gallery {
 
-		/**
-		 * Query local attachments previously imported from MotuCloud Photos.
-		 *
-		 * @param int $limit Max items to return.
-		 * @return array<int, array<string, mixed>>
-		 */
 		public static function get_imported_items( $limit = 24 ) {
 			if ( ! function_exists( 'get_posts' ) ) {
 				return array();
 			}
-
 			$ids = get_posts(
 				array(
-					'post_type'      => 'attachment',
-					'post_status'    => 'inherit',
-					'posts_per_page' => max( 1, min( 60, (int) $limit ) ),
-					'fields'         => 'ids',
-					'orderby'        => 'date',
-					'order'          => 'DESC',
-					'meta_key'       => WPPhoto_Media_Importer::META_SOURCE_SLUG,
+					'post_type' => 'attachment', 'post_status' => 'inherit',
+					'posts_per_page' => max( 1, min( 60, (int) $limit ) ), 'fields' => 'ids',
+					'orderby' => 'date', 'order' => 'DESC', 'meta_key' => WPPhoto_Media_Importer::META_SOURCE_SLUG,
 				)
 			);
-
 			if ( ! is_array( $ids ) || empty( $ids ) ) {
 				return array();
 			}
-
 			$items = array();
 			foreach ( $ids as $att_id ) {
 				$att_id = (int) $att_id;
 				if ( $att_id <= 0 ) {
 					continue;
 				}
-				$slug   = (string) get_post_meta( $att_id, WPPhoto_Media_Importer::META_SOURCE_SLUG, true );
-				$spdx   = (string) get_post_meta( $att_id, WPPhoto_Media_Importer::META_LICENSE_SPDX, true );
-				$meta   = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $att_id ) : array();
-				$width  = is_array( $meta ) && ! empty( $meta['width'] ) ? (int) $meta['width'] : 0;
-				$height = is_array( $meta ) && ! empty( $meta['height'] ) ? (int) $meta['height'] : 0;
-				$thumb  = function_exists( 'wp_get_attachment_image_url' ) ? (string) wp_get_attachment_image_url( $att_id, 'medium_large' ) : '';
-				$full   = function_exists( 'wp_get_attachment_url' ) ? (string) wp_get_attachment_url( $att_id ) : '';
-				if ( '' === $thumb ) {
-					$thumb = $full;
-				}
+				$slug  = (string) get_post_meta( $att_id, WPPhoto_Media_Importer::META_SOURCE_SLUG, true );
+				$spdx  = (string) get_post_meta( $att_id, WPPhoto_Media_Importer::META_LICENSE_SPDX, true );
+				$meta  = function_exists( 'wp_get_attachment_metadata' ) ? wp_get_attachment_metadata( $att_id ) : array();
+				$thumb = function_exists( 'wp_get_attachment_image_url' ) ? (string) wp_get_attachment_image_url( $att_id, 'medium_large' ) : '';
+				$full  = function_exists( 'wp_get_attachment_url' ) ? (string) wp_get_attachment_url( $att_id ) : '';
 				$items[] = array(
-					'id'       => $att_id,
-					'title'    => (string) get_the_title( $att_id ),
-					'slug'     => $slug,
-					'width'    => $width,
-					'height'   => $height,
-					'license'  => '' !== $spdx ? $spdx : 'CC BY 4.0',
-					'thumb'    => $thumb,
-					'full'     => '' !== $full ? $full : $thumb,
+					'id' => $att_id, 'title' => (string) get_the_title( $att_id ), 'slug' => $slug,
+					'width' => is_array( $meta ) && ! empty( $meta['width'] ) ? (int) $meta['width'] : 0,
+					'height' => is_array( $meta ) && ! empty( $meta['height'] ) ? (int) $meta['height'] : 0,
+					'license' => '' !== $spdx ? $spdx : 'CC BY 4.0',
+					'thumb' => '' !== $thumb ? $thumb : $full, 'full' => '' !== $full ? $full : $thumb,
 					'edit_url' => function_exists( 'get_edit_post_link' ) ? (string) get_edit_post_link( $att_id, 'raw' ) : '',
 				);
 			}
-
 			return $items;
 		}
 
@@ -100,28 +78,14 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			Wenpai_Admin_Shell::page_head( __( '图库', 'wpphoto' ) );
 
 			// P-1: Always keep the discovery entry visible in subnav (`发现精选` | `智能荐图` | `本站已入库`).
-			$subnav_items = array(
-				array(
-					'id'    => 'discover',
-					'label' => __( '发现精选', 'wpphoto' ),
-					'url'   => WPPhoto_Admin::tab_url( 'gallery' ),
-				),
-				array(
-					'id'    => 'recommended',
-					'label' => __( '智能荐图', 'wpphoto' ),
-					'url'   => WPPhoto_Admin::tab_url( 'gallery', array( 'view' => 'recommended' ) ),
-				),
-				array(
-					'id'    => 'imported',
-					'label' => __( '本站已入库', 'wpphoto' ),
-					'url'   => WPPhoto_Admin::tab_url( 'gallery', array( 'view' => 'imported' ) ),
-				),
-			);
-
 			Wenpai_Admin_UI::subnav(
 				array(
 					'current' => $is_imported ? 'imported' : ( $is_rec ? 'recommended' : 'discover' ),
-					'items'   => $subnav_items,
+					'items'   => array(
+						array( 'id' => 'discover', 'label' => __( '发现精选', 'wpphoto' ), 'url' => WPPhoto_Admin::tab_url( 'gallery' ) ),
+						array( 'id' => 'recommended', 'label' => __( '智能荐图', 'wpphoto' ), 'url' => WPPhoto_Admin::tab_url( 'gallery', array( 'view' => 'recommended' ) ) ),
+						array( 'id' => 'imported', 'label' => __( '本站已入库', 'wpphoto' ), 'url' => WPPhoto_Admin::tab_url( 'gallery', array( 'view' => 'imported' ) ) ),
+					),
 				)
 			);
 
@@ -262,7 +226,17 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 				)
 			);
 			echo '</div>';
-			echo '<p class="description" id="wpphoto-gallery-status">' . esc_html__( '按精选品质排序，导入后自动保存为本站媒体库文件。', 'wpphoto' ) . '</p>';
+			echo '<p class="description" id="wpphoto-gallery-status">';
+			$cached_feed = WPPhoto_Discover_Cache::get( $commercial_on );
+			$ssr_items   = ! empty( $cached_feed['items'] ) ? $cached_feed['items'] : array();
+			$has_ssr     = ! empty( $ssr_items );
+			$is_stale    = $has_ssr && empty( $cached_feed['fresh'] );
+			echo esc_html(
+				$has_ssr
+					? sprintf( /* translators: %d: photo count. */ __( '已展示 %d 张高清配图，点击图片可放大预览。', 'wpphoto' ), count( $ssr_items ) )
+					: __( '按精选品质排序，导入后自动保存为本站媒体库文件。', 'wpphoto' )
+			);
+			echo '</p>';
 			echo '</div>';
 			Wenpai_Admin_UI::card_close();
 
@@ -276,11 +250,20 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			);
 			echo '</div>';
 
-			echo '<div class="wpphoto-picker-grid wpphoto-picker-grid--media" id="wpphoto-gallery-grid" aria-live="polite">';
-			echo '<article class="wpphoto-picker-grid__card"><div class="wpphoto-picker-grid__body"><span class="wpphoto-picker-grid__title">' . esc_html__( '正在加载精选图片', 'wpphoto' ) . '</span><span class="wpphoto-picker-grid__meta">' . esc_html__( '按当前筛选条件读取可商用高清配图。', 'wpphoto' ) . '</span></div></article>';
+			echo '<div class="wpphoto-picker-grid wpphoto-picker-grid--media" id="wpphoto-gallery-grid" data-wpphoto-ssr="' . ( $has_ssr ? '1' : '0' ) . '" data-wpphoto-stale="' . ( $is_stale ? '1' : '0' ) . '" aria-live="polite">';
+			if ( $has_ssr ) {
+				foreach ( $ssr_items as $idx => $item ) {
+					self::render_discover_card( $item, (int) $idx );
+				}
+			} else {
+				for ( $s = 0; $s < 6; $s++ ) {
+					echo '<article class="wpphoto-picker-grid__card is-skeleton" aria-hidden="true"><div class="wpphoto-picker-grid__thumb"></div><div class="wpphoto-picker-grid__body"><div class="wpphoto-picker-grid__foot"><span class="wpphoto-picker-grid__skel"></span></div></div></article>';
+				}
+			}
 			echo '</div>';
 
-			echo '<div class="wpphoto-picker-more" id="wpphoto-gallery-more-wrap" hidden>';
+			$hide_more = ! $has_ssr || count( $ssr_items ) < WPPhoto_Discover_Cache::DEFAULT_PAGE_LIMIT;
+			echo '<div class="wpphoto-picker-more" id="wpphoto-gallery-more-wrap"' . ( $hide_more ? ' hidden' : '' ) . '>';
 			echo Wenpai_Admin_UI::button_html(
 				array(
 					'label'   => __( '加载更多图片', 'wpphoto' ),
@@ -290,6 +273,24 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 				)
 			);
 			echo '</div>';
+		}
+
+		private static function render_discover_card( array $item, $idx ) {
+			$slug    = ! empty( $item['slug'] ) ? (string) $item['slug'] : '';
+			$title   = ! empty( $item['titleZh'] ) ? (string) $item['titleZh'] : ( ! empty( $item['titleEn'] ) ? (string) $item['titleEn'] : __( '精选图片', 'wpphoto' ) );
+			$thumb   = ! empty( $item['thumbUrl'] ) ? (string) $item['thumbUrl'] : (string) ( $item['previewUrl'] ?? '' );
+			$preview = ! empty( $item['previewUrl'] ) ? (string) $item['previewUrl'] : $thumb;
+			$dim     = ( ! empty( $item['width'] ) && ! empty( $item['height'] ) ) ? ( (int) $item['width'] . '×' . (int) $item['height'] ) : '1920px';
+			$lic_arr = isset( $item['license'] ) && is_array( $item['license'] ) ? $item['license'] : array();
+			$lic     = ! empty( $lic_arr['shortLabel'] ) ? (string) $lic_arr['shortLabel'] : ( ! empty( $lic_arr['spdxId'] ) ? (string) $lic_arr['spdxId'] : 'CC BY 4.0' );
+			$cls     = ! empty( $item['transparentRgba'] ) ? 'wpphoto-picker-grid__thumb is-contain' : 'wpphoto-picker-grid__thumb';
+			$eager   = $idx < 6;
+			echo '<article class="wpphoto-picker-grid__card"><button type="button" class="' . esc_attr( $cls ) . '" data-wpphoto-preview="' . esc_url( $preview ) . '" data-wpphoto-title="' . esc_attr( $title ) . '" data-wpphoto-meta="' . esc_attr( $dim . ' · ' . $lic ) . '" data-wpphoto-slug="' . esc_attr( $slug ) . '" aria-label="' . esc_attr( $title ) . '">';
+			if ( '' !== $thumb ) {
+				echo '<img src="' . esc_url( $thumb ) . '" alt="' . esc_attr( $title ) . '" loading="' . ( $eager ? 'eager' : 'lazy' ) . '"' . ( $eager ? ' fetchpriority="high"' : '' ) . ' decoding="async">';
+			}
+			echo '</button><div class="wpphoto-picker-grid__body"><div class="wpphoto-picker-grid__foot"><span class="wpphoto-picker-grid__title" title="' . esc_attr( $title ) . '">' . esc_html( $title ) . '</span>';
+			echo '<button type="button" class="btn btn-secondary btn-sm" data-wpphoto-import="' . esc_attr( $slug ) . '">' . esc_html__( '导入', 'wpphoto' ) . '</button></div></div></article>';
 		}
 
 		private static function render_recommended_view( array $mind_status ) {
