@@ -135,7 +135,7 @@ if ( ! class_exists( 'WPPhoto_Site_Audit', false ) ) {
 			if ( ! self::is_unlocked() ) {
 				return new WP_Error(
 					'wpphoto_wpcy_required',
-					__( '站内图片体检需启用「文派叶子（WPCY.COM）」后使用。', 'wpphoto' ),
+					__( '站内图片体检需启用「文派叶子」后使用。', 'wpphoto' ),
 					array( 'status' => 403 )
 				);
 			}

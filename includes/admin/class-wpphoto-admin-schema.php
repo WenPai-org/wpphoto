@@ -50,7 +50,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 				'label' => __( '配图结构化数据联动', 'wpphoto' ),
 				'tip' => __( '开启后，将墨图配图的描述与许可信息同步至文派心思文章结构化数据，便于搜索引擎理解配图。', 'wpphoto' ),
 				'requires_plugin' => 'wpmind',
-				'requires_plugin_args' => array( 'feature_desc' => __( '启用文派心思（WPMind）后解锁配图结构化数据联动与智能荐图；基础图库检索保持免费。', 'wpphoto' ) ),
+				'requires_plugin_args' => array( 'feature_desc' => __( '启用文派心思后解锁配图结构化数据与荐图。', 'wpphoto' ), 'active_desc' => __( '已联动文派心思，配图结构化数据已就绪。', 'wpphoto' ), 'manage_label' => __( '打开设置', 'wpphoto' ) ),
 			);
 			if ( ! $wpmind_ready ) {
 				$geo_field['disabled'] = true;
@@ -80,7 +80,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 					'type' => 'radio', 'presentation' => 'seg', 'icon' => 'download', 'layout' => 'row',
 					'tab' => array( 'simple', 'gallery' ), 'default' => 'preview_1280',
 					'label' => __( '默认导入尺寸', 'wpphoto' ),
-					'tip' => __( '1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，前往墨图图库网页下载原图不受影响。', 'wpphoto' ),
+					'tip' => __( '1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，在墨图图库网页下载原图不受影响。', 'wpphoto' ),
 					'choices' => array( 'preview_1280' => __( '1280px 标清', 'wpphoto' ), 'preview_1920' => __( '1920px 高清', 'wpphoto' ), 'original' => __( '4K 原图', 'wpphoto' ) ),
 					'validate' => array( __CLASS__, 'validate_default_variant' ),
 				),
@@ -370,9 +370,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 				'wpcy_suite_audit_quota' => array(
 					'type' => 'toggle', 'icon' => 'shield-check', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => false,
 					'label' => __( '站内图片体检与每日额度协同', 'wpphoto' ),
-					'desc' => __( '启用文派叶子后解锁站内图片体检与图库/图标每日免费额度提升，并继承全套白标；基础检索与本地处理保持免费。', 'wpphoto' ),
+					'desc' => __( '解锁站内图片体检、每日额度提升与全套白标。', 'wpphoto' ),
 					'requires_plugin' => 'wp-china-yes',
-					'requires_plugin_args' => array( 'feature_desc' => __( '启用文派叶子后解锁站内图片体检与图库/图标每日免费额度提升；基础检索保持免费。', 'wpphoto' ) ),
+					'requires_plugin_args' => array( 'feature_desc' => __( '启用文派叶子后解锁图片体检与每日额度提升。', 'wpphoto' ), 'active_desc' => __( '已联动文派叶子，图片体检与额度已就绪。', 'wpphoto' ), 'manage_label' => __( '打开设置', 'wpphoto' ) ),
 				),
 				'geo_image_schema'     => $geo_field,
 				'enable_ai_abilities'  => $abilities_field,
@@ -399,7 +399,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 			if ( '' !== $posted && 0 === strpos( $posted, 'mp_live_' ) && strlen( $posted ) >= 16 ) {
 				return true;
 			}
-			return __( '站内直接导入「4K 原图」需先配置有效的 API 密钥，前往墨图图库网页下载原图不受影响。', 'wpphoto' );
+			return __( '站内直接导入「4K 原图」需先配置有效的 API 密钥，在墨图图库网页下载原图不受影响。', 'wpphoto' );
 		}
 
 		/**

@@ -90,7 +90,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 
 			if ( ! $hide_links ) {
 				$guide_html = esc_html__( '推荐使用墨图在线站点图标工具设计完整多尺寸图标并下载 ZIP 包，再拖入下方一键识别并应用到当前网站。', 'wpphoto' )
-					. ' <a href="' . esc_url( $web_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '前往墨图在线设计图标 ↗', 'wpphoto' ) . '</a>';
+					. ' <a href="' . esc_url( $web_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '在线设计图标 ↗', 'wpphoto' ) . '</a>';
 				Wenpai_Admin_UI::notice(
 					array(
 						'level'     => 'info',

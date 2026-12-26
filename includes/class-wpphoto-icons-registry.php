@@ -140,7 +140,7 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 				if ( (int) $quota['daily_remaining'] <= 0 ) {
 					return new WP_Error(
 						'wpphoto_icon_quota_exceeded',
-						__( '今日站内直装图标额度已用完；前往墨图爱可下载 SVG 拖入「本站已启用」导入不受影响，或配置 API 密钥提升站内额度。', 'wpphoto' ),
+						__( '今日站内直装图标额度已用完；在墨图爱可下载 SVG 拖入「本站已启用」导入不受影响，或配置 API 密钥提升站内额度。', 'wpphoto' ),
 						array( 'status' => 429, 'icon_quota' => $quota )
 					);
 				}

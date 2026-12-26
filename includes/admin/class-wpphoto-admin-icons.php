@@ -112,7 +112,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 						'text'   => __( '当前站点处于离线模式，已暂停在线图标检索', 'wpphoto' ),
 						'meta'   => __( '可在「本站已启用」页直接拖入本地 SVG 或 ZIP 图标包加入编辑器图标库。', 'wpphoto' ),
 						'action' => array(
-							'label'   => __( '前往导入本地图标', 'wpphoto' ),
+							'label'   => __( '导入本地图标', 'wpphoto' ),
 							'href'    => WPPhoto_Admin::tab_url( 'favicon', array( 'view' => 'installed' ) ),
 							'variant' => 'primary',
 						),

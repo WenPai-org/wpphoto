@@ -301,10 +301,11 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 					array(
 						'requires_plugin'     => 'wpmind',
 						'feature_title'       => __( '智能荐图', 'wpphoto' ),
-						'feature_desc'        => __( '启用文派心思并配置模型通道后，可按本站风格与文章主题推荐高清配图；日常图库检索保持免费。', 'wpphoto' ),
+						'feature_desc'        => __( '启用文派心思后按站点风格智能推荐配图。', 'wpphoto' ),
+						'active_desc'         => __( '已启用文派心思，完成模型配置后即可使用。', 'wpphoto' ),
 						'active_status_label' => __( '已启用 · 待配置', 'wpphoto' ),
 						'manage_url'          => ! empty( $mind_status['settings_url'] ) ? (string) $mind_status['settings_url'] : '',
-						'manage_label'        => __( '前往配置', 'wpphoto' ),
+						'manage_label'        => __( '去配置', 'wpphoto' ),
 						'whitelabel'          => $hide_links,
 					)
 				);
@@ -356,7 +357,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			$display = WPPhoto_WPCY_Bridge::display_meta();
 
 			if ( 'uninstalled' === $wpsss['state'] && empty( $display['hide_links'] ) ) {
-				$promo_html = esc_html__( '导入的高清配图默认保存在本站服务器磁盘；搭配免费开源的「文派智储（WPSSS）」可自动将媒体库同步到阿里云 OSS、腾讯云 COS 或 S3 对象存储，网页仍由自己服务器输出。', 'wpphoto' )
+				$promo_html = esc_html__( '导入的高清配图默认保存在本站服务器磁盘；搭配文派智储可自动将媒体库同步到阿里云 OSS、腾讯云 COS 或 S3 对象存储，网页仍由自己服务器输出。', 'wpphoto' )
 					. ' <a href="' . esc_url( $wpsss['install_url'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '了解文派智储 ↗', 'wpphoto' ) . '</a>';
 				Wenpai_Admin_UI::notice(
 					array(
@@ -367,7 +368,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 				);
 			} elseif ( 'unconfigured' === $wpsss['state'] && '' !== $wpsss['settings_url'] ) {
 				$cfg_html = esc_html__( '检测到文派智储已启用但尚未配置存储桶，完成配置后新导入的图库素材将自动同步上云。', 'wpphoto' )
-					. ' <a href="' . esc_url( $wpsss['settings_url'] ) . '">' . esc_html__( '前往配置存储桶', 'wpphoto' ) . '</a>';
+					. ' <a href="' . esc_url( $wpsss['settings_url'] ) . '">' . esc_html__( '配置存储桶', 'wpphoto' ) . '</a>';
 				Wenpai_Admin_UI::notice(
 					array(
 						'level'     => 'warn',

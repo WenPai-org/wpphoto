@@ -113,7 +113,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 					array(
 						'requires_plugin' => 'wp-china-yes',
 						'feature_title'   => __( '站内图片体检', 'wpphoto' ),
-						'feature_desc'    => __( '启用文派叶子后可扫描站内缺少特色图的内容、正文外部热链与超大本地图片；图库检索与本地压缩保持免费。', 'wpphoto' ),
+						'feature_desc'    => __( '启用文派叶子后解锁站内图片体检扫描。', 'wpphoto' ),
+						'active_desc'     => __( '已联动文派叶子，站内图片体检已就绪。', 'wpphoto' ),
+						'manage_label'    => __( '打开设置', 'wpphoto' ),
 						'whitelabel'      => $hide_links,
 					)
 				);
