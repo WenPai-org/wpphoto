@@ -481,7 +481,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 
 			$res = WPPhoto_Motu_Client::get_daily_pick();
 			if ( is_wp_error( $res ) ) {
-				wp_send_json_error( array( 'message' => $res->get_error_message() ), 502 );
+				wp_send_json_error( array( 'message' => WPPhoto_REST_Gallery::friendly_network_error( $res ) ), 502 );
 			}
 
 			$title = '';
@@ -495,5 +495,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 				: __( '连接正常，在线图库响应通畅。', 'wpphoto' );
 			wp_send_json_success( array( 'message' => $msg ) );
 		}
+
 	}
 }

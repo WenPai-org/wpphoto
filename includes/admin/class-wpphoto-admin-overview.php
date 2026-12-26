@@ -251,15 +251,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 
 			Wenpai_Admin_UI::quota_list( array( 'auto_sort' => false, 'class' => 'wpphoto-picker-quota', 'items' => $quota_items ) );
 
-			$wpsss_href  = '' !== $wpsss['settings_url'] ? (string) $wpsss['settings_url'] : WPPhoto_Admin::tab_url( 'settings' );
 			$queue_items = array();
-			if ( 'connected' === $wpsss['state'] ) {
-				$queue_items[] = array( 'title' => __( '文派智储（已启用）', 'wpphoto' ), 'sub' => __( '新入库图片与媒体自动同步云端', 'wpphoto' ), 'cta' => __( '查看配置', 'wpphoto' ), 'href' => $wpsss_href );
-			} elseif ( 'unconfigured' === $wpsss['state'] ) {
-				$queue_items[] = array( 'title' => __( '文派智储（待配置）', 'wpphoto' ), 'sub' => __( '配置存储桶后自动同步云端', 'wpphoto' ), 'cta' => __( '去配置', 'wpphoto' ), 'href' => $wpsss_href );
-			} elseif ( ! $hide_links ) {
-				$queue_items[] = array( 'title' => __( '推荐搭配：文派智储', 'wpphoto' ), 'sub' => __( '免费开源对象存储，图库与媒体自动上云', 'wpphoto' ), 'cta' => __( '了解详情 ↗', 'wpphoto' ), 'href' => (string) $wpsss['install_url'], 'target' => '_blank' );
-			}
 
 			$pre_opts   = WPPhoto_Admin::get_all_options();
 			$pre_labels = array_values(
@@ -373,7 +365,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 				$wpsss_act = $ghost_btn( __( '配置存储桶', 'wpphoto' ), (string) $wpsss['settings_url'] );
 			} elseif ( 'connected' === $wpsss['state'] && '' !== $wpsss['settings_url'] ) {
 				$wpsss_act = $ghost_btn( __( '查看配置', 'wpphoto' ), (string) $wpsss['settings_url'] );
-			} elseif ( 'missing' === $wpsss['state'] && ! $hide_links ) {
+			} elseif ( in_array( $wpsss['state'], array( 'uninstalled', 'missing' ), true ) && ! $hide_links ) {
 				$wpsss_act = $ghost_btn( __( '了解详情 ↗', 'wpphoto' ), (string) $wpsss['install_url'], '_blank' );
 			}
 
@@ -390,14 +382,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Overview', false ) ) {
 			$eco_html = Wenpai_Admin_UI::status_list_html(
 				array(
 					'items' => array(
-						array(
-							'label'       => __( 'API 密钥', 'wpphoto' ),
-							'value'       => '',
-							'state'       => $quota['has_key'] ? 'ok' : '',
-							'state_label' => $quota['has_key'] ? __( '已启用', 'wpphoto' ) : __( '未配置', 'wpphoto' ),
-							'desc'        => $quota['has_key'] ? __( '已提升每日额度，支持 4K 原图直导', 'wpphoto' ) : __( '填写免费密钥可提升每日额度并开启 4K 原图', 'wpphoto' ),
-							'action_html' => ! $hide_links ? $ghost_btn( $quota['has_key'] ? __( '管理密钥 ↗', 'wpphoto' ) : __( '免费获取 ↗', 'wpphoto' ), (string) $quota['developers_url'], '_blank' ) : '',
-						),
 						array(
 							'label'       => __( '文派心思', 'wpphoto' ),
 							'value'       => '',

@@ -196,12 +196,13 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 		public static function handle_daily() {
 			$result = WPPhoto_Motu_Client::get_daily_pick();
 			if ( is_wp_error( $result ) ) {
+				$safe_msg = self::friendly_network_error( $result );
 				return new WP_REST_Response(
 					array(
 						'available' => false,
 						'today'     => null,
 						'code'      => $result->get_error_code(),
-						'message'   => $result->get_error_message(),
+						'message'   => $safe_msg,
 					),
 					200
 				);
@@ -478,6 +479,18 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 			}
 
 			return self::handle_get_settings();
+		}
+
+		public static function friendly_network_error( $error ) {
+			if ( ! is_wp_error( $error ) ) {
+				return __( '暂时无法连接在线图库服务，请检查服务器网络或稍后重试。', 'wpphoto' );
+			}
+			$code = (string) $error->get_error_code();
+			$msg  = trim( (string) $error->get_error_message() );
+			if ( 'http_request_failed' === $code || '' === $msg || 1 === preg_match( '/(cURL error|SSL|timed out|Could not resolve|Connection refused|HTTP\/\d|Failed to connect)/i', $msg ) || 1 !== preg_match( '/\p{Han}/u', $msg ) ) {
+				return __( '暂时无法连接在线图库服务，请检查服务器网络或稍后重试。', 'wpphoto' );
+			}
+			return sanitize_text_field( $msg );
 		}
 	}
 }

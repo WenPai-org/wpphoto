@@ -236,7 +236,6 @@ if ( ! class_exists( 'WPPhoto_Telemetry', false ) ) {
 				'ajax_action'    => self::POST_ACTION,
 				'nonce'          => $nonce,
 				'nonce_name'     => '_wpnonce',
-				'endpoint_label' => 'updates.wenpai.net',
 				'whitelabel'     => ! empty( $display['whitelabel'] ),
 				'hide_links'     => ! empty( $display['hide_links'] ),
 			);

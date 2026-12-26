@@ -109,7 +109,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			$hide_links = ! empty( $display['hide_links'] );
 
 			if ( ! $unlocked ) {
-				Wenpai_Admin_UI::card_open( array( 'tight' => true ) );
 				Wenpai_Admin_UI::unlock_gate(
 					array(
 						'requires_plugin' => 'wp-china-yes',
@@ -118,7 +117,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 						'whitelabel'      => $hide_links,
 					)
 				);
-				Wenpai_Admin_UI::card_close();
 				return;
 			}
 
@@ -403,11 +401,12 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				array(
 					'current_slug' => 'wpphoto',
 					'title'        => __( '文派联属插件', 'wpphoto' ),
-					'only'         => array( 'wp-china-yes', 'bisheng', 'wpsss' ),
+					'only'         => array( 'wp-china-yes', 'wpmind', 'bisheng', 'wpsss' ),
 					'synergies'    => array(
 						'wp-china-yes' => $wpcy_ok
 							? __( '已提升站内高清图库免费额度，并接入全站诊断', 'wpphoto' )
 							: __( '提升站内高清图库免费额度，并接入全站诊断', 'wpphoto' ),
+						'wpmind'       => __( '智能分析站点风格并推荐匹配高清配图', 'wpphoto' ),
 						'bisheng'      => __( '在页面编辑与模板中直接调用图库配图', 'wpphoto' ),
 						'wpsss'        => __( '自动将导入的媒体附件同步至对象存储', 'wpphoto' ),
 					),

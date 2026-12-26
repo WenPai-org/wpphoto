@@ -297,7 +297,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			if ( empty( $mind_status['ready'] ) ) {
 				$display    = function_exists( 'wpphoto_plugin_display' ) ? wpphoto_plugin_display() : array();
 				$hide_links = ! empty( $display['hide_links'] ) || ! empty( $display['whitelabel'] );
-				Wenpai_Admin_UI::card_open( array( 'tight' => true ) );
 				Wenpai_Admin_UI::unlock_gate(
 					array(
 						'requires_plugin'     => 'wpmind',
@@ -309,7 +308,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 						'whitelabel'          => $hide_links,
 					)
 				);
-				Wenpai_Admin_UI::card_close();
 				return;
 			}
 

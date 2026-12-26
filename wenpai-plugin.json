@@ -21,7 +21,8 @@
   "affiliated_plugins": [
     "wp-china-yes",
     "wpmind",
-    "wpbridge"
+    "bisheng",
+    "wpsss"
   ],
   "include_paths": [
     "wpphoto.php",
