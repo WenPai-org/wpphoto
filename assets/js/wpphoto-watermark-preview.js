@@ -84,7 +84,7 @@
   function drawText(ctx, w, h, text, mode, opacity) {
     var size = Math.max(14, Math.round(h * 0.068));
     ctx.save();
-    ctx.font = '500 ' + size + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.font = '400 ' + size + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.fillStyle = 'rgba(255, 255, 255, ' + opacity.toFixed(2) + ')';
     ctx.strokeStyle = 'rgba(0, 0, 0, ' + Math.min(0.45, opacity * 0.55).toFixed(2) + ')';
     ctx.lineWidth = 1.25;

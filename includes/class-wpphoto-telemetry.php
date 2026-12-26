@@ -66,9 +66,12 @@ if ( ! class_exists( 'WPPhoto_Telemetry', false ) ) {
 			if ( ! class_exists( '\WenPai\PluginCore\Ecosystem\EcoServiceGuard' ) ) {
 				return null;
 			}
+			$sid = class_exists( '\WenPai\PluginCore\Telemetry\UsageBeacon' )
+				? \WenPai\PluginCore\Telemetry\UsageBeacon::SERVICE_ID
+				: 'telemetry_bugsink';
 			return new \WenPai\PluginCore\Ecosystem\EcoServiceGuard(
 				self::SLUG,
-				array( 'telemetry_usage' ),
+				array( $sid ),
 				array( 'option_key' => self::ECO_OPTION )
 			);
 		}
@@ -104,7 +107,10 @@ if ( ! class_exists( 'WPPhoto_Telemetry', false ) ) {
 			}
 			$guard = self::eco_guard();
 			if ( null !== $guard ) {
-				$guard->set_service_enabled( 'telemetry_usage', $enabled );
+				$sid = class_exists( '\WenPai\PluginCore\Telemetry\UsageBeacon' )
+					? \WenPai\PluginCore\Telemetry\UsageBeacon::SERVICE_ID
+					: 'telemetry_bugsink';
+				$guard->set_service_enabled( $sid, $enabled );
 			}
 			if ( class_exists( '\WenPai\PluginCore\Ecosystem\SuiteRegistrar' ) ) {
 				$beacon = \WenPai\PluginCore\Ecosystem\SuiteRegistrar::beacon( self::SLUG );

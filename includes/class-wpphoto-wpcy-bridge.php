@@ -259,7 +259,7 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 
 			$snap       = self::live_status_snapshot();
 			$action_url = class_exists( 'WPPhoto_Admin', false )
-				? WPPhoto_Admin::tab_url( 'gallery' )
+				? WPPhoto_Admin::tab_url( 'settings' )
 				: ( class_exists( 'Wenpai_Admin_Menu', false )
 					? Wenpai_Admin_Menu::plugin_url( 'wpphoto' )
 					: admin_url( 'upload.php?page=wpphoto' ) );
@@ -307,10 +307,29 @@ if ( ! class_exists( 'WPPhoto_WPCY_Bridge', false ) ) {
 		 * @param string $tool Tool slug (`tuya`|`webp`|`mark`|`resize`|`svg`|`favicon`).
 		 * @return string
 		 */
+		/**
+		 * Wrap official external URLs via `Wenpai_Admin_UI::outbound_url()` with white-label suppression.
+		 *
+		 * @param string                    $url     Target official URL.
+		 * @param string                    $slot    Attribution slot.
+		 * @param array<string, mixed>|null $display Optional pre-resolved display metadata.
+		 * @return string
+		 */
+		public static function outbound_url( $url, $slot = 'tools', $display = null ) {
+			$meta = is_array( $display ) ? $display : self::display_meta();
+			if ( ! empty( $meta['hide_links'] ) || ! empty( $meta['whitelabel'] ) ) {
+				return '';
+			}
+			if ( class_exists( 'Wenpai_Admin_UI', false ) && method_exists( 'Wenpai_Admin_UI', 'outbound_url' ) ) {
+				return (string) Wenpai_Admin_UI::outbound_url( $url, 'wpphoto', $slot, $meta );
+			}
+			return (string) $url;
+		}
+
 		public static function motucloud_tool_url( $tool ) {
 			$allowed = array( 'tuya', 'webp', 'mark', 'resize', 'svg', 'favicon' );
 			$slug    = in_array( $tool, $allowed, true ) ? $tool : 'favicon';
-			return self::MOTUCLOUD_BASE . '/' . $slug . '/?from=wpphoto';
+			return self::outbound_url( self::MOTUCLOUD_BASE . '/' . $slug . '/?from=wpphoto', 'tool_' . $slug );
 		}
 
 		/**

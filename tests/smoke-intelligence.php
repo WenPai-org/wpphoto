@@ -189,12 +189,20 @@ assert_intel( 1 === count( $ext ) && 'https://mmbiz.qpic.cn/b.png' === $ext[0], 
 $GLOBALS['wpphoto_test_wpmind'] = false;
 $fields_locked = WPPhoto_Admin_Schema::fields( 'test_ajax' );
 assert_intel( isset( $fields_locked['geo_image_schema'] ) && false === $fields_locked['geo_image_schema']['default'], 'geo_image_schema defaults to false' );
-assert_intel( ! empty( $fields_locked['geo_image_schema']['disabled'] ), 'geo_image_schema toggle is disabled when WPMind is unconfigured/inactive' );
+assert_intel(
+	'wpmind' === ( $fields_locked['geo_image_schema']['requires_plugin'] ?? '' )
+		&& false === ( $fields_locked['geo_image_schema']['requires_plugin_args']['requires_ready'] ?? null ),
+	'geo_image_schema toggle is locked via KIT-04 requires_plugin/requires_ready when WPMind is unconfigured/inactive'
+);
 assert_intel( isset( $fields_locked['enable_ai_abilities'] ) && false === $fields_locked['enable_ai_abilities']['default'], 'enable_ai_abilities defaults to false' );
 
 $GLOBALS['wpphoto_test_wpmind'] = true;
 $fields_ready = WPPhoto_Admin_Schema::fields( 'test_ajax' );
-assert_intel( empty( $fields_ready['geo_image_schema']['disabled'] ), 'geo_image_schema toggle unlocks automatically when WPMind is ready' );
+assert_intel(
+	empty( $fields_ready['geo_image_schema']['disabled'] )
+		&& true === ( $fields_ready['geo_image_schema']['requires_plugin_args']['requires_ready'] ?? false ),
+	'geo_image_schema toggle unlocks automatically when WPMind is ready'
+);
 
 // 7. Discover page-1 stale-while-revalidate cache & compact projection.
 assert_intel( WPPhoto_Discover_Cache::is_default_query( array( 'limit' => 12, 'page' => 1, 'category' => 'photo', 'sort' => 'quality' ) ), 'is_default_query accepts default page-1 Discover args' );

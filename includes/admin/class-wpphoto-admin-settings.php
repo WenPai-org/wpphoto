@@ -135,7 +135,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 				)
 			);
 			$settings->render_field( 'default_variant' );
-			self::render_gated_field( $settings, 'preupload_webp', ! wpphoto_host_supports_webp() );
+			$settings->render_field( 'preupload_webp' );
 			$settings->render_field( 'preupload_max_edge' );
 			$settings->render_field( 'preupload_strip_exif' );
 			$settings->render_field( 'svg_upload_enabled' );
@@ -224,7 +224,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 					'tile'  => false,
 				)
 			);
-			self::render_gated_field( $settings, 'preupload_webp', ! wpphoto_host_supports_webp() );
+			$settings->render_field( 'preupload_webp' );
 			$settings->render_field( 'preupload_max_edge' );
 			$settings->render_field( 'max_edge_px' );
 			$settings->render_field( 'quality_pct' );
@@ -305,8 +305,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 			);
 			$settings->render_field( 'wpcy_suite_audit_quota' );
 			$settings->render_field( 'wpmind_status' );
-			self::render_gated_field( $settings, 'geo_image_schema', ! wpphoto_is_wpmind_active() );
-			self::render_gated_field( $settings, 'enable_ai_abilities', ! function_exists( 'wp_register_ability' ) );
+			$settings->render_field( 'geo_image_schema' );
+			$settings->render_field( 'enable_ai_abilities' );
 			Wenpai_Admin_UI::card_foot(
 				array(
 					'start'   => true,
@@ -324,25 +324,6 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 		}
 
 		/**
-		 * Render a schema field with native disabled controls when an external prerequisite is unmet.
-		 *
-		 * @param Wenpai_Admin_Settings $settings Registered settings instance.
-		 * @param string                $id       Field ID.
-		 * @param bool                  $locked   True when prerequisite is not satisfied.
-		 * @return void
-		 */
-		private static function render_gated_field( Wenpai_Admin_Settings $settings, $id, $locked ) {
-			if ( ! $locked ) {
-				$settings->render_field( $id );
-				return;
-			}
-			$html = $settings->field_html( $id );
-			$html = (string) preg_replace( '/class="([^"]*wenpai-field[^"]*)"/', 'class="$1 is-disabled"', $html, 1 );
-			$html = (string) preg_replace( '/<(input|select|textarea|button)\b(?![^>]*\sdisabled(?=[\s>=\/]))/', '<$1 disabled aria-disabled="true"', $html );
-			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built by kit field_html() with disabled attribute injection only.
-		}
-
-		/**
 		 * Render live browser Canvas watermark preview & Media Library Logo picker row.
 		 *
 		 * @param Wenpai_Admin_Settings $settings Registered settings instance.
@@ -351,23 +332,29 @@ if ( ! class_exists( 'WPPhoto_Admin_Settings', false ) ) {
 		private static function render_watermark_preview_row( Wenpai_Admin_Settings $settings ) {
 			$wm_on     = ! empty( $settings->get( 'preupload_watermark' ) );
 			$site_icon = function_exists( 'get_site_icon_url' ) ? (string) get_site_icon_url( 256 ) : '';
-			$hid       = $wm_on ? '' : ' hidden';
-			$ico       = class_exists( 'Wenpai_Admin_Icons', false ) && Wenpai_Admin_Icons::has( 'eye' )
-				? Wenpai_Admin_Icons::svg( 'eye', 'wenpai-ico wenpai-field-ico' )
-				: '';
-			echo '<div class="field wenpai-field wpphoto-preview-wm"' . $hid . ' id="wpphoto-watermark-preview-wrap">';
-			echo '<div class="field-label"><span class="field-title">' . $ico . '<span>' . esc_html__( '实时水印预览', 'wpphoto' ) . '</span></span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Kit SVG helper.
-			echo '<div class="field-ctl">';
-			echo '<div class="wpphoto-preview-wm__stage">';
-			echo '<canvas id="wpphoto-watermark-preview-canvas" class="wpphoto-preview-wm__canvas" width="480" height="270" aria-label="' . esc_attr__( '水印效果实时预览画布', 'wpphoto' ) . '"></canvas>';
-			echo '<div class="wpphoto-preview-wm__bar">';
-			echo '<span class="description" id="wpphoto-watermark-preview-meta">' . esc_html__( '更改上方文字、Logo、位置或不透明度后即时刷新预览', 'wpphoto' ) . '</span>';
-			echo '<span class="wenpai-row">';
-			echo '<button type="button" class="btn btn-ghost btn-sm" id="wpphoto-wm-pick-logo">' . esc_html__( '从媒体库选 Logo', 'wpphoto' ) . '</button>';
+			$btns      = Wenpai_Admin_UI::button_html( array( 'label' => __( '选媒体图', 'wpphoto' ), 'variant' => 'ghost', 'size' => 'sm', 'type' => 'button', 'attrs' => array( 'id' => 'wpphoto-wm-pick-logo' ) ) );
 			if ( '' !== $site_icon ) {
-				echo '<button type="button" class="btn btn-ghost btn-sm" id="wpphoto-wm-use-site-icon" data-site-icon="' . esc_url( $site_icon ) . '">' . esc_html__( '用站点图标', 'wpphoto' ) . '</button>';
+				$btns .= Wenpai_Admin_UI::button_html( array( 'label' => __( '站点图标', 'wpphoto' ), 'variant' => 'ghost', 'size' => 'sm', 'type' => 'button', 'attrs' => array( 'id' => 'wpphoto-wm-use-site-icon', 'data-site-icon' => $site_icon ) ) );
 			}
-			echo '</span></div></div></div></div>';
+			$stage = '<div class="wpphoto-preview-wm__stage">'
+				. '<canvas id="wpphoto-watermark-preview-canvas" class="wpphoto-preview-wm__canvas" width="480" height="270" aria-label="' . esc_attr__( '水印效果实时预览画布', 'wpphoto' ) . '"></canvas>'
+				. '<div class="wpphoto-preview-wm__bar">'
+				. '<span class="description" id="wpphoto-watermark-preview-meta">' . esc_html__( '更改上方文字、图标、位置或不透明度后即时刷新预览', 'wpphoto' ) . '</span>'
+				. '<span class="wenpai-row">' . $btns . '</span></div></div>';
+			$attrs = array( 'id' => 'wpphoto-watermark-preview-wrap' );
+			if ( ! $wm_on ) {
+				$attrs['hidden'] = 'hidden';
+			}
+			Wenpai_Admin_UI::field_row(
+				array(
+					'label'        => __( '实时水印预览', 'wpphoto' ),
+					'icon'         => 'eye',
+					'layout'       => 'row',
+					'class'        => 'wpphoto-preview-wm',
+					'attrs'        => $attrs,
+					'control_html' => $stage,
+				)
+			);
 		}
 	}
 }

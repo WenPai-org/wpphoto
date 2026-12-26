@@ -100,13 +100,13 @@
       if (primaryBtn) {
         primaryBtn.disabled = false;
         if (data.type === 'favicon_kit') {
-          primaryBtn.textContent = '一键设为站点图标';
+          primaryBtn.textContent = '设为图标';
           primaryBtn.setAttribute('data-target', 'favicon');
         } else if (data.type === 'svg_pack') {
-          primaryBtn.textContent = '加入编辑器图标库';
+          primaryBtn.textContent = '加入图标';
           primaryBtn.setAttribute('data-target', 'icons');
         } else {
-          primaryBtn.textContent = '全部存入媒体库';
+          primaryBtn.textContent = '存入媒体';
           primaryBtn.setAttribute('data-target', 'media');
         }
       }
@@ -114,14 +114,14 @@
         if (data.type === 'svg_pack') {
           secondaryBtn.hidden = false;
           secondaryBtn.disabled = false;
-          secondaryBtn.textContent = '改为存入媒体库';
+          secondaryBtn.textContent = '存入媒体';
           secondaryBtn.setAttribute('data-target', 'media');
         } else {
           secondaryBtn.hidden = true;
         }
       }
       if (statusEl) {
-        statusEl.textContent = '已自动识别为「' + data.type_label + '」，请确认文件清单后点击下方按钮一键入库。';
+        statusEl.textContent = '已自动识别为「' + data.type_label + '」，请确认文件清单后点击下方按钮开始入库。';
       }
     }
 
@@ -323,15 +323,16 @@
           );
 
           var wpsss = (data && data.wpsss) || {};
-          if ((counts.oversized_local || 0) > 0 && wpsss.state !== 'connected') {
-            var wpsssHref = wpsss.settings_url || wpsss.install_url || '';
+          var hideLinks = Boolean(core.cfg && core.cfg.hideLinks);
+          if ((counts.oversized_local || 0) > 0 && wpsss.state !== 'connected' && (!hideLinks || wpsss.state === 'unconfigured')) {
+            var wpsssHref = wpsss.state === 'unconfigured' ? (wpsss.settings_url || '') : (!hideLinks ? (wpsss.install_url || '') : '');
             var wpsssCta = wpsssHref
-              ? ' <a href="' + core.escapeText(wpsssHref) + '" target="_blank" rel="noopener noreferrer">' +
-                (wpsss.state === 'unconfigured' ? '打开文派智储设置' : '了解文派智储 ↗') +
+              ? ' <a href="' + core.escapeText(wpsssHref) + '"' + (wpsss.state === 'unconfigured' ? '' : ' target="_blank" rel="noopener noreferrer"') + '>' +
+                (wpsss.state === 'unconfigured' ? '打开文派智储设置' : '了解文派智储 <span aria-hidden="true">↗</span>') +
                 '</a>'
               : '';
             blocks.push(
-              '<p class="description">发现较多本地大图，建议搭配「文派智储（WPSSS）」自动同步至对象存储以减轻服务器带宽压力。' + wpsssCta + '</p>'
+              '<p class="description">发现较多本地大图，建议搭配文派智储自动同步至对象存储以减轻服务器带宽压力。' + wpsssCta + '</p>'
             );
           }
 

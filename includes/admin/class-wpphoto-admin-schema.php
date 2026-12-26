@@ -50,13 +50,18 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 				'label' => __( '配图结构化数据联动', 'wpphoto' ),
 				'tip' => __( '开启后，将墨图配图的描述与许可信息同步至文派心思文章结构化数据，便于搜索引擎理解配图。', 'wpphoto' ),
 				'requires_plugin' => 'wpmind',
-				'requires_plugin_args' => array( 'feature_desc' => __( '启用文派心思后解锁配图结构化数据与荐图。', 'wpphoto' ), 'active_desc' => __( '已联动文派心思，配图结构化数据已就绪。', 'wpphoto' ), 'manage_label' => __( '打开设置', 'wpphoto' ) ),
+				'requires_plugin_args' => array(
+					'caller_slug' => 'wpphoto', 'requires_ready' => $wpmind_ready,
+					'feature_desc' => __( '启用文派心思后解锁配图结构化数据与荐图。', 'wpphoto' ),
+					'active_desc' => $wpmind_ready ? __( '已联动文派心思，配图结构化数据已就绪。', 'wpphoto' ) : __( '文派心思尚未配置模型，完成配置后可开启。', 'wpphoto' ),
+					'active_status_label' => $wpmind_ready ? __( '已联动', 'wpphoto' ) : __( '待配置', 'wpphoto' ),
+					'active_status_state' => $wpmind_ready ? 'ok' : 'warn',
+					'manage_label' => __( '打开设置', 'wpphoto' ),
+				),
 			);
-			if ( ! $wpmind_ready ) {
+			if ( $wpmind_installed && ! $wpmind_ready ) {
 				$geo_field['disabled'] = true;
-				$geo_field['desc']     = $wpmind_installed
-					? __( '文派心思尚未配置模型，完成配置后可开启。', 'wpphoto' )
-					: __( '需先安装并配置文派心思模型后可开启。', 'wpphoto' );
+				$geo_field['desc']     = __( '文派心思尚未配置模型，完成配置后可开启。', 'wpphoto' );
 			}
 
 			$abilities_supported = function_exists( 'wp_register_ability' ) || ( defined( 'WPPHOTO_TESTING' ) && WPPHOTO_TESTING );
@@ -274,7 +279,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 					'default'     => 38,
 					'min'         => 10,
 					'max'         => 85,
-					'label'       => __( '水印不透明度（%）', 'wpphoto' ),
+					'suffix'      => '%',
+					'label'       => __( '水印不透明度', 'wpphoto' ),
 					'placeholder' => '38',
 					'tip'         => __( '取值 10 至 85，日常防盗建议设为 25 至 45，既可辨识又不遮挡主体。', 'wpphoto' ),
 				),
@@ -318,42 +324,14 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 						'author'        => __( '作者', 'wpphoto' ),
 					),
 				),
-				'shortcut_general'     => array(
-					'type'    => 'toggle',
-					'icon'    => 'link',
-					'layout'  => 'row',
-					'tab'     => array( 'security' ),
-					'default' => true,
-					'label'   => __( '常规设置站点图标快捷入口', 'wpphoto' ),
-					'tip'     => __( '在 WordPress「设置 → 常规」站点图标旁显示直达图标制作页的文字链接。', 'wpphoto' ),
-				),
-				'shortcut_media_bar'   => array(
-					'type'    => 'toggle',
-					'icon'    => 'upload',
-					'layout'  => 'row',
-					'tab'     => array( 'security' ),
-					'default' => true,
-					'label'   => __( '媒体上传页处理规则提示条', 'wpphoto' ),
-					'tip'     => __( '在「媒体 → 添加新媒体文件」页面显示单行当前图片处理规则，并支持当次临时关闭。', 'wpphoto' ),
-				),
-				'shortcut_media_row'   => array(
-					'type'    => 'toggle',
-					'icon'    => 'image',
-					'layout'  => 'row',
-					'tab'     => array( 'security' ),
-					'default' => true,
-					'label'   => __( '媒体库列表设为站点图标操作', 'wpphoto' ),
-					'tip'     => __( '在媒体库列表模式下为图片附件追加「设为站点图标」快捷操作项。', 'wpphoto' ),
-				),
-				'shortcut_admin_bar'   => array(
-					'type'    => 'toggle',
-					'icon'    => 'overview',
-					'layout'  => 'row',
-					'tab'     => array( 'security' ),
-					'default' => false,
-					'label'   => __( '顶部管理栏快捷菜单', 'wpphoto' ),
-					'tip'     => __( '在后台顶部管理栏显示图库选图与站点图标入口，适合日常高频配图站点开启。', 'wpphoto' ),
-				),
+				'shortcut_general' => array( 'type' => 'toggle', 'icon' => 'link', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => true,
+					'label' => __( '常规设置站点图标快捷入口', 'wpphoto' ), 'tip' => __( '在 WordPress「设置 → 常规」站点图标旁显示直达图标制作页的文字链接。', 'wpphoto' ) ),
+				'shortcut_media_bar' => array( 'type' => 'toggle', 'icon' => 'upload', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => true,
+					'label' => __( '媒体上传页处理规则提示条', 'wpphoto' ), 'tip' => __( '在「媒体 → 添加新媒体文件」页面显示单行当前图片处理规则，并支持当次临时关闭。', 'wpphoto' ) ),
+				'shortcut_media_row' => array( 'type' => 'toggle', 'icon' => 'image', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => true,
+					'label' => __( '媒体库列表设为站点图标操作', 'wpphoto' ), 'tip' => __( '在媒体库列表模式下为图片附件追加「设为站点图标」快捷操作项。', 'wpphoto' ) ),
+				'shortcut_admin_bar' => array( 'type' => 'toggle', 'icon' => 'overview', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => false,
+					'label' => __( '顶部管理栏快捷菜单', 'wpphoto' ), 'tip' => __( '在后台顶部管理栏显示图库选图与站点图标入口，适合日常高频配图站点开启。', 'wpphoto' ) ),
 				'wpmind_status'        => array(
 					'type'   => 'status',
 					'icon'   => 'sparkle',
@@ -369,10 +347,8 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 				),
 				'wpcy_suite_audit_quota' => array(
 					'type' => 'toggle', 'icon' => 'shield-check', 'layout' => 'row', 'tab' => array( 'security' ), 'default' => false,
-					'label' => __( '站内图片体检与每日额度协同', 'wpphoto' ),
-					'desc' => __( '解锁站内图片体检、每日额度提升与全套白标。', 'wpphoto' ),
-					'requires_plugin' => 'wp-china-yes',
-					'requires_plugin_args' => array( 'feature_desc' => __( '启用文派叶子后解锁图片体检与每日额度提升。', 'wpphoto' ), 'active_desc' => __( '已联动文派叶子，图片体检与额度已就绪。', 'wpphoto' ), 'manage_label' => __( '打开设置', 'wpphoto' ) ),
+					'label' => __( '站内图片体检与每日额度协同', 'wpphoto' ), 'requires_plugin' => 'wp-china-yes',
+					'requires_plugin_args' => array( 'caller_slug' => 'wpphoto', 'feature_desc' => __( '启用文派叶子后解锁图片体检与每日额度提升。', 'wpphoto' ), 'active_desc' => __( '已联动文派叶子，图片体检与额度已就绪。', 'wpphoto' ), 'manage_label' => __( '打开设置', 'wpphoto' ) ),
 				),
 				'geo_image_schema'     => $geo_field,
 				'enable_ai_abilities'  => $abilities_field,

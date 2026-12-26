@@ -134,7 +134,7 @@
           if (keyStatus) { keyStatus.textContent = '正在保存并校验密钥'; }
           restFetch('/quota', { method: 'POST', body: JSON.stringify({ api_key: val }) })
             .then(function (data) {
-              setButtonBusy(keySave, false, '', '保存并校验');
+              setButtonBusy(keySave, false, '', '保存校验');
               var inlineEl = document.getElementById('wpphoto-quota-inline');
               if (inlineEl && data) {
                 inlineEl.textContent = '今日剩余 ' + Number(data.daily_remaining || 0) + ' / ' + Number(data.daily_cap || 5) + ' 张';
@@ -153,6 +153,8 @@
                     ? '密钥校验通过，已解锁更高站内额度与 4K 原图导入。'
                     : '已清除密钥并切回免费模式。';
                 }
+                var qNotice = document.getElementById('wpphoto-quota-notice');
+                if (qNotice && data && Number(data.daily_remaining || 0) > 0) { qNotice.hidden = true; }
                 keyBox.hidden = true;
                 notify(val ? 'API 密钥已生效，站内图库与图标额度已提升。' : '已清除 API 密钥。');
                 if (document.querySelector('[data-wpphoto-overview]')) {
@@ -161,7 +163,7 @@
               }
             })
             .catch(function (err) {
-              setButtonBusy(keySave, false, '', '保存并校验');
+              setButtonBusy(keySave, false, '', '保存校验');
               if (keyStatus) { keyStatus.textContent = (err && err.message) || '校验失败，请检查密钥格式。'; }
               notify((err && err.message) || '密钥保存失败。', 'bad');
             });
@@ -180,13 +182,13 @@
         hintBox.id = 'wpphoto-4k-key-hint';
         hintBox.hidden = true;
         var advLink = cfg.advGalleryUrl
-          ? ' <a href="' + escapeText(cfg.advGalleryUrl) + '">前往填写密钥</a>'
+          ? ' <a href="' + escapeText(cfg.advGalleryUrl) + '">去填写密钥</a>'
           : '';
         var devLink = !cfg.hideLinks && cfg.developersUrl
-          ? ' · <a href="' + escapeText(cfg.developersUrl) + '" target="_blank" rel="noopener noreferrer">获取免费密钥 ↗</a>'
+          ? ' · <a href="' + escapeText(cfg.developersUrl) + '" target="_blank" rel="noopener noreferrer">获取免费密钥 <span aria-hidden="true">↗</span></a>'
           : '';
         hintBox.innerHTML =
-          '站内直接导入 4K 原图需先配置 API 密钥，前往墨图图库网页下载原图不受影响。' + advLink + devLink;
+          '站内直接导入 4K 原图需先配置 API 密钥，在墨图图库网页下载原图不受影响。' + advLink + devLink;
         var ctrlCol = variantRow.querySelector('.wenpai-field-ctrl, div:last-child') || variantRow;
         ctrlCol.appendChild(hintBox);
 
@@ -249,7 +251,7 @@
             var footActs = document.getElementById('wpphoto-daily-foot-acts');
             if (footActs) {
               footActs.innerHTML =
-                '<button type="button" class="btn btn-primary btn-sm" data-wpphoto-daily-import="' + escapeText(asset.slug) + '">一键导入</button>' + webBtn;
+                '<button type="button" class="btn btn-primary btn-sm" data-wpphoto-daily-import="' + escapeText(asset.slug) + '">导入图库</button>' + webBtn;
             }
             var footMeta = document.getElementById('wpphoto-daily-foot-meta');
             if (footMeta) {
@@ -284,7 +286,7 @@
             notify('今日推荐图已导入本站媒体库。');
           })
           .catch(function (err) {
-            setButtonBusy(btn, false, '', '一键导入');
+            setButtonBusy(btn, false, '', '导入图库');
             notify((err && err.message) || '导入失败，请稍后重试。', 'bad');
           });
       });

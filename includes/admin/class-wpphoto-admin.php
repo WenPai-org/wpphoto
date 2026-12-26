@@ -189,12 +189,15 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				return null;
 			}
 
+			$display        = WPPhoto_WPCY_Bridge::display_meta();
 			self::$settings = Wenpai_Admin_Settings::register(
 				self::OPTION_KEY,
 				WPPhoto_Admin_Schema::fields( self::AJAX_TEST_CONN ),
 				array(
-					'tab_param' => 'tab',
-					'tools'     => array(
+					'tab_param'   => 'tab',
+					'plugin_slug' => self::MENU_SLUG,
+					'whitelabel'  => ! empty( $display['whitelabel'] ) || ! empty( $display['hide_links'] ),
+					'tools'       => array(
 						'plugin'         => self::MENU_SLUG,
 						'plugin_version' => defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0',
 					),
@@ -259,8 +262,15 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 				wp_enqueue_script( 'wpphoto-toolbox', $url . '/assets/js/wpphoto-toolbox.js', array( 'wpphoto-admin' ), $ver, true );
 			}
 
-			$gallery = WPPhoto_Motu_Client::get_settings();
-			$opts    = self::get_all_options();
+			$gallery     = WPPhoto_Motu_Client::get_settings();
+			$opts        = self::get_all_options();
+			$display     = WPPhoto_WPCY_Bridge::display_meta();
+			$hide_links  = ! empty( $display['hide_links'] ) || ! empty( $display['whitelabel'] );
+			$dev_url     = $hide_links ? '' : WPPhoto_WPCY_Bridge::outbound_url( WPPhoto_Motu_Client::base_url() . '/developers?from=wpphoto', 'developers', $display );
+			$wpsss_state = WPPhoto_WPCY_Bridge::wpsss_status();
+			$wpsss_state['install_url'] = $hide_links ? '' : WPPhoto_WPCY_Bridge::outbound_url( $wpsss_state['install_url'], 'wpsss', $display );
+			$quota_snap = WPPhoto_Motu_Client::get_quota_snapshot();
+			$quota_snap['developers_url'] = $dev_url;
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only attachment prefill id.
 			$prefill_att_id  = isset( $_GET['attachment_id'] ) ? absint( $_GET['attachment_id'] ) : 0;
 			$prefill_att_url = '';
@@ -292,12 +302,12 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 					'wpcyActive'        => wpphoto_is_wpcy_active(),
 					'hasApiKey'         => '' !== WPPhoto_Motu_Client::get_api_key(),
 					'advGalleryUrl'     => esc_url_raw( self::tab_url( 'settings', array( 'mode' => 'advanced', 'section' => 'gallery' ) ) ),
-					'developersUrl'     => esc_url_raw( WPPhoto_Motu_Client::base_url() . '/developers?from=wpphoto' ),
-					'wpsssStatus'       => WPPhoto_WPCY_Bridge::wpsss_status(),
+					'developersUrl'     => '' !== $dev_url ? esc_url_raw( $dev_url ) : '',
+					'wpsssStatus'       => $wpsss_state,
 					'wpmindStatus'      => class_exists( 'WPPhoto_Mind_Bridge', false ) ? WPPhoto_Mind_Bridge::status_snapshot() : array( 'ready' => false, 'installed' => false ),
-					'quota'             => WPPhoto_Motu_Client::get_quota_snapshot(),
+					'quota'             => $quota_snap,
 					'brandColor'        => WPPhoto_WPCY_Bridge::brand_accent_color(),
-					'hideLinks'         => ! empty( WPPhoto_WPCY_Bridge::display_meta()['hide_links'] ),
+					'hideLinks'         => $hide_links,
 					'discoverWarm'      => ! empty( WPPhoto_Discover_Cache::get( ! empty( $gallery['commercial_safe_only'] ) )['fresh'] ),
 					'pillDailyHtml'     => class_exists( 'Wenpai_Admin_UI', false )
 						? Wenpai_Admin_UI::pill_html( array( 'text' => __( '今日一图', 'wpphoto' ), 'state' => 'ok' ) )

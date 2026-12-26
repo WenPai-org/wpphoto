@@ -88,9 +88,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 
 			echo '<div class="wenpai-stack" data-wpphoto-favicon-studio>';
 
-			if ( ! $hide_links ) {
-				$guide_html = esc_html__( '推荐使用墨图在线站点图标工具设计完整多尺寸图标并下载 ZIP 包，再拖入下方一键识别并应用到当前网站。', 'wpphoto' )
-					. ' <a href="' . esc_url( $web_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '在线设计图标 ↗', 'wpphoto' ) . '</a>';
+			if ( ! $hide_links && '' !== $web_url ) {
+				$guide_html = esc_html__( '推荐使用墨图在线站点图标工具设计完整多尺寸图标并下载 ZIP 包，再拖入下方自动识别并应用到当前网站。', 'wpphoto' )
+					. ' <a href="' . esc_url( $web_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '在线设计图标', 'wpphoto' ) . ' <span aria-hidden="true">↗</span><span class="screen-reader-text">' . esc_html__( '（在新标签页打开）', 'wpphoto' ) . '</span></a>';
 				Wenpai_Admin_UI::notice(
 					array(
 						'level'     => 'info',
@@ -105,14 +105,15 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			// Left column: ZIP / Image Dropzone + Light Adjustments.
 			echo '<div class="wenpai-stack wpphoto-preview-split__col">';
 
-			$head_btn = ! $hide_links
+			$head_btn = ( ! $hide_links && '' !== $web_url )
 				? Wenpai_Admin_UI::button_html(
 					array(
-						'label'   => __( '在线设计 ↗', 'wpphoto' ),
-						'href'    => $web_url,
-						'target'  => '_blank',
-						'variant' => 'secondary',
-						'size'    => 'sm',
+						'label'    => __( '在线设计', 'wpphoto' ),
+						'href'     => $web_url,
+						'target'   => '_blank',
+						'external' => true,
+						'variant'  => 'secondary',
+						'size'     => 'sm',
 					)
 				)
 				: '';
@@ -144,29 +145,16 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 					'class' => 'wpphoto-preview-split__fill',
 				)
 			);
-			echo '<div class="wpphoto-icon-tuning">';
-
-			echo '<div class="wpphoto-icon-tuning__row">';
-			echo '<label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-color-hex">' . esc_html__( '移动端主题色', 'wpphoto' ) . '</label>';
-			echo '<div class="wpphoto-icon-tuning__ctrl"><div class="wenpai-color-capsule"><span class="wenpai-color-capsule__swatch"><input type="color" id="wpphoto-favicon-color-picker" value="' . esc_attr( strtolower( $theme_hex ) ) . '" aria-label="' . esc_attr__( '选择移动端主题色', 'wpphoto' ) . '"></span>';
-			echo '<span class="wenpai-row-sep" aria-hidden="true"></span><input type="text" id="wpphoto-favicon-color-hex" value="' . esc_attr( $theme_hex ) . '" maxlength="7" aria-label="' . esc_attr__( '主题色十六进制色值', 'wpphoto' ) . '"></div></div>';
-			echo '</div>';
-
-			echo '<div class="wpphoto-icon-tuning__row">';
-			echo '<label class="wpphoto-icon-tuning__label" for="wpphoto-favicon-svg-toggle">' . esc_html__( '启用矢量图标输出', 'wpphoto' ) . '</label>';
-			echo '<div class="wpphoto-icon-tuning__ctrl"><label class="wenpai-switch"><input type="checkbox" role="switch" class="wenpai-switch__input" id="wpphoto-favicon-svg-toggle" value="1"' . ( $has_svg_now ? ' checked' : '' ) . '><span class="wenpai-switch__track" aria-hidden="true"></span><span class="wenpai-switch__state" aria-hidden="true"><span class="wenpai-switch__on">' . esc_html__( '已开启', 'wpphoto' ) . '</span><span class="wenpai-switch__off">' . esc_html__( '未开启', 'wpphoto' ) . '</span></span></label></div>';
-			echo '</div>';
-
-			echo '<div class="wpphoto-icon-tuning__row wpphoto-icon-tuning__row--top">';
-			echo '<label class="wpphoto-icon-tuning__label" for="wpphoto-cravatar-domain">' . esc_html__( '初认图标同步检测', 'wpphoto' ) . '</label>';
-			echo '<div class="wpphoto-icon-tuning__ctrl">';
-			echo '<div class="wpphoto-icon-tuning__probe"><input type="url" class="regular-text" id="wpphoto-cravatar-domain" value="' . esc_attr( $site_url ) . '" aria-label="' . esc_attr__( '本站网址', 'wpphoto' ) . '">';
-			echo Wenpai_Admin_UI::button_html( array( 'label' => __( '检测同步', 'wpphoto' ), 'variant' => 'secondary', 'type' => 'button', 'attrs' => array( 'id' => 'wpphoto-cravatar-check-btn' ) ) ) . '</div>';
-			echo '<p class="wenpai-field__desc" id="wpphoto-cravatar-result">' . esc_html__( '点击后查询一次图标镜像缓存，平时不发请求。', 'wpphoto' ) . '</p>';
-			echo '</div>';
-			echo '</div>';
-
-			echo '</div>';
+			$color_ctl = '<div class="wenpai-color-capsule"><span class="wenpai-color-capsule__swatch"><input type="color" id="wpphoto-favicon-color-picker" value="' . esc_attr( strtolower( $theme_hex ) ) . '" aria-label="' . esc_attr__( '选择移动端主题色', 'wpphoto' ) . '"></span>'
+				. '<span class="wenpai-row-sep" aria-hidden="true"></span><input type="text" id="wpphoto-favicon-color-hex" value="' . esc_attr( $theme_hex ) . '" maxlength="7" aria-label="' . esc_attr__( '主题色十六进制色值', 'wpphoto' ) . '"></div>';
+			$svg_ctl = class_exists( 'Wenpai_Admin_Settings', false ) && method_exists( 'Wenpai_Admin_Settings', 'switch_html' )
+				? Wenpai_Admin_Settings::switch_html( array( 'id' => 'wpphoto-favicon-svg-toggle', 'checked' => $has_svg_now, 'on' => __( '已开启', 'wpphoto' ), 'off' => __( '未开启', 'wpphoto' ) ) )
+				: '<input type="checkbox" id="wpphoto-favicon-svg-toggle" value="1"' . ( $has_svg_now ? ' checked' : '' ) . '>';
+			$probe_ctl = '<div class="wpphoto-icon-tuning__probe"><input type="url" class="regular-text" id="wpphoto-cravatar-domain" value="' . esc_attr( $site_url ) . '" aria-label="' . esc_attr__( '本站网址', 'wpphoto' ) . '">'
+				. Wenpai_Admin_UI::button_html( array( 'label' => __( '检测同步', 'wpphoto' ), 'variant' => 'secondary', 'type' => 'button', 'attrs' => array( 'id' => 'wpphoto-cravatar-check-btn' ) ) ) . '</div>';
+			Wenpai_Admin_UI::field_row( array( 'label' => __( '移动端主题色', 'wpphoto' ), 'for' => 'wpphoto-favicon-color-hex', 'icon' => 'feather', 'layout' => 'row', 'control_html' => $color_ctl ) );
+			Wenpai_Admin_UI::field_row( array( 'label' => __( '启用矢量图标输出', 'wpphoto' ), 'for' => 'wpphoto-favicon-svg-toggle', 'icon' => 'sparkle', 'layout' => 'row', 'control_html' => $svg_ctl ) );
+			Wenpai_Admin_UI::field_row( array( 'label' => __( '初认图标同步检测', 'wpphoto' ), 'for' => 'wpphoto-cravatar-domain', 'icon' => 'search', 'layout' => 'row', 'control_html' => $probe_ctl, 'desc_html' => '<span id="wpphoto-cravatar-result">' . esc_html__( '点击后查询一次图标镜像缓存，平时不发请求。', 'wpphoto' ) . '</span>' ) );
 			Wenpai_Admin_UI::card_close();
 
 			echo '</div>';
@@ -222,7 +210,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Favicon', false ) ) {
 			echo '<div class="wenpai-stack wenpai-stack--xs wpphoto-preview-shell__foot">';
 			echo Wenpai_Admin_UI::button_html(
 				array(
-					'label'   => __( '设为站点图标', 'wpphoto' ),
+					'label'   => __( '应用图标', 'wpphoto' ),
 					'variant' => 'primary',
 					'type'    => 'button',
 					'attrs'   => array( 'id' => 'wpphoto-favicon-apply-btn', 'disabled' => 'disabled' ),

@@ -62,7 +62,7 @@
         actBtn.hidden = !activeSlug;
         actBtn.disabled = false;
         actBtn.removeAttribute('aria-busy');
-        actBtn.textContent = '导入媒体库';
+        actBtn.textContent = '导入媒体';
       }
       if (editLink) {
         editLink.hidden = !editUrl;
@@ -167,7 +167,7 @@
         }
         var origKeyReq = Boolean(data && data.original_key_required);
         if (degraded) {
-          core.notify('今日高清额度已用完，已为你导入 480px 轻量预览图；点击预览可前往官网免费下载原图。', 'warn');
+          core.notify('今日高清额度已用完，已为你导入 480px 轻量预览图；点击预览可在官网免费下载原图。', 'warn');
         } else if (origKeyReq) {
           core.notify('4K 原图需要填写 API 密钥，本次已为你自动导入 1920px 高清版本。', 'warn');
         } else if (reused) {
@@ -182,58 +182,6 @@
         core.setButtonBusy(btn, false, '', origLabel);
         core.notify((err && err.message) || '暂时无法导入图片，请稍后重试。', 'bad');
       });
-  }
-
-  function initInlineKeyBox() {
-    var box = document.getElementById('wpphoto-inline-key-box');
-    var input = document.getElementById('wpphoto-inline-key-input');
-    var saveBtn = document.getElementById('wpphoto-inline-key-save');
-    var stEl = document.getElementById('wpphoto-inline-key-status');
-    if (!box) {
-      return;
-    }
-    document.addEventListener('click', function (ev) {
-      var toggle = ev.target && ev.target.closest ? ev.target.closest('#wpphoto-toggle-key-box') : null;
-      if (!toggle) {
-        return;
-      }
-      ev.preventDefault();
-      box.hidden = !box.hidden;
-      if (!box.hidden && input) {
-        input.focus();
-      }
-    });
-    if (saveBtn && input) {
-      saveBtn.addEventListener('click', function () {
-        var val = input.value.trim();
-        core.setButtonBusy(saveBtn, true, '校验中');
-        if (stEl) {
-          stEl.textContent = '正在保存并校验密钥';
-        }
-        core
-          .restFetch('/quota', {
-            method: 'POST',
-            body: JSON.stringify({ api_key: val }),
-          })
-          .then(function (data) {
-            core.setButtonBusy(saveBtn, false, '', '保存并校验');
-            updateQuotaBanner(data, false);
-            if (val && data && data.key_valid === false) {
-              if (stEl) { stEl.textContent = '密钥格式已保存，但在线校验未通过，请确认密钥有效。'; }
-              core.notify('密钥在线校验未通过，请确认密钥是否已失效。', 'warn');
-            } else {
-              if (stEl) { stEl.textContent = val ? '密钥校验通过，已解锁更高站内额度与 4K 原图导入。' : '已清除密钥并切回免费模式。'; }
-              box.hidden = true;
-              core.notify(val ? 'API 密钥已生效，每日高清额度已提升。' : '已清除 API 密钥。');
-            }
-          })
-          .catch(function (err) {
-            core.setButtonBusy(saveBtn, false, '', '保存并校验');
-            if (stEl) { stEl.textContent = (err && err.message) || '校验失败，请检查密钥格式。'; }
-            core.notify((err && err.message) || '密钥保存失败。', 'bad');
-          });
-      });
-    }
   }
 
   function renderPhotoCardHtml(item, idx) {
@@ -358,11 +306,11 @@
 
           loadedCount += items.length;
           if (moreWrap) { moreWrap.hidden = items.length < PAGE_SIZE; }
-          if (moreBtn) { core.setButtonBusy(moreBtn, false, '', '加载更多图片'); }
+          if (moreBtn) { core.setButtonBusy(moreBtn, false, '', '加载更多'); }
           if (statusEl) { statusEl.textContent = '已展示 ' + loadedCount + ' 张高清配图，点击图片可放大预览。'; }
         })
         .catch(function () {
-          if (moreBtn) { core.setButtonBusy(moreBtn, false, '', '加载更多图片'); }
+          if (moreBtn) { core.setButtonBusy(moreBtn, false, '', '加载更多'); }
           if (silent) { return; }
           if (!append) {
             grid.innerHTML = '';
@@ -433,7 +381,7 @@
         .restFetch('/intelligence/site-picks?' + params.toString(), { method: 'GET' })
         .then(function (data) {
           if (refreshBtn) core.setButtonBusy(refreshBtn, false, '', '刷新推荐');
-          if (moreBtn) core.setButtonBusy(moreBtn, false, '', '加载更多推荐');
+          if (moreBtn) core.setButtonBusy(moreBtn, false, '', '加载更多');
           if (data && data.profile && metaEl) {
             var p = data.profile;
             var kws = Array.isArray(p.keywords) && p.keywords.length ? '（' + p.keywords.join(' · ') + '）' : '';
@@ -443,7 +391,7 @@
           if (!append) {
             grid.innerHTML = items.length
               ? items.map(renderPhotoCardHtml).join('')
-              : '<article class="wpphoto-picker-grid__card"><div class="wpphoto-picker-grid__body"><span class="wpphoto-picker-grid__title">暂无匹配推荐</span><span class="wpphoto-picker-grid__meta">请尝试切换版位或点击刷新推荐。</span></div></article>';
+              : '<div class="wenpai-empty"><p class="wenpai-empty__text">未找到匹配推荐</p><p class="wenpai-empty__meta">请尝试切换版位或点击刷新推荐。</p></div>';
           } else if (items.length) {
             grid.insertAdjacentHTML('beforeend', items.map(renderPhotoCardHtml).join(''));
           }
@@ -452,7 +400,7 @@
         })
         .catch(function (err) {
           if (refreshBtn) core.setButtonBusy(refreshBtn, false, '', '刷新推荐');
-          if (moreBtn) core.setButtonBusy(moreBtn, false, '', '加载更多推荐');
+          if (moreBtn) core.setButtonBusy(moreBtn, false, '', '加载更多');
           core.notify((err && err.message) || '暂时无法加载智能推荐，请稍后重试。', 'bad');
         });
     }
@@ -467,7 +415,6 @@
 
   function boot() {
     initLightbox(importPhoto);
-    initInlineKeyBox();
     document.addEventListener('click', function (ev) {
       var btn = ev.target && ev.target.closest ? ev.target.closest('[data-wpphoto-import]') : null;
       if (btn) importPhoto(btn.getAttribute('data-wpphoto-import'), btn);

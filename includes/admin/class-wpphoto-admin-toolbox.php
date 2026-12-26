@@ -112,6 +112,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				Wenpai_Admin_UI::unlock_gate(
 					array(
 						'requires_plugin' => 'wp-china-yes',
+						'caller_slug'     => 'wpphoto',
 						'feature_title'   => __( '站内图片体检', 'wpphoto' ),
 						'feature_desc'    => __( '启用文派叶子后解锁站内图片体检扫描。', 'wpphoto' ),
 						'active_desc'     => __( '已联动文派叶子，站内图片体检已就绪。', 'wpphoto' ),
@@ -177,7 +178,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			echo '<div class="wenpai-row" id="wpphoto-pkg-actions" hidden>';
 			echo Wenpai_Admin_UI::button_html(
 				array(
-					'label'   => __( '一键导入站点', 'wpphoto' ),
+					'label'   => __( '导入站点', 'wpphoto' ),
 					'variant' => 'primary',
 					'type'    => 'button',
 					'attrs'   => array( 'id' => 'wpphoto-pkg-apply-primary' ),
@@ -225,7 +226,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				array( 'web' => 'webp', 'icon' => 'image', 'title' => __( 'WebP 转换', 'wpphoto' ), 'desc' => __( '批量转为网页 WebP 格式加快加载', 'wpphoto' ) ),
 				array( 'web' => 'mark', 'icon' => 'feather', 'title' => __( '图片水印', 'wpphoto' ), 'desc' => __( '批量添加文字角标、居中或平铺水印', 'wpphoto' ) ),
 				array( 'web' => 'resize', 'icon' => 'equalizer', 'title' => __( '尺寸裁剪', 'wpphoto' ), 'desc' => __( '按统一比例缩放并清除拍摄位置信息', 'wpphoto' ) ),
-				array( 'web' => 'svg', 'icon' => 'shield-check', 'title' => __( 'SVG 净化', 'wpphoto' ), 'desc' => __( '清理冗余代码并一键替换单色图标', 'wpphoto' ) ),
+				array( 'web' => 'svg', 'icon' => 'shield-check', 'title' => __( 'SVG 净化', 'wpphoto' ), 'desc' => __( '清理冗余代码并快速替换单色图标', 'wpphoto' ) ),
 			);
 
 			$cell_items = array();
@@ -311,7 +312,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 				array(
 					'icon'  => 'image',
 					'title' => __( '图库选图', 'wpphoto' ),
-					'desc'  => __( '搜索可商用高清配图，一键保存到本站媒体库', 'wpphoto' ),
+					'desc'  => __( '搜索可商用高清配图，直接保存到本站媒体库', 'wpphoto' ),
 					'href'  => WPPhoto_Admin::tab_url( 'gallery' ),
 				),
 				array(
@@ -347,11 +348,11 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 							'steps'    => array(
 								array(
 									'title' => __( '搜索并导入文章配图', 'wpphoto' ),
-									'body'  => __( '在「图库」页或文章编辑器中搜索高清可商用图片，点击缩略图可放大预览，一键保存到本站媒体库；同时自动写入替代文本与墨图署名链接，无需外链图床。', 'wpphoto' ),
+									'body'  => __( '在「图库」页或文章编辑器中搜索高清可商用图片，点击缩略图可放大预览并保存到本站媒体库；同时自动写入替代文本与墨图署名链接，无需外链图床。', 'wpphoto' ),
 								),
 								array(
 									'title' => __( '启用编辑器图标与站点图标', 'wpphoto' ),
-									'body'  => __( '在「图标」页可按风格搜索开源矢量图标，点击即可加入「图标」区块；如需制作多尺寸网站图标，可在墨图在线工具导出 motu_favicon_kit.zip 后拖入一键生效。', 'wpphoto' ),
+									'body'  => __( '在「图标」页可按风格搜索开源矢量图标，点击即可加入「图标」区块；如需制作多尺寸网站图标，可在墨图在线工具导出 motu_favicon_kit.zip 后拖入自动生效。', 'wpphoto' ),
 								),
 								array(
 									'title' => __( '开启上传预处理与防盗水印', 'wpphoto' ),
@@ -378,7 +379,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 								),
 								array(
 									'title' => __( '内网或纯离线站点能使用吗？', 'wpphoto' ),
-									'body'  => __( '可以。在站点根目录 wp-config.php 中添加 define( \'WENPAI_OFFLINE_MODE\', true ); 即可暂停全部在线图库与图标检索请求；本地上传压缩、防盗水印、SVG 安全过滤与压缩包入库均可正常使用。', 'wpphoto' ),
+									'body'  => __( '可以。在站点配置文件 wp-config.php 中启用 WENPAI_OFFLINE_MODE 离线常量即可暂停全部在线图库与图标检索请求；本地上传压缩、防盗水印、SVG 安全过滤与压缩包入库均可正常使用。', 'wpphoto' ),
 								),
 							),
 						),
@@ -402,6 +403,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Toolbox', false ) ) {
 			Wenpai_Admin_UI::affiliated_plugins(
 				array(
 					'current_slug' => 'wpphoto',
+					'whitelabel'   => ! empty( $display['whitelabel'] ) || ! empty( $display['hide_links'] ),
 					'title'        => __( '文派联属插件', 'wpphoto' ),
 					'only'         => array( 'wp-china-yes', 'wpmind', 'bisheng', 'wpsss' ),
 					'synergies'    => array(

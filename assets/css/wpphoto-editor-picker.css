@@ -19,17 +19,17 @@
 }
 
 .wpphoto-picker-backdrop {
-  --wpphoto-picker-overlay: rgba(15, 23, 42, 0.54);
-  --wpphoto-picker-surface: var(--wenpai-card, rgb(255 255 255));
-  --wpphoto-picker-soft: var(--wenpai-surface-soft, rgb(248 250 252));
-  --wpphoto-picker-border: var(--wenpai-line-card, rgb(226 232 240));
-  --wpphoto-picker-ink: var(--wenpai-ink, rgb(15 23 42));
-  --wpphoto-picker-muted: var(--wenpai-ink-3, rgb(100 116 139));
-  --wpphoto-picker-accent: var(--wenpai-accent, rgb(56 88 233));
-  --wpphoto-picker-accent-soft: var(--wenpai-accent-soft, rgba(56, 88, 233, 0.08));
-  --wpphoto-picker-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
-  --wpphoto-picker-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
-  --wpphoto-picker-shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --wpphoto-picker-overlay: color-mix(in srgb, var(--wenpai-ink) 54%, transparent);
+  --wpphoto-picker-surface: var(--wenpai-card);
+  --wpphoto-picker-soft: var(--wenpai-surface-soft);
+  --wpphoto-picker-border: var(--wenpai-line-card);
+  --wpphoto-picker-ink: var(--wenpai-ink);
+  --wpphoto-picker-muted: var(--wenpai-ink-3);
+  --wpphoto-picker-accent: var(--wenpai-accent);
+  --wpphoto-picker-accent-soft: var(--wenpai-accent-soft);
+  --wpphoto-picker-shadow: var(--wenpai-shadow);
+  --wpphoto-picker-shadow-sm: var(--wenpai-shadow-none);
+  --wpphoto-picker-shadow-md: var(--wenpai-shadow);
   position: fixed;
   inset: 0;
   z-index: 160000;

@@ -153,6 +153,13 @@ if ( ! class_exists( 'WPPhoto_Icons_Registry', false ) ) {
 				if ( ! function_exists( 'wp_remote_get' ) ) {
 					return new WP_Error( 'wpphoto_no_http', __( '暂时无法发起图标拉取请求。', 'wpphoto' ), array( 'status' => 500 ) );
 				}
+				$is_admin_get = function_exists( 'is_admin' ) && is_admin()
+					&& ! ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() )
+					&& ! ( defined( 'REST_REQUEST' ) && REST_REQUEST )
+					&& ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'GET' === strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) );
+				if ( $is_admin_get ) {
+					return new WP_Error( 'wpphoto_render_http_blocked', __( '禁止在页面渲染阶段同步拉取远程图标。', 'wpphoto' ), array( 'status' => 400 ) );
+				}
 				$url  = self::MOTU_ICONS_API_BASE . '/' . rawurlencode( $clean_set ) . '/' . rawurlencode( $clean_name ) . '.svg';
 				$resp = wp_remote_get(
 					$url,

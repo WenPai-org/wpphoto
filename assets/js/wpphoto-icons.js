@@ -197,7 +197,7 @@
         }
         if (icons.length === 0) {
           installedWrap.innerHTML =
-            '<p class="description">尚未加入任何图标，可在「发现图标」点击启用或拖入本地 SVG 图标包。</p>';
+            '<div class="wenpai-empty"><p class="wenpai-empty__text">尚未加入任何图标</p><p class="wenpai-empty__meta">可在「发现图标」点选启用或拖入本地 SVG 图标包。</p></div>';
           return;
         }
         installedWrap.innerHTML =

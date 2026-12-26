@@ -127,7 +127,7 @@
         })
         .then(function (data) {
           if (!data || data.type !== 'favicon_kit' || !data.favicon || !data.favicon.png_preview) {
-            throw new Error('该压缩包未识别为站点图标套装，请确认包含 512px PNG 或前往「工具」页导入图片包。');
+            throw new Error('该压缩包未识别为站点图标套装，请确认包含 512px PNG 或在「工具」页导入图片包。');
           }
           state.mode = 'zip';
           state.token = data.token;
@@ -149,7 +149,7 @@
             state.themeColor
           );
           if (parseStatus) {
-            parseStatus.textContent = '已识别完整图标套装（共 ' + data.file_count + ' 个文件），确认右侧预览后点击「设为站点图标」即可生效。';
+            parseStatus.textContent = '已识别完整图标套装（共 ' + data.file_count + ' 个文件），确认右侧预览后点击「应用图标」即可生效。';
           }
           if (feedback) {
             feedback.textContent = '';
@@ -198,7 +198,7 @@
           renderPreview(res.png);
           updateMetaList(state.sourceLabel, res.svg ? '已包含矢量 SVG' : '位图 PNG', state.themeColor);
           if (parseStatus) {
-            parseStatus.textContent = '已就绪，点击右侧「设为站点图标」即可应用到当前网站。';
+            parseStatus.textContent = '已就绪，点击右侧「应用图标」即可应用到当前网站。';
           }
         })
         .catch(function (err) {
@@ -305,7 +305,7 @@
 
         req
           .then(function (res) {
-            core.setButtonBusy(applyBtn, false, '', '设为站点图标');
+            core.setButtonBusy(applyBtn, false, '', '应用图标');
             state.token = '';
             if (statusPill) {
               statusPill.textContent = '已设置';
@@ -320,7 +320,7 @@
             core.notify('站点图标已更新生效。');
           })
           .catch(function (err) {
-            core.setButtonBusy(applyBtn, false, '', '设为站点图标');
+            core.setButtonBusy(applyBtn, false, '', '应用图标');
             if (feedback) {
               feedback.textContent = (err && err.message) || '保存站点图标失败，请重试。';
             }

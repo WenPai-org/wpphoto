@@ -132,8 +132,9 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 
 			$head_html  = '<span class="wenpai-row">';
 			$head_html .= '<a class="btn btn-ghost btn-sm" href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box"><span id="wpphoto-icon-quota-inline">' . esc_html( $quota_text ) . '</span></a>';
-			if ( ! $hide_links ) {
-				$head_html .= '<a class="btn btn-ghost btn-sm" href="' . esc_url( WPPhoto_Icons_Registry::MOTU_ICONS_WEB_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( '墨图爱可 ↗', 'wpphoto' ) . '</a>';
+			$icons_web = ! $hide_links ? WPPhoto_WPCY_Bridge::outbound_url( WPPhoto_Icons_Registry::MOTU_ICONS_WEB_URL, 'icons_head', $display ) : '';
+			if ( ! $hide_links && '' !== $icons_web ) {
+				$head_html .= Wenpai_Admin_UI::button_html( array( 'label' => __( '墨图爱可', 'wpphoto' ), 'href' => $icons_web, 'target' => '_blank', 'external' => true, 'variant' => 'ghost', 'size' => 'sm' ) );
 			}
 			$head_html .= '</span>';
 
@@ -145,7 +146,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 				)
 			);
 			echo '<div class="wenpai-stack wenpai-stack--sm">';
-			WPPhoto_Admin_Overview::render_inline_key_panel( $quota, $hide_links );
+			WPPhoto_Admin_Overview::render_inline_key_panel( $quota, $hide_links, $display );
 			echo '<div class="wenpai-row">';
 			echo '<input type="search" class="regular-text" id="wpphoto-lib-search-q" placeholder="' . esc_attr__( '搜索中英文图标，如 首页 / 相机 / cloud / arrow', 'wpphoto' ) . '" aria-label="' . esc_attr__( '搜索在线矢量图标', 'wpphoto' ) . '">';
 			Wenpai_Admin_UI::seg_radio(
@@ -176,9 +177,17 @@ if ( ! class_exists( 'WPPhoto_Admin_Icons', false ) ) {
 			echo '</div>';
 			Wenpai_Admin_UI::card_close();
 
-			echo '<section class="card wpphoto-picker-iconwall" id="wpphoto-lib-search-results" aria-live="polite">';
+			Wenpai_Admin_UI::card_open(
+				array(
+					'class' => 'wpphoto-picker-iconwall',
+					'attrs' => array(
+						'id'        => 'wpphoto-lib-search-results',
+						'aria-live' => 'polite',
+					),
+				)
+			);
 			echo '<div class="wpphoto-picker-iconwall__empty">' . esc_html__( '正在加载开源矢量图标', 'wpphoto' ) . '</div>';
-			echo '</section>';
+			Wenpai_Admin_UI::card_close();
 
 			echo '</div>';
 		}
