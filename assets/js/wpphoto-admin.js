@@ -188,7 +188,7 @@
           ? ' · <a href="' + escapeText(cfg.developersUrl) + '" target="_blank" rel="noopener noreferrer">获取免费密钥 <span aria-hidden="true">↗</span></a>'
           : '';
         hintBox.innerHTML =
-          '站内直接导入 4K 原图需先配置 API 密钥，在墨图图库网页下载原图不受影响。' + advLink + devLink;
+          '站内直接导入 4K 原图需先配置 API 密钥，在墨图拾光网页下载原图不受影响。' + advLink + devLink;
         var ctrlCol = variantRow.querySelector('.wenpai-field-ctrl, div:last-child') || variantRow;
         ctrlCol.appendChild(hintBox);
 
