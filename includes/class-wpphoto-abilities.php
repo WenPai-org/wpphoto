@@ -345,7 +345,7 @@ if ( ! class_exists( 'WPPhoto_Abilities', false ) ) {
 			if ( (int) $quota['daily_remaining'] <= 0 ) {
 				return new WP_Error(
 					'wpphoto_ability_quota_exceeded',
-					__( '本站当日 API 导入额度已用完，请明日再试或在墨图图库网页手动下载。', 'wpphoto' ),
+					__( '本站当日 API 导入额度已用完，请明日再试或在墨图拾光网页手动下载。', 'wpphoto' ),
 					array( 'status' => 429 )
 				);
 			}

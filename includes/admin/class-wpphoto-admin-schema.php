@@ -85,7 +85,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 					'type' => 'radio', 'presentation' => 'seg', 'icon' => 'download', 'layout' => 'row',
 					'tab' => array( 'simple', 'gallery' ), 'default' => 'preview_1280',
 					'label' => __( '默认导入尺寸', 'wpphoto' ),
-					'tip' => __( '1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，在墨图图库网页下载原图不受影响。', 'wpphoto' ),
+					'tip' => __( '1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，在墨图拾光网页下载原图不受影响。', 'wpphoto' ),
 					'choices' => array( 'preview_1280' => __( '1280px 标清', 'wpphoto' ), 'preview_1920' => __( '1920px 高清', 'wpphoto' ), 'original' => __( '4K 原图', 'wpphoto' ) ),
 					'validate' => array( __CLASS__, 'validate_default_variant' ),
 				),
@@ -375,7 +375,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Schema', false ) ) {
 			if ( '' !== $posted && 0 === strpos( $posted, 'mp_live_' ) && strlen( $posted ) >= 16 ) {
 				return true;
 			}
-			return __( '站内直接导入「4K 原图」需先配置有效的 API 密钥，在墨图图库网页下载原图不受影响。', 'wpphoto' );
+			return __( '站内直接导入「4K 原图」需先配置有效的 API 密钥，在墨图拾光网页下载原图不受影响。', 'wpphoto' );
 		}
 
 		/**

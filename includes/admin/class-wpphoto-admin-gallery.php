@@ -188,7 +188,7 @@ if ( ! class_exists( 'WPPhoto_Admin_Gallery', false ) ) {
 			$head_html .= '<a class="btn btn-ghost btn-sm" href="#wpphoto-inline-key-box" id="wpphoto-toggle-key-box"><span id="wpphoto-quota-inline">' . esc_html( $quota_pill_text ) . '</span></a>';
 			$motu_home = ! $hide_links ? WPPhoto_WPCY_Bridge::outbound_url( WPPhoto_Motu_Client::base_url() . '/?from=wpphoto', 'gallery_head', $display ) : '';
 			if ( ! $hide_links && '' !== $motu_home ) {
-				$head_html .= Wenpai_Admin_UI::button_html( array( 'label' => __( '墨图图库', 'wpphoto' ), 'href' => $motu_home, 'target' => '_blank', 'external' => true, 'variant' => 'ghost', 'size' => 'sm' ) );
+				$head_html .= Wenpai_Admin_UI::button_html( array( 'label' => __( '墨图拾光', 'wpphoto' ), 'href' => $motu_home, 'target' => '_blank', 'external' => true, 'variant' => 'ghost', 'size' => 'sm' ) );
 			}
 			if ( ! $commercial_on ) {
 				$head_html .= Wenpai_Admin_UI::pill_html( array( 'text' => __( '含非商用', 'wpphoto' ), 'state' => 'warn' ) );

@@ -147,7 +147,7 @@ $GLOBALS['wpphoto_test_meta'][501] = array(
 	WPPhoto_Media_Importer::META_SOURCE_SLUG  => 'ed-demo-arch',
 	WPPhoto_Media_Importer::META_SHORT_URL    => 'https://photos.motucloud.com/photo/ed-demo-arch',
 	WPPhoto_Media_Importer::META_LICENSE_SPDX => 'CC-BY-4.0',
-	WPPhoto_Media_Importer::META_ATTRIBUTION  => '来源：墨图图库（CC BY 4.0）',
+	WPPhoto_Media_Importer::META_ATTRIBUTION  => '来源：墨图拾光（CC BY 4.0）',
 	'_wp_attachment_image_alt'                => '极简清水混凝土建筑',
 );
 $post_obj = (object) array( 'ID' => 99 );

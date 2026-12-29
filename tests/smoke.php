@@ -225,7 +225,7 @@ $sample_asset = array(
 	),
 );
 $expected_page = 'https://photos.motucloud.com/photo/ed-w6-dune-s-curve-amber-shadow-sky';
-$expected_attr = '来源：墨图图库（CC BY 4.0） ' . $expected_page;
+$expected_attr = '来源：墨图拾光（CC BY 4.0） ' . $expected_page;
 $meta_with_attr = WPPhoto_Motu_Client::extract_attachment_metadata( $sample_asset, array( 'include_attribution' => true ) );
 wpphoto_smoke_assert(
 	'极简S形琥珀沙脊与苍穹' === $meta_with_attr['title']

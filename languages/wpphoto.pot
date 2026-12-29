@@ -284,7 +284,7 @@ msgid "今日剩余 %1$d / %2$d 张"
 msgstr ""
 
 #: includes/admin/class-wpphoto-admin-gallery.php:189
-msgid "墨图图库 ↗"
+msgid "墨图拾光 ↗"
 msgstr ""
 
 #: includes/admin/class-wpphoto-admin-gallery.php:192
@@ -1138,7 +1138,7 @@ msgid "当前系统暂不支持工具调用，升级后可开启。"
 msgstr ""
 
 #: includes/admin/class-wpphoto-admin-schema.php:83
-msgid "1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，前往墨图图库网页下载原图不受影响。"
+msgid "1280px 标清兼顾正文配图清晰度与加载速度；站内直接导入 4K 原图需配置 API 密钥，前往墨图拾光网页下载原图不受影响。"
 msgstr ""
 
 #: includes/admin/class-wpphoto-admin-schema.php:93
@@ -1410,7 +1410,7 @@ msgid "启用文派叶子后解锁站内图片体检与图库/图标每日免费
 msgstr ""
 
 #: includes/admin/class-wpphoto-admin-schema.php:402
-msgid "站内直接导入「4K 原图」需先配置有效的 API 密钥，前往墨图图库网页下载原图不受影响。"
+msgid "站内直接导入「4K 原图」需先配置有效的 API 密钥，前往墨图拾光网页下载原图不受影响。"
 msgstr ""
 
 #: includes/admin/class-wpphoto-admin-schema.php:417
@@ -1946,7 +1946,7 @@ msgid "通过 AI 智能体自动导入图片需先在文派图库设置中配置
 msgstr ""
 
 #: includes/class-wpphoto-abilities.php:348
-msgid "本站当日 API 导入额度已用完，请明日再试或前往墨图图库网页手动下载。"
+msgid "本站当日 API 导入额度已用完，请明日再试或前往墨图拾光网页手动下载。"
 msgstr ""
 
 #. translators: %s: plugin display brand name.
@@ -2155,13 +2155,13 @@ msgstr ""
 #. translators: 1: license label, 2: MotuCloud Photos detail page URL.
 #: includes/class-wpphoto-motu-mapper.php:236
 #, php-format
-msgid "来源：墨图图库（%1$s） %2$s"
+msgid "来源：墨图拾光（%1$s） %2$s"
 msgstr ""
 
 #. translators: %s: license label.
 #: includes/class-wpphoto-motu-mapper.php:242
 #, php-format
-msgid "来源：墨图图库（%s）"
+msgid "来源：墨图拾光（%s）"
 msgstr ""
 
 #: includes/class-wpphoto-multisite-store.php:222

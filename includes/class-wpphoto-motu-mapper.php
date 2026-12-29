@@ -233,13 +233,13 @@ if ( ! class_exists( 'WPPhoto_Motu_Mapper', false ) ) {
 			$raw_attr = '' !== $slug
 				? sprintf(
 					/* translators: 1: license label, 2: MotuCloud Photos detail page URL. */
-					__( '来源：墨图图库（%1$s） %2$s', 'wpphoto' ),
+					__( '来源：墨图拾光（%1$s） %2$s', 'wpphoto' ),
 					$lic_label,
 					$page_url
 				)
 				: sprintf(
 					/* translators: %s: license label. */
-					__( '来源：墨图图库（%s）', 'wpphoto' ),
+					__( '来源：墨图拾光（%s）', 'wpphoto' ),
 					$lic_label
 				);
 
