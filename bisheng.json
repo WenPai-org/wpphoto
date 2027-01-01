@@ -1,0 +1,34 @@
+{
+  "$schema": "https://bisheng.wenpai.org/schemas/plugin-v1.schema.json",
+  "schemaVersion": 1,
+  "plugin": {
+    "slug": "wpphoto",
+    "name": "文派图库",
+    "version": "0.3.0",
+    "textDomain": "wpphoto"
+  },
+  "surfaces": {
+    "mode": "bound_only",
+    "shortcodePages": [
+      {
+        "shortcode": "wpphoto_icon",
+        "label": "墨图矢量图标短码",
+        "editScope": "bound_only"
+      }
+    ]
+  },
+  "slots": {
+    "icon_picker_label": {
+      "label": "墨图图标标识文案",
+      "type": "text",
+      "maxChars": 80,
+      "scopeHint": "保存后全站生效"
+    },
+    "offline_icon_notice": {
+      "label": "离线模式图标提示",
+      "type": "text",
+      "maxChars": 240,
+      "scopeHint": "保存后全站生效"
+    }
+  }
+}

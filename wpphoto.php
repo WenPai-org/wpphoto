@@ -158,3 +158,13 @@ function wpphoto_deactivate( $network_wide = false ) {
 if ( function_exists( 'register_deactivation_hook' ) ) {
 	register_deactivation_hook( WPPHOTO_FILE, 'wpphoto_deactivate' );
 }
+
+// Bisheng Open Plugin Editable Contract v1.0 (zero lock-in; lazy path registration only).
+if ( function_exists( 'add_filter' ) ) {
+	add_filter( 'bisheng_plugin_manifests', static function ( $manifests ) {
+		if ( is_array( $manifests ) ) {
+			$manifests['wpphoto'] = __DIR__ . '/bisheng.json';
+		}
+		return $manifests;
+	} );
+}
