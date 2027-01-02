@@ -25,8 +25,21 @@ require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-favicon.p
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-settings.php';
 require_once dirname( __DIR__ ) . '/includes/admin/class-wpphoto-admin-toolbox.php';
 
-$kit_stubs = '/Users/feibisi-studio/Projects/wenpai-admin-ui/tests/wp-stubs.php';
-if ( ! is_file( $kit_stubs ) ) {
+$kit_stubs_env        = getenv( 'WENPAI_ADMIN_UI_STUBS' );
+$kit_stubs_candidates = array_filter(
+	array(
+		is_string( $kit_stubs_env ) ? trim( $kit_stubs_env ) : '',
+		dirname( __DIR__, 2 ) . '/wenpai-admin-ui/tests/wp-stubs.php',
+	)
+);
+$kit_stubs            = '';
+foreach ( $kit_stubs_candidates as $candidate ) {
+	if ( is_file( $candidate ) ) {
+		$kit_stubs = $candidate;
+		break;
+	}
+}
+if ( '' === $kit_stubs ) {
 	return;
 }
 
