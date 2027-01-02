@@ -26,7 +26,33 @@ if ( ! class_exists( 'WPPhoto_Discover_Cache', false ) ) {
 		const STALE_MAX_AGE      = 604800; // 7 days stale fallback window.
 		const TRANSIENT_PREFIX   = 'wpphoto_mp_disc_v1_';
 		const STALE_OPT_PREFIX   = 'wpphoto_mp_disc_stale_v1_';
+		const BACKOFF_TRANSIENT  = 'wpphoto_motu_backoff_v1';
+		const BACKOFF_TTL_S      = 60;
 		const DEFAULT_PAGE_LIMIT = 12;
+
+		/** @var bool */
+		private static $backoff_open = false;
+
+		public static function is_backoff_open() {
+			if ( self::$backoff_open ) {
+				return true;
+			}
+			return function_exists( 'get_transient' ) && '1' === (string) get_transient( self::BACKOFF_TRANSIENT );
+		}
+
+		public static function trip_backoff( $ttl = self::BACKOFF_TTL_S ) {
+			self::$backoff_open = true;
+			if ( function_exists( 'set_transient' ) ) {
+				set_transient( self::BACKOFF_TRANSIENT, '1', max( 30, min( 300, (int) $ttl ) ) );
+			}
+		}
+
+		public static function reset_backoff() {
+			self::$backoff_open = false;
+			if ( function_exists( 'delete_transient' ) ) {
+				delete_transient( self::BACKOFF_TRANSIENT );
+			}
+		}
 
 		/**
 		 * Check whether a search query matches the default page-1 Discover view.

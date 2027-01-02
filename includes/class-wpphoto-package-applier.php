@@ -37,7 +37,10 @@ if ( ! class_exists( 'WPPhoto_Package_Applier', false ) ) {
 
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading staged favicon PNG.
 			$png_bytes = (string) file_get_contents( $png_path );
-			$upload    = wp_upload_bits( 'motu-site-icon-512.png', null, $png_bytes );
+			if ( 0 !== strncmp( $png_bytes, "\x89PNG\r\n\x1a\n", 8 ) || 'image/png' !== self::detect_safe_raster_mime( $png_bytes, array( 'image/png' ) ) ) {
+				return new WP_Error( 'wpphoto_favicon_invalid_png', __( '站点图标 PNG 文件格式校验失败，请重新导出后再试。', 'wpphoto' ), array( 'status' => 400 ) );
+			}
+			$upload = wp_upload_bits( 'motu-site-icon-512.png', null, $png_bytes );
 			if ( ! empty( $upload['error'] ) || empty( $upload['file'] ) ) {
 				return new WP_Error( 'wpphoto_upload_failed', __( '站点图标写入媒体库目录失败。', 'wpphoto' ), array( 'status' => 500 ) );
 			}
@@ -167,12 +170,22 @@ if ( ! class_exists( 'WPPhoto_Package_Applier', false ) ) {
 				}
 				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading staged media file.
 				$bytes = (string) file_get_contents( $path );
+				$mime  = $mime_map[ $ext ];
 				if ( 'svg' === $ext ) {
+					if ( class_exists( 'WPPhoto_SVG_Upload', false ) && ! WPPhoto_SVG_Upload::user_can_upload_svg() ) {
+						continue;
+					}
 					$clean = WPPhoto_SVG_Sanitizer::sanitize( $bytes );
 					if ( ! is_string( $clean ) || '' === $clean ) {
 						continue;
 					}
 					$bytes = $clean;
+				} else {
+					$detected_mime = self::detect_safe_raster_mime( $bytes, array( 'image/webp', 'image/jpeg', 'image/png' ) );
+					if ( '' === $detected_mime ) {
+						continue;
+					}
+					$mime = $detected_mime;
 				}
 				$fname  = sanitize_file_name( (string) $item['name'] );
 				$upload = wp_upload_bits( $fname, null, $bytes );
@@ -181,7 +194,7 @@ if ( ! class_exists( 'WPPhoto_Package_Applier', false ) ) {
 				}
 				$att_id = wp_insert_attachment(
 					array(
-						'post_mime_type' => $mime_map[ $ext ],
+						'post_mime_type' => $mime,
 						'post_title'     => sanitize_text_field( (string) pathinfo( $fname, PATHINFO_FILENAME ) ),
 						'post_content'   => '',
 						'post_status'    => 'inherit',
@@ -221,6 +234,25 @@ if ( ! class_exists( 'WPPhoto_Package_Applier', false ) ) {
 				'wpsss_driver'    => (string) ( $wpsss['driver_label'] ?? '' ),
 				'items'           => $imported,
 			);
+		}
+
+		/**
+		 * Validate raw raster image bytes via `getimagesizefromstring()` against allowed MIME types.
+		 *
+		 * @param string   $bytes         Raw file bytes.
+		 * @param string[] $allowed_mimes Allowed lowercase MIME types.
+		 * @return string Detected MIME type, or empty string when invalid.
+		 */
+		public static function detect_safe_raster_mime( $bytes, array $allowed_mimes ) {
+			if ( ! is_string( $bytes ) || '' === $bytes || ! function_exists( 'getimagesizefromstring' ) ) {
+				return '';
+			}
+			$info = @getimagesizefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			if ( ! is_array( $info ) || empty( $info[0] ) || empty( $info[1] ) || empty( $info['mime'] ) ) {
+				return '';
+			}
+			$mime = strtolower( trim( (string) $info['mime'] ) );
+			return in_array( $mime, $allowed_mimes, true ) ? $mime : '';
 		}
 	}
 }

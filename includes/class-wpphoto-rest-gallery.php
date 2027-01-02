@@ -166,23 +166,18 @@ if ( ! class_exists( 'WPPhoto_REST_Gallery', false ) ) {
 
 			$result = WPPhoto_Motu_Client::search( $args );
 			if ( is_wp_error( $result ) ) {
-				return $result;
+				return new WP_Error( $result->get_error_code(), self::friendly_network_error( $result ), $result->get_error_data() );
 			}
 			return new WP_REST_Response( $result, 200 );
 		}
 
-		/**
-		 * Handle `GET /wpphoto/v1/collections`.
-		 *
-		 * @param WP_REST_Request $request REST request.
-		 * @return WP_REST_Response|WP_Error
-		 */
+		/** Handle `GET /wpphoto/v1/collections`. */
 		public static function handle_collections( WP_REST_Request $request ) {
 			$raw_limit = (int) $request->get_param( 'limit' );
 			$limit     = $raw_limit > 0 ? $raw_limit : 30;
 			$result    = WPPhoto_Motu_Client::list_collections( $limit );
 			if ( is_wp_error( $result ) ) {
-				return $result;
+				return new WP_Error( $result->get_error_code(), self::friendly_network_error( $result ), $result->get_error_data() );
 			}
 			return new WP_REST_Response( $result, 200 );
 		}

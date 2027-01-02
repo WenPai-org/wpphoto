@@ -30,15 +30,21 @@ REQUIRED_RUNTIME_ROOTS = (
 )
 RUNTIME_FILES = {
     "wpphoto.php",
+    "bisheng.json",
     "uninstall.php",
     "readme.txt",
     "LICENSE",
 }
 KIT_SKIP_PREFIXES = (
     "lib/wenpai-admin-ui/scripts/",
+    "lib/wenpai-admin-ui/prototypes/",
+    "lib/wenpai-admin-ui/docs/",
+    "lib/wenpai-admin-ui/tokens/",
+    "lib/wenpai-admin-ui/tools/",
 )
 SKIP_FILES = {
     "lib/wenpai-admin-ui/phpcs.xml.dist",
+    "lib/wenpai-admin-ui/VENDOR_MANIFEST.sha256",
 }
 FORBIDDEN_PREFIXES = (
     "tests/",
@@ -56,6 +62,7 @@ FORBIDDEN_PREFIXES = (
 )
 REQUIRED_RUNTIME_PATHS = (
     "wpphoto.php",
+    "bisheng.json",
     "uninstall.php",
     "readme.txt",
     "LICENSE",

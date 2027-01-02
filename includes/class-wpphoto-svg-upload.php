@@ -48,6 +48,7 @@ if ( ! class_exists( 'WPPhoto_SVG_Upload', false ) ) {
 			add_filter( 'upload_mimes', array( __CLASS__, 'filter_upload_mimes' ) );
 			add_filter( 'wp_check_filetype_and_ext', array( __CLASS__, 'filter_filetype_and_ext' ), 10, 5 );
 			add_filter( 'wp_handle_upload_prefilter', array( __CLASS__, 'filter_upload_prefilter' ) );
+			add_filter( 'wp_handle_sideload_prefilter', array( __CLASS__, 'filter_upload_prefilter' ) );
 		}
 
 		/**

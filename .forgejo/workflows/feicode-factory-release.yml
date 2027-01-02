@@ -10,10 +10,11 @@ jobs:
   release:
     uses: WenPai-org/ci-workflows/.forgejo/workflows/reusable-wp-plugin-release.yml@main
     with:
-      runs_on: php-8.3
+      runs_on: ubuntu-latest
       plugin_slug: wpphoto
       test_command: "bash scripts/gate.sh test"
       build_command: 'python3 scripts/build-candidate.py --version "${VERSION}" --output-dir "${RELEASE_DIR}" --archive-name "${ZIP_NAME}"'
+      include_paths: "assets includes languages lib/wenpai-admin-ui wpphoto.php uninstall.php readme.txt LICENSE bisheng.json"
       publish_package: true
     secrets:
       RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}

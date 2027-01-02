@@ -60,13 +60,14 @@ trap cleanup EXIT
 audit_unpacked_tree() {
   local dir="$1"
   [[ -f "$dir/wpphoto.php" ]] || { echo "unpacked zip missing wpphoto.php" >&2; exit 2; }
+  [[ -f "$dir/bisheng.json" ]] || { echo "unpacked zip missing bisheng.json" >&2; exit 2; }
   [[ -f "$dir/readme.txt" ]] || { echo "unpacked zip missing readme.txt" >&2; exit 2; }
   [[ -f "$dir/uninstall.php" ]] || { echo "unpacked zip missing uninstall.php" >&2; exit 2; }
   [[ -f "$dir/LICENSE" ]] || { echo "unpacked zip missing LICENSE" >&2; exit 2; }
   [[ -f "$dir/lib/wenpai-admin-ui/php/load.php" ]] || { echo "unpacked zip missing lib/wenpai-admin-ui/php/load.php" >&2; exit 2; }
 
   local forbidden
-  for forbidden in tests scripts docs .git .forgejo .github node_modules vendor dist prototypes lib/wenpai-admin-ui/scripts lib/wenpai-admin-ui/phpcs.xml.dist; do
+  for forbidden in tests scripts docs .git .forgejo .github node_modules vendor dist prototypes lib/wenpai-admin-ui/scripts lib/wenpai-admin-ui/phpcs.xml.dist lib/wenpai-admin-ui/VENDOR_MANIFEST.sha256; do
     if [[ -e "$dir/$forbidden" ]]; then
       echo "forbidden non-runtime entry found in unpacked candidate zip: $forbidden" >&2
       exit 2

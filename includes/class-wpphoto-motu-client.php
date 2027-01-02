@@ -205,11 +205,9 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		public static function search( $args = array() ) {
 			$is_default = WPPhoto_Discover_Cache::is_default_query( is_array( $args ) ? $args : array() );
 			$safe_flag  = ! isset( $args['commercialSafe'] ) || ( true === $args['commercialSafe'] || '1' === (string) $args['commercialSafe'] || 'true' === strtolower( (string) $args['commercialSafe'] ) );
-			if ( $is_default && empty( $args['force_refresh'] ) ) {
-				$disc = WPPhoto_Discover_Cache::get( $safe_flag );
-				if ( ! empty( $disc['fresh'] ) && ! empty( $disc['items'] ) ) {
-					return array( 'items' => $disc['items'], 'cached' => true );
-				}
+			$disc       = $is_default ? WPPhoto_Discover_Cache::get( $safe_flag ) : null;
+			if ( $is_default && empty( $args['force_refresh'] ) && is_array( $disc ) && ! empty( $disc['fresh'] ) && ! empty( $disc['items'] ) ) {
+				return array( 'items' => $disc['items'], 'cached' => true );
 			}
 			$url       = self::build_search_url( $args );
 			$cache_key = 'wpphoto_mp_s_' . md5( $url );
@@ -225,6 +223,9 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 
 			$data = self::request_json( 'GET', $url );
 			if ( is_wp_error( $data ) ) {
+				if ( $is_default && is_array( $disc ) && ! empty( $disc['items'] ) ) {
+					return array( 'items' => $disc['items'], 'cached' => true, 'stale' => true );
+				}
 				return $data;
 			}
 			$data = WPPhoto_Motu_Mapper::absolutize_items( $data );
@@ -401,18 +402,13 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 		 */
 		public static function request_json( $method, $url, $body = null ) {
 			if ( self::is_offline_mode() ) {
-				return new WP_Error(
-					'wpphoto_offline_mode',
-					__( '暂时无法连接在线图库，请先关闭站点离线模式后再试。', 'wpphoto' ),
-					array( 'status' => 503 )
-				);
+				return new WP_Error( 'wpphoto_offline_mode', __( '暂时无法连接在线图库，请先关闭站点离线模式后再试。', 'wpphoto' ), array( 'status' => 503 ) );
+			}
+			if ( WPPhoto_Discover_Cache::is_backoff_open() ) {
+				return new WP_Error( 'wpphoto_network_backoff', __( '暂时无法连接在线图库服务，请稍后重试。', 'wpphoto' ), array( 'status' => 503 ) );
 			}
 			if ( ! function_exists( 'wp_remote_request' ) ) {
-				return new WP_Error(
-					'wpphoto_no_http',
-					__( '暂时无法发起网络请求，请检查服务器网络配置。', 'wpphoto' ),
-					array( 'status' => 500 )
-				);
+				return new WP_Error( 'wpphoto_no_http', __( '暂时无法发起网络请求，请检查服务器网络配置。', 'wpphoto' ), array( 'status' => 500 ) );
 			}
 			$headers = array(
 				'Accept'           => 'application/json',
@@ -450,6 +446,7 @@ if ( ! class_exists( 'WPPhoto_Motu_Client', false ) ) {
 
 			$response = wp_remote_request( $url, $req_args );
 			if ( is_wp_error( $response ) ) {
+				WPPhoto_Discover_Cache::trip_backoff();
 				return $response;
 			}
 			$code = (int) wp_remote_retrieve_response_code( $response );

@@ -41,18 +41,13 @@ if ( ! class_exists( 'WPPhoto_Package_Importer', false ) ) {
 		}
 
 		/**
-		 * Resolve temporary staging base directory inside `uploads/wpphoto-tmp`.
+		 * Resolve non-web temporary staging base directory outside public `uploads/`.
 		 *
 		 * @return string
 		 */
 		public static function stage_base_dir() {
-			if ( function_exists( 'wp_upload_dir' ) ) {
-				$up = wp_upload_dir();
-				if ( is_array( $up ) && ! empty( $up['basedir'] ) ) {
-					return rtrim( (string) $up['basedir'], '/\\' ) . '/wpphoto-tmp';
-				}
-			}
-			return rtrim( sys_get_temp_dir(), '/\\' ) . '/wpphoto-tmp';
+			$tmp = function_exists( 'get_temp_dir' ) ? (string) get_temp_dir() : sys_get_temp_dir();
+			return rtrim( $tmp, '/\\' ) . '/wpphoto-tmp';
 		}
 
 		/**
@@ -118,7 +113,8 @@ if ( ! class_exists( 'WPPhoto_Package_Importer', false ) ) {
 			}
 
 			$token = 'pkg_' . substr( md5( uniqid( 'wpphoto', true ) ), 0, 16 );
-			$dir   = self::stage_base_dir() . '/' . $token;
+			$base  = self::stage_base_dir();
+			$dir   = $base . '/' . $token;
 			if ( ! is_dir( $dir ) ) {
 				if ( function_exists( 'wp_mkdir_p' ) ) {
 					wp_mkdir_p( $dir );
@@ -126,20 +122,38 @@ if ( ! class_exists( 'WPPhoto_Package_Importer', false ) ) {
 					@mkdir( $dir, 0755, true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				}
 			}
+			if ( is_dir( $base ) ) {
+				if ( ! file_exists( $base . '/.htaccess' ) ) {
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+					@file_put_contents( $base . '/.htaccess', "Deny from all\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				}
+				if ( ! file_exists( $base . '/index.php' ) ) {
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+					@file_put_contents( $base . '/index.php', "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				}
+			}
 
 			$staged_items = array();
 			$seen_names   = array();
 			foreach ( $entries as $idx => $entry ) {
+				$payload_bytes = $entry['bytes'];
+				if ( 'svg' === $entry['ext'] ) {
+					$clean_svg = WPPhoto_SVG_Sanitizer::sanitize( $payload_bytes );
+					if ( ! is_string( $clean_svg ) || '' === trim( $clean_svg ) ) {
+						continue;
+					}
+					$payload_bytes = $clean_svg;
+				}
 				$fname = self::unique_safe_name( $entry['name'], $seen_names );
 				$seen_names[ $fname ] = true;
 				$dest  = $dir . '/' . $fname;
-				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Staging validated package file.
-				file_put_contents( $dest, $entry['bytes'] );
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Staging sanitized package file.
+				file_put_contents( $dest, $payload_bytes );
 
 				$w = 0;
 				$h = 0;
 				if ( in_array( $entry['ext'], array( 'png', 'jpg', 'jpeg', 'webp' ), true ) && function_exists( 'getimagesizefromstring' ) ) {
-					$dim = @getimagesizefromstring( $entry['bytes'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+					$dim = @getimagesizefromstring( $payload_bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 					if ( is_array( $dim ) ) {
 						$w = (int) ( $dim[0] ?? 0 );
 						$h = (int) ( $dim[1] ?? 0 );
@@ -148,11 +162,15 @@ if ( ! class_exists( 'WPPhoto_Package_Importer', false ) ) {
 				$staged_items[] = array(
 					'name'   => $fname,
 					'ext'    => $entry['ext'],
-					'bytes'  => strlen( $entry['bytes'] ),
+					'bytes'  => strlen( $payload_bytes ),
 					'width'  => $w,
 					'height' => $h,
 					'index'  => $idx,
 				);
+			}
+			if ( empty( $staged_items ) ) {
+				self::remove_dir( $dir );
+				return new WP_Error( 'wpphoto_pkg_no_valid_files', __( '文件包中未包含通过安全检查的图片或矢量图标。', 'wpphoto' ), array( 'status' => 400 ) );
 			}
 
 			$manifest = array(
@@ -263,6 +281,13 @@ if ( ! class_exists( 'WPPhoto_Package_Importer', false ) ) {
 				if ( '/' === substr( $raw_name, -1 ) || false !== strpos( $raw_name, '..' ) || 0 === strpos( $raw_name, '__MACOSX/' ) ) {
 					continue;
 				}
+				$opsys = 0;
+				$attr  = 0;
+				if ( method_exists( $zip, 'getExternalAttributesIndex' ) && $zip->getExternalAttributesIndex( $i, $opsys, $attr ) ) {
+					if ( ZipArchive::OPSYS_UNIX === $opsys && 0120000 === ( ( $attr >> 16 ) & 0170000 ) ) {
+						continue;
+					}
+				}
 				$base = basename( $raw_name );
 				if ( '' === $base || '.' === $base[0] ) {
 					continue;
@@ -272,11 +297,15 @@ if ( ! class_exists( 'WPPhoto_Package_Importer', false ) ) {
 					continue;
 				}
 				$uncomp = (int) ( $stat['size'] ?? 0 );
+				$comp   = (int) ( $stat['comp_size'] ?? 0 );
 				if ( $uncomp <= 0 || $uncomp > self::MAX_FILE_BYTES || ( $total_bytes + $uncomp ) > self::MAX_TOTAL_BYTES ) {
 					continue;
 				}
-				$bytes = $zip->getFromIndex( $i );
-				if ( ! is_string( $bytes ) || '' === $bytes ) {
+				if ( $uncomp > 1048576 && $comp > 0 && ( $uncomp / $comp ) > 100 ) {
+					continue;
+				}
+				$bytes = $zip->getFromIndex( $i, self::MAX_FILE_BYTES + 1 );
+				if ( ! is_string( $bytes ) || '' === $bytes || strlen( $bytes ) > self::MAX_FILE_BYTES || ( $total_bytes + strlen( $bytes ) ) > self::MAX_TOTAL_BYTES ) {
 					continue;
 				}
 				$total_bytes += strlen( $bytes );

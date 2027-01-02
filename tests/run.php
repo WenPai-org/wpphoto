@@ -14,6 +14,7 @@ $suites = array(
 	__DIR__ . '/smoke-intelligence.php',
 	__DIR__ . '/unit-golden-template-v0162.php',
 	__DIR__ . '/unit-wave7-s2-unlock-gates.php',
+	__DIR__ . '/smoke-release-audit-20270102.php',
 );
 
 $php_bin = defined( 'PHP_BINARY' ) && '' !== PHP_BINARY ? PHP_BINARY : 'php';
