@@ -132,8 +132,11 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 						$download_url = WPPhoto_Motu_Client::base_url() . $download_url;
 					}
 					if ( ! empty( $ticket['filename'] ) ) {
-						$raw_fn   = sanitize_file_name( (string) $ticket['filename'] );
-						$filename = 0 === strpos( $raw_fn, 'motu-' ) ? $raw_fn : 'motu-' . $raw_fn;
+						$raw_fn  = sanitize_file_name( (string) $ticket['filename'] );
+						$raw_ext = strtolower( (string) pathinfo( $raw_fn, PATHINFO_EXTENSION ) );
+						if ( in_array( $raw_ext, array( 'webp', 'jpg', 'jpeg', 'png', 'avif' ), true ) ) {
+							$filename = 0 === strpos( $raw_fn, 'motu-' ) ? $raw_fn : 'motu-' . $raw_fn;
+						}
 					}
 				} elseif ( is_wp_error( $ticket ) ) {
 					$err_data = $ticket->get_error_data();
@@ -184,6 +187,19 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 			$tmp_file = download_url( $download_url, WPPhoto_Motu_Client::REQUEST_TIMEOUT_S );
 			if ( is_wp_error( $tmp_file ) ) {
 				return $tmp_file;
+			}
+
+			$verified_ext = self::validate_downloaded_raster( $tmp_file );
+			if ( is_wp_error( $verified_ext ) ) {
+				if ( file_exists( $tmp_file ) ) {
+					@unlink( $tmp_file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				}
+				return $verified_ext;
+			}
+			$cur_ext = strtolower( (string) pathinfo( $filename, PATHINFO_EXTENSION ) );
+			if ( ! in_array( $cur_ext, array( 'webp', 'jpg', 'jpeg', 'png', 'avif' ), true ) ) {
+				$stem     = (string) pathinfo( $filename, PATHINFO_FILENAME );
+				$filename = ( '' !== $stem ? $stem : 'motu-' . $clean ) . '.' . $verified_ext;
 			}
 
 			$meta = WPPhoto_Motu_Client::extract_attachment_metadata(
@@ -239,6 +255,55 @@ if ( ! class_exists( 'WPPhoto_Media_Importer', false ) ) {
 			}
 
 			return $response;
+		}
+
+		/**
+		 * Validate downloaded temp file magic bytes and real MIME type strictly as raster image.
+		 *
+		 * @param string $tmp_file Absolute temporary file path.
+		 * @return string|WP_Error Canonical raster extension (`webp`|`jpg`|`png`|`avif`) or WP_Error.
+		 */
+		public static function validate_downloaded_raster( $tmp_file ) {
+			$tmp_file = (string) $tmp_file;
+			if ( '' === $tmp_file || ! is_file( $tmp_file ) || ! is_readable( $tmp_file ) || (int) filesize( $tmp_file ) <= 0 ) {
+				return new WP_Error( 'wpphoto_invalid_image', __( '暂时无法验证下载的图片内容，已取消导入。', 'wpphoto' ), array( 'status' => 400 ) );
+			}
+			$mime_to_ext = array(
+				'image/webp' => 'webp',
+				'image/jpeg' => 'jpg',
+				'image/png'  => 'png',
+				'image/avif' => 'avif',
+			);
+			$finfo_mime = '';
+			if ( function_exists( 'finfo_open' ) && defined( 'FILEINFO_MIME_TYPE' ) ) {
+				$fi = @finfo_open( FILEINFO_MIME_TYPE ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				if ( $fi ) {
+					$detected = @finfo_file( $fi, $tmp_file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+					finfo_close( $fi );
+					if ( is_string( $detected ) ) {
+						$finfo_mime = strtolower( trim( $detected ) );
+					}
+				}
+			}
+			if ( '' !== $finfo_mime && ! isset( $mime_to_ext[ $finfo_mime ] ) ) {
+				return new WP_Error( 'wpphoto_invalid_image', __( '下载文件不是受支持的位图格式，已取消导入。', 'wpphoto' ), array( 'status' => 400 ) );
+			}
+			$img_info = function_exists( 'getimagesize' ) ? @getimagesize( $tmp_file ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			if ( is_array( $img_info ) && ! empty( $img_info[0] ) && ! empty( $img_info[1] ) && ! empty( $img_info['mime'] ) ) {
+				$img_mime = strtolower( trim( (string) $img_info['mime'] ) );
+				if ( isset( $mime_to_ext[ $img_mime ] ) && ( '' === $finfo_mime || $finfo_mime === $img_mime ) ) {
+					return $mime_to_ext[ $img_mime ];
+				}
+				return new WP_Error( 'wpphoto_invalid_image', __( '下载图片格式校验未通过，已取消导入。', 'wpphoto' ), array( 'status' => 400 ) );
+			}
+			if ( 'image/avif' === $finfo_mime ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading 32-byte AVIF ftyp header.
+				$head = (string) file_get_contents( $tmp_file, false, null, 0, 32 );
+				if ( strlen( $head ) >= 12 && 'ftyp' === substr( $head, 4, 4 ) && ( false !== strpos( $head, 'avif' ) || false !== strpos( $head, 'avis' ) ) ) {
+					return 'avif';
+				}
+			}
+			return new WP_Error( 'wpphoto_invalid_image', __( '暂时无法验证下载的图片格式，已取消导入。', 'wpphoto' ), array( 'status' => 400 ) );
 		}
 
 		/**

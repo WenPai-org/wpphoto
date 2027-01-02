@@ -372,8 +372,15 @@ foreach ( $render_cases as $rc ) {
 	if ( preg_match_all( '/<span[^>]*class="[^"]*\bpill\b[^"]*"[^>]*>(.*?)<\/span>/su', $prose_part, $pm ) ) {
 		foreach ( $pm[1] as $raw_pill ) {
 			$ptxt = trim( html_entity_decode( strip_tags( $raw_pill ), ENT_QUOTES, 'UTF-8' ) );
+			if ( '' === $ptxt ) {
+				continue;
+			}
+			// Kit v0.19+ Wenpai_Admin_UI::unlock_gate_html() renders standard "启用<产品>后解锁" lock pills.
+			if ( 1 === preg_match( '/^启用[\p{Han}A-Za-z0-9]+后解锁$/u', $ptxt ) ) {
+				continue;
+			}
 			$plen = function_exists( 'mb_strlen' ) ? mb_strlen( $ptxt, 'UTF-8' ) : strlen( $ptxt );
-			if ( '' !== $ptxt && ( $plen < 2 || $plen > 4 ) ) {
+			if ( $plen < 2 || $plen > 4 ) {
 				$pill_ok = false;
 			}
 		}

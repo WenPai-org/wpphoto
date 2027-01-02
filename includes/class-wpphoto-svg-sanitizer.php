@@ -288,6 +288,19 @@ if ( ! class_exists( 'WPPhoto_SVG_Sanitizer', false ) ) {
 				// Reject dangerous URI schemes anywhere in attribute values.
 				if ( self::has_dangerous_uri( $value ) ) {
 					$to_remove[] = $attr->nodeName;
+					continue;
+				}
+
+				// Restrict url(...) in presentation attributes (fill, stroke, clip-path, mask) to local #id only.
+				$decoded_val = self::decode_css_escapes( html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+				if ( false !== stripos( $decoded_val, 'url(' ) || false !== stripos( $value, 'url(' ) ) {
+					if (
+						! in_array( $local, array( 'fill', 'stroke', 'clip-path', 'mask' ), true )
+						|| false !== strpos( $value, '\\' )
+						|| 1 !== preg_match( '/^\s*url\(\s*[\'"]?#[A-Za-z_][A-Za-z0-9_.:-]*[\'"]?\s*\)\s*$/i', $value )
+					) {
+						$to_remove[] = $attr->nodeName;
+					}
 				}
 			}
 
@@ -308,29 +321,60 @@ if ( ! class_exists( 'WPPhoto_SVG_Sanitizer', false ) ) {
 		}
 
 		/**
+		 * Decode CSS backslash escapes (`\75 ` -> `u`) for security inspection.
+		 *
+		 * @param string $value Raw CSS string.
+		 * @return string
+		 */
+		private static function decode_css_escapes( $value ) {
+			if ( false === strpos( $value, '\\' ) ) {
+				return $value;
+			}
+			$decoded = preg_replace_callback(
+				'/\\\\(?:([0-9a-fA-F]{1,6})\s?|([^\r\n\f0-9a-fA-F]))/',
+				static function ( array $m ) {
+					if ( '' !== $m[1] ) {
+						$cp = hexdec( $m[1] );
+						if ( $cp <= 0 || $cp > 0x10FFFF || ( $cp >= 0xD800 && $cp <= 0xDFFF ) ) {
+							return '';
+						}
+						return $cp < 0x80 ? chr( (int) $cp ) : html_entity_decode( '&#' . $cp . ';', ENT_NOQUOTES, 'UTF-8' );
+					}
+					return $m[2];
+				},
+				$value
+			);
+			return is_string( $decoded ) ? $decoded : $value;
+		}
+
+		/**
 		 * Validate an inline style value inside SVG attributes.
 		 *
 		 * @param string $value Style value.
 		 * @return bool
 		 */
 		private static function is_safe_inline_style( $value ) {
-			if ( self::has_dangerous_uri( $value ) ) {
+			if ( false !== strpos( $value, '\\' ) || self::has_dangerous_uri( $value ) ) {
 				return false;
 			}
-			$normalized = strtolower( preg_replace( '/[\x00-\x20]+/', '', $value ) );
+			$decoded    = self::decode_css_escapes( html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+			$normalized = strtolower( preg_replace( '/[\x00-\x20]+/', '', $decoded ) );
 			if ( false !== strpos( $normalized, 'expression(' )
 				|| false !== strpos( $normalized, '@import' )
 				|| false !== strpos( $normalized, 'behavior:' )
 				|| false !== strpos( $normalized, '-moz-binding' )
+				|| false !== strpos( $normalized, 'image-set(' )
 			) {
 				return false;
 			}
-			// Allow url(#localId) only; block all external or data url(...) references.
-			if ( preg_match_all( '/url\(\s*([^)]+)\)/i', $value, $matches ) ) {
-				foreach ( $matches[1] as $raw_target ) {
-					$target = trim( $raw_target, " \t\n\r\0\x0B\"'" );
-					if ( ! self::is_safe_fragment_href( $target ) ) {
-						return false;
+			// Allow url(#localId) only; block all external, escaped, or data url(...) references.
+			foreach ( array( $value, $decoded ) as $candidate ) {
+				if ( preg_match_all( '/url\s*\(\s*([^)]+)\)/i', $candidate, $matches ) ) {
+					foreach ( $matches[1] as $raw_target ) {
+						$target = trim( $raw_target, " \t\n\r\0\x0B\"'" );
+						if ( ! self::is_safe_fragment_href( $target ) ) {
+							return false;
+						}
 					}
 				}
 			}
@@ -344,7 +388,7 @@ if ( ! class_exists( 'WPPhoto_SVG_Sanitizer', false ) ) {
 		 * @return bool
 		 */
 		private static function has_dangerous_uri( $value ) {
-			$decoded    = html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$decoded    = self::decode_css_escapes( html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 			$normalized = strtolower( preg_replace( '/[\x00-\x20]+/', '', $decoded ) );
 
 			if ( false !== strpos( $normalized, 'javascript:' )

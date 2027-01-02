@@ -21,7 +21,34 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 	 */
 	class WPPhoto_REST_Icons {
 
-		const REST_NAMESPACE = 'wpphoto/v1';
+		const REST_NAMESPACE    = 'wpphoto/v1';
+		const UPSTREAM_TIMEOUT  = 4;
+		const BREAKER_TRANSIENT = 'wpphoto_motu_icons_breaker_v1';
+		const BREAKER_TTL_S     = 120;
+
+		/** @var bool */
+		private static $breaker_open = false;
+
+		public static function is_upstream_breaker_open() {
+			if ( self::$breaker_open ) {
+				return true;
+			}
+			return function_exists( 'get_transient' ) && '1' === (string) get_transient( self::BREAKER_TRANSIENT );
+		}
+
+		public static function trip_upstream_breaker( $ttl = self::BREAKER_TTL_S ) {
+			self::$breaker_open = true;
+			if ( function_exists( 'set_transient' ) ) {
+				set_transient( self::BREAKER_TRANSIENT, '1', max( 60, min( 300, (int) $ttl ) ) );
+			}
+		}
+
+		public static function reset_upstream_breaker() {
+			self::$breaker_open = false;
+			if ( function_exists( 'delete_transient' ) ) {
+				delete_transient( self::BREAKER_TRANSIENT );
+			}
+		}
 
 		public static function register_hooks() {
 			add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
@@ -153,12 +180,15 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 			if ( is_array( $cached ) ) {
 				return new WP_REST_Response( $cached, 200 );
 			}
+			if ( self::is_upstream_breaker_open() ) {
+				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 503 ) );
+			}
 
 			$url  = 'https://api.motucloud.com/api/v1/sets?limit=' . $limit;
 			$resp = wp_remote_get(
 				$url,
 				array(
-					'timeout' => 10,
+					'timeout' => self::UPSTREAM_TIMEOUT,
 					'headers' => array(
 						'Accept'     => 'application/json',
 						'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0' ),
@@ -166,11 +196,15 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 				)
 			);
 			if ( is_wp_error( $resp ) ) {
+				self::trip_upstream_breaker();
 				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
 			}
 			$code = (int) wp_remote_retrieve_response_code( $resp );
 			$json = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
 			if ( $code < 200 || $code >= 300 || ! is_array( $json ) || empty( $json['sets'] ) ) {
+				if ( $code >= 500 || 0 === $code ) {
+					self::trip_upstream_breaker();
+				}
 				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法获取在线图标集列表，请稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
 			}
 
@@ -299,10 +333,13 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 			if ( is_array( $raw_items ) ) {
 				return $raw_items;
 			}
+			if ( self::is_upstream_breaker_open() ) {
+				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 503 ) );
+			}
 
 			$url      = 'https://api.motucloud.com/api/v1/search?' . http_build_query( $query_args );
 			$req_args = array(
-				'timeout' => 10,
+				'timeout' => self::UPSTREAM_TIMEOUT,
 				'headers' => array(
 					'Accept'     => 'application/json',
 					'User-Agent' => 'WPPhoto/' . ( defined( 'WPPHOTO_VERSION' ) ? WPPHOTO_VERSION : '0.3.0' ),
@@ -310,14 +347,15 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 			);
 			$resp     = wp_remote_get( $url, $req_args );
 			if ( is_wp_error( $resp ) ) {
-				$resp = wp_remote_get( $url, $req_args );
-			}
-			if ( is_wp_error( $resp ) ) {
+				self::trip_upstream_breaker();
 				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
 			}
 			$code = (int) wp_remote_retrieve_response_code( $resp );
 			$json = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
 			if ( $code < 200 || $code >= 300 || ! is_array( $json ) ) {
+				if ( $code >= 500 || 0 === $code ) {
+					self::trip_upstream_breaker();
+				}
 				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 502 ) );
 			}
 			$raw_items = isset( $json['icons'] ) && is_array( $json['icons'] ) ? $json['icons'] : array();
@@ -343,6 +381,9 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 			if ( is_array( $cached ) ) {
 				return $cached;
 			}
+			if ( self::is_upstream_breaker_open() ) {
+				return new WP_Error( 'wpphoto_icons_upstream', __( '暂时无法连接在线图标检索服务，请稍后重试。', 'wpphoto' ), array( 'status' => 503 ) );
+			}
 
 			$concepts = array( 'home', 'search', 'user', 'mail', 'cloud', 'star', 'settings', 'image', 'shield', 'arrow' );
 			$buckets  = array();
@@ -353,7 +394,7 @@ if ( ! class_exists( 'WPPhoto_REST_Icons', false ) ) {
 				$rows = self::fetch_query_icons( $seed, $set_filter, $stroke_mode, $palette, min( 12, $per_seed ) );
 				if ( is_wp_error( $rows ) ) {
 					$last_err = $rows;
-					continue;
+					break;
 				}
 				$buckets[] = $rows;
 			}
