@@ -42,7 +42,7 @@ if ( ! class_exists( 'WPPhoto_Admin', false ) ) {
 		private static $settings = null;
 
 		/**
-		 * Register all admin hooks (#19373 timing-safe: `init` for settings, `admin_init@20` for links).
+		 * Register all admin hooks (timing-safe: `init` for settings, `admin_init@20` for links).
 		 *
 		 * @return void
 		 */

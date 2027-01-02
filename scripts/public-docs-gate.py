@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import runpy
 import subprocess
@@ -17,10 +18,6 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-CANDIDATES = (
-    Path.home() / "Projects/linuxjoy/scripts/wenpai/wenpai-public-docs-gate.py",
-    Path("/Users/feibisi-studio/Projects/linuxjoy/scripts/wenpai/wenpai-public-docs-gate.py"),
-)
 
 FORBIDDEN_BASENAMES = {"APPROVAL.md", "HANDOFF.md", "MEMORY.md", "CLAUDE.md"}
 FORBIDDEN_DOCS_PREFIXES = (
@@ -122,7 +119,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if not args.standalone:
-        for gate in CANDIDATES:
+        external_gate = os.environ.get("WENPAI_PUBLIC_DOCS_GATE", "").strip()
+        if external_gate:
+            gate = Path(external_gate).expanduser()
             if gate.is_file():
                 forwarded = [str(gate), "--cwd", str(cwd)]
                 if args.json:
